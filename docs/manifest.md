@@ -19,6 +19,7 @@ _(create the repository and push before submitting; grant the instructional team
 | Video 1, how I built it with AI (≤ 6:00) | _(YouTube URL, title, duration)_ |
 | Video 2, technical overview (≤ 10:00) | _(YouTube URL, title, duration)_ |
 | Video 3, committee presentation, opens with the system running live (≤ 8:00) | _(YouTube URL, title, duration)_ |
+| Video scripts and timestamp indexes | [`docs/video-scripts.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/video-scripts.md) |
 | Transcripts | _(docs/transcript-video-1.txt, -2.txt, -3.txt links)_ |
 
 ## Pre-submission checklist
