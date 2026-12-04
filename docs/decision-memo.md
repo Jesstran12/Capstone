@@ -4,8 +4,9 @@
 **Date:** _(submission date)_ · **Data as of:** 2026-09-30 (portfolio), 2026-09-23 (NVDA)
 
 > **AI announcement.** I used Claude Code (Anthropic) to write most of the code and to draft this
-> memo; inside the system, Purdue GenAI Studio reads NVIDIA's earnings releases and extracts the
-> trigger figures, and code checks every number it returns. The analysis and the decision are mine.
+> memo. Inside the system, Purdue GenAI Studio reads each company's 10-K MD&A and proposes valuation
+> drivers, writes investor-panel memos and briefs, and extracts earnings-release triggers; code checks
+> every output and makes every decision. The analysis and the decision are mine.
 >
 > **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client.
 
@@ -24,8 +25,8 @@ at 35% to 40%. Do not add any direct NVIDIA position.
 
 **Part 2, the system (proposed): revise, then approve.** It runs, its engines reproduce both projects'
 known answers, and its cross-component tests found a real disagreement. Two items block approval:
-the NVDA-in-VTI weight is a judgment, and the AI component has not yet passed a live run on a
-real release. _(student: approve / revise / defer / reject, and why)_
+the NVDA-in-VTI weight is a judgment, and no AI output has yet passed a live run (driver
+proposals, memos, release triggers), so the desk values every stock on history alone. _(student: approve / revise / defer / reject, and why)_
 
 ## 2. Why: what joining the two projects changed
 
@@ -34,6 +35,7 @@ real release. _(student: approve / revise / defer / reject, and why)_
 | Should the fund buy NVDA at $225.51? | P1: no; value $124 (range $80 to $187) | Unchanged |
 | What should Riverbend hold? | P2: BIL 65 / VTI 20 / VXUS 15, PASS | 60 / 0 / 0 / 0 / 40 under every P1 case, PASS |
 | Does the reserve already own what the analyst says not to buy? | Not asked | Yes: 1.30% of the reserve sits in NVDA through VTI |
+| Is NVIDIA a special case? | Not asked | No. All 21 stocks the desk can value (38.8% of VTI) are worth less than their prices on their own filed history; VTI's estimate falls from 12.51% to between −3.67% and +0.34%, and the answer is again 60 / 0 / 0 / 0 / 40, PASS |
 
 **The mechanism.** NVDA returned 52.26% a year over Project 2's 58-month window. At a 6.5% weight it
 supplied about 3.4 of VTI's 12.51-point return estimate. Project 2 treated that history as an expected
@@ -41,6 +43,11 @@ return; Project 1 says the price already exceeds the high case. Replacing NVDA's
 view (−5.66%, +0.72% or +7.29% a year) cuts VTI's estimate to 8.74% to 9.58%, and the lowest-risk
 passing mix drops VTI entirely. The portfolio still passes all seven mandate rules; volatility rises
 from 5.29% to 6.15%.
+
+**The desk confirms it is not one stock.** The same method, run on the 24 largest US companies with SEC
+facts filed by 2026-09-30, finds no covered stock priced below its base value; only JNJ, UNH, PG and HD
+offer a positive implied return. The finding is robust to NVIDIA, but it rests on history-only drivers
+until the AI driver proposals have run and passed the guard (§4).
 
 ## 3. Cross-component tests
 
@@ -51,8 +58,10 @@ from 5.29% to 6.15%.
 
 ## 4. What the system cannot establish
 
-- That VXUS will out-earn VTI. The move comes from removing one stock's past from VTI's estimate, not
-  from any view of international markets.
+- That VXUS will out-earn VTI. The move comes from valuing VTI's largest holdings while VXUS's history
+  is still taken as its estimate; the desk does not value VXUS's holdings.
+- A forward view of each company beyond its filed history, until the AI driver proposals are admitted.
+  Banks, Visa and ExxonMobil are not valued at all (method or data).
 - The NVDA weight inside VTI over time; a constant weight overstates the effect.
 - That NVIDIA's price will converge to any case value in five years; the conversion is a convention.
 - Whether the 10% loss limit is "never" or "one year in twenty" (Project 2's open committee question).
@@ -63,7 +72,8 @@ from 5.29% to 6.15%.
 
 | Trigger | Now | Reverses to |
 |---|---|---|
-| Verified NVDA weight in VTI below about 1% | 6.5% assumed | Project 2's original 65 / 0 / 0 / 20 / 15 |
+| Verified NVDA weight in VTI below about 1% (NVDA hand-off alone) | 6.5% assumed | Project 2's original 65 / 0 / 0 / 20 / 15 |
+| Admitted AI drivers lift the desk's look-through VTI estimate to 10.5% or more (VTI re-enters at 10 points; at 12.5% the original weights return) | 0 admitted; −1.92% | the VTI cut is reduced; rerun the search |
 | NVDA price falls below the base value ($124) with P1's checks passing | $225.51 | P1 re-opens initiation; the VTI cut is unwound |
 | Data Center revenue falls quarter on quarter (AI component, guarded) | not yet read | P1 rebuilds as the low case; the VTI cut stands |
 | Gross-margin guidance below 72% and falling (AI component, guarded) | not yet read | P1 margin path −3 pp |

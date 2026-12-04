@@ -200,6 +200,17 @@ def main():
     print(f"Shared rate: P1 {s['p1_rf']:.2f}% vs DGS10 {s['dgs10']:.2f}% ({s['dgs10_date']}), gap {s['gap_bp']:.0f} bp -> "
           f"{'FAIL' if s['fails'] else 'ok'}; value ${s['value_at_p1_rf']:.2f} -> ${s['value_at_dgs10']:.2f}")
 
+    import ai_desk as ad            # the stock desk (imports this module, so loaded here)
+    import stock_valuation as sv
+    admitted = ad.admitted_drivers([t for t in sv.dd.POOL if os.path.exists(os.path.join(sv.DESK, "facts", f"{t}.json"))], live=False)
+    print(f"\nStock desk: VTI's largest holdings, AI drivers admitted for {len(admitted)} (cached or live runs only)")
+    sv.main(ai=admitted)
+    rows = sv.desk(ai=admitted)
+    for case in ("Low", "Base", "High"):
+        x = sv.look_through(rows, case)
+        print(f"  Look-through {case:<4}: {x['covered_weight'] * 100:.1f}% of VTI valued; VTI {x['vti_hist']:.2f}% -> {x['vti_new']:.2f}%; "
+              f"{' / '.join(map(str, x['weights'])) if x['weights'] else 'no mix passes'} {x['verdict']}")
+
 
 if __name__ == "__main__":
     main()

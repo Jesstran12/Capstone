@@ -1,8 +1,10 @@
 # Validation and AI use: Capstone
 
 > **AI announcement.** I used Claude Code (Anthropic) to write most of the code, the tests and the first
-> drafts of these documents. Inside the system, Purdue GenAI Studio reads NVIDIA's earnings releases
-> (`ai_triggers.py`, `extract_trigger_facts`). The analysis and the decision are mine.
+> drafts of these documents. Inside the system, Purdue GenAI Studio proposes valuation drivers from each
+> 10-K MD&A (`ai_desk.py`, `propose_drivers`), writes investor memos and briefs, and reads earnings
+> releases (`ai_triggers.py`). Code guards every output and makes every decision. The analysis and the
+> decision are mine.
 >
 > **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client.
 
@@ -18,7 +20,11 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 | 3 | The integrated base reproduces Project 2 | `test_history_run_reproduces_project2_as_submitted` | 65/0/0/20/15, PASS | The hand-off adds, it does not alter P2 |
 | 4 | Project 1's numbers cross unchanged | `test_handoff_carries_project1_numbers_unchanged` | $80.31 / $123.93 / $186.63 at $225.51 | |
 | 5 | No data after the as-of date | `test_nvda_history_uses_project2_months_and_no_later_data`; `test_shared_rate_is_point_in_time_and_flags_the_gap` | Last NVDA close 2026-09-23; DGS10 value 2026-09-29 | |
-| 6 | The AI's numbers are in the source | Guard tests (5) | Rejects invented numbers, invented quotes, unit conversions, unparseable output | Triggers only from admissible output |
+| 6 | The AI's numbers are in the source | Guard tests (5 trigger, 5 desk) | Rejects invented numbers, invented quotes, unit conversions, out-of-bound drivers, a changed persona decision, unparseable output | AI output used only when admitted |
+| 7 | The desk's finding is not NVIDIA alone | `test_look_through_moves_vti_and_keeps_a_passing_portfolio` | 21 stocks, 38.8% of VTI: VTI 12.51% → −1.92% (base); 60/0/0/0/40 PASS | The action rests on the whole top of VTI |
+| 8 | The generic engine is right | Known answer by hand (`test_engine_known_answer_by_hand`); P1 cross-check | Exact to 1e-9; NVDA $110.88 vs P1 $123.93 (−10.5%, inside the 15% tolerance) | P1's full model stays authoritative for NVDA |
+| 9 | The desk uses nothing after the as-of date | `test_no_price_or_share_count_after_the_as_of_date`; fetcher keeps only facts filed by 2026-09-30 | Passes | |
+| 10 | The desk's values reflect each company's future | none yet: drivers are history-only until AI proposals are admitted | **Open** | System rated "revise" |
 
 ## 2. Known answers and reused suites
 
@@ -26,7 +32,8 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 |---|---|---|
 | Project 1 suite (`project1-nvda/tests`) | 17 pass | 17 pass |
 | Project 2 suite (`project2-portfolio/tests`) | 37 pass | 37 pass |
-| Capstone suite (`tests/`) | 15 pass | 15 pass |
+| Capstone suite (`tests/`) | 32 pass | 32 pass |
+| Persona decisions on NVDA vs the Lab 18–19 memos | Own the business / Pass / Own it; owner earnings 8,132 → 96,676; growth 68.30% | match |
 | Implied return at value = price | ke exactly | ke |
 | Implied return at value = half the price, 5 years | ke + 0.5^(1/5) − 1 | match |
 | VTI swap, w = 10%, view 0%, history 50% | VTI − 5.00 points, other funds unchanged | match |
@@ -65,7 +72,24 @@ change. Fix planned: P1 reads its risk-free rate from P2's DGS10 file.
 | Decision changes? | _(student)_ |
 | Why it matched, or not | _(student)_ |
 
-## 5. The AI component
+## 5. The AI components
+
+The system has four guarded GenAI tasks. The load-bearing one is `ai_desk.propose_drivers`: an admitted
+proposal replaces the history-only default in `stock_valuation.evaluate`, so it moves every value, case,
+implied return, VTI's estimate and the mandate search. The table below is for the release-trigger task;
+the desk tasks are in the README's AI table.
+
+| Task | Function | Guard | Decision made by code |
+|---|---|---|---|
+| Drivers from the MD&A (load-bearing) | `ai_desk.propose_drivers` | `stock_valuation.check_drivers` (growth −20% to 60% a year; margin within the filed 5-year range ± 5 pp) and `ai_desk.guard_drivers` (quotes verbatim; rationale numbers sourced) | values, cases, implied returns, portfolio |
+| Investor memos | `ai_desk.investor_memo` | decision line equals code's; every number printed by code | persona decision (Labs 18–19 rules) |
+| Committee brief | `ai_desk.committee_brief` | every number printed by code; length | none |
+| Release triggers | `ai_triggers.extract_trigger_facts` | below | trigger fired or not |
+
+Every live call is cached in `data/ai_cache/` with its prompt, model, raw output and time, and the guard
+re-runs on cached output every time the system loads.
+
+### Release-trigger task
 
 | | |
 |---|---|
@@ -96,6 +120,11 @@ check failed or which number you corrected by reading the release yourself, and 
 |---|---|---|---|---|
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | Wrote `integration.py`, `ai_triggers.py`, `app.py`, the capstone tests and drafts of these documents | Accepted after the checks; recommendation and system rating left to the student | Both reused suites pass unchanged; known answers in §2; app renders in a headless test |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | Proposed a constant 6.5% NVDA weight in VTI | **Qualified:** kept as a labelled judgment; the sensitivity shows the action depends on it | Weight sweep in §1; to be verified against Vanguard's holdings file |
+| Claude Code, Claude Opus 5.5 | 2026-12-03 | Built the stock desk (`desk_data.py`, `stock_valuation.py`, `ai_desk.py`, desk tab, `tests/test_desk.py`) | Accepted after the checks | Known answer by hand; P1 cross-check on NVDA; persona decisions reproduce the Lab 18–19 memos; 32 tests |
+| Claude Code, Claude Opus 5.5 | 2026-12-03 | First desk engine held the latest year's net capital spending (capex − D&A) as a share of revenue for ever | **Corrected:** values were not credible (AMZN $11.66, AMD $12.81, WMT $19.35) because 2025's AI capex was treated as permanent while growth faded to 4%. Reinvestment now follows growth through each company's sales-to-capital ratio, with terminal reinvestment g / RONIC | AMZN $45.73, WMT $37.33; the direction of the finding (prices above values) did not change |
+| Claude Code, Claude Opus 5.5 | 2026-12-03 | First fetcher used the cover-page share count | **Corrected:** XBRL companyfacts drops per-class counts, so GOOGL, META and PLTR had none and MA and V had one class only (MA $68bn market cap). Switched to diluted weighted-average shares, P1's basis; Visa still has no total and is marked not covered | MA $487bn |
+| Claude Code, Claude Opus 5.5 | 2026-12-03 | SEC's ticker list mapped XOM to ExxonMobil Holdings Corp (CIK 2115436), with no 10-K by the as-of date | **Rejected** the silent substitution of the old CIK: which entity traded as XOM on 2026-09-30 could not be established from the cached sources; XOM left out and the reason recorded | |
+| Claude Code, Claude Opus 5.5 | 2026-12-03 | Drafted a memo trigger "VTI estimate above about 9%" | **Corrected** by a sweep: VTI re-enters only at 10.5%; at 9% and 10% the answer is still 60/0/0/0/40 | trigger now 10.5% |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | Moved the hardcoded SEC contact email to `SEC_USER_AGENT` and rewrote git history | Accepted | `git grep` over all commits finds no email |
 | Claude Code, Claude Fable 5.1 and 5.2 | 2026-09 to 2026-11 | Project 1 and Project 2 | As recorded in each project's own `docs/validation-and-ai-use.md` | Same |
 
@@ -106,7 +135,10 @@ check failed or which number you corrected by reading the release yourself, and 
 | Constant NVDA weight in VTI | Condition on the action; trigger "verified weight below about 1%" |
 | Implied-return conversion is a convention | Three cases bracket it; all three give the same weights at 6.5% |
 | VTI/VXUS split was already unstable in Project 2 | The memo states the result as "less VTI" with a range, not a point |
-| Two risk-free rates | Test B fails; system rated "revise" until one source is used |
+| Two risk-free rates | Test B fails; the desk already uses DGS10; P1 still uses 5.00%, so the system stays "revise" until P1 reads it too |
+| Desk drivers history-only until AI is admitted | Open claim #10; trigger in the memo; system rated "revise" |
+| VXUS not valued | Stated in the memo as what the system cannot establish |
+| Desk coverage (no banks, Visa, ExxonMobil) | 38.8% of VTI valued; the rest keeps its history |
 | AI component not yet run live on a real release | System rated "revise"; triggers "not known" until then |
 
 ## 8. Cold run

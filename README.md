@@ -2,13 +2,15 @@
 
 [![cold run](https://github.com/Jesstran12/Capstone/actions/workflows/ci.yml/badge.svg)](https://github.com/Jesstran12/Capstone/actions/workflows/ci.yml)
 
-**NVIDIA valuation (corporate) × Riverbend Reserve mandate (investment): one system, one committee decision.**
+**An AI-assisted stock desk that values VTI's largest holdings with Project 1's method and feeds the
+results into Project 2's Riverbend mandate: one system, one committee decision.**
 
 > **AI announcement.** I used Claude Code (Anthropic; Claude Fable 5.1 and 5.2 for Projects 1 and 2,
 > Claude Opus 5.5 for the capstone integration) to write most of the code, the tests and first drafts
-> of the documents. Inside the running system, one call to Purdue GenAI Studio (`ai_triggers.py`,
-> `extract_trigger_facts`) reads NVIDIA's earnings releases and extracts the figures the reversal
-> triggers need; code checks every number it returns. The analysis and the decision are mine.
+> of the documents. Inside the running system, Purdue GenAI Studio reads each company's 10-K MD&A and
+> proposes valuation drivers (`ai_desk.py`, `propose_drivers`, the load-bearing call), writes investor-panel
+> memos and committee briefs, and extracts earnings-release triggers (`ai_triggers.py`). Code checks every
+> output before it is used and makes every decision. The analysis and the decision are mine.
 >
 > **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client. Nothing here is
 > a recommendation to buy or sell any security.
@@ -18,10 +20,40 @@
 | | |
 |---|---|
 | Intended user | The Riverbend Scholarship Reserve's investment committee (hypothetical $5m reserve, 4% payout), which also receives the fund's NVDA research |
-| Question 1, the action | Hold the piloted Riverbend portfolio as submitted, or change it once Project 1's view of NVIDIA is passed in |
+| Question 1, the action | Hold the piloted Riverbend portfolio as submitted, or change it once valuations of VTI's largest holdings (NVIDIA first, from Project 1) replace their past returns in VTI's estimate |
 | Question 2, the system | **Approve, revise, defer or reject** this system for decision use |
-| As of | Prices to 2026-09-30 (portfolio) and 2026-09-23 (NVDA); filings to the Q2 FY2027 10-Q |
+| As of | 2026-09-30: prices, filings and the risk-free rate (Project 1's NVDA model: 2026-09-23 price, filings to the Q2 FY2027 10-Q) |
 | Recommendation | See [docs/decision-memo.md](docs/decision-memo.md) _(final wording is the student's, after the Locked Changed-Input run)_ |
+
+## The stock desk (beyond the base requirement)
+
+Project 1 valued one company with a full three-statement model. The desk applies the same method
+(FCFF DCF, low / base / high cases, reverse DCF, implied return) to the 24 largest US companies it
+could source, using only SEC XBRL facts filed by 2026-09-30, Nasdaq prices to 2026-09-30 and the
+DGS10 rate the portfolio already holds. NVIDIA keeps Project 1's full model; the generic engine
+gives $110.88 against Project 1's $123.93, an 11% gap reported as a cross-check.
+
+| Layer | File | What it does |
+|---|---|---|
+| Data | [`desk_data.py`](desk_data.py) | Point-in-time 10-K lines, diluted shares, daily prices and an MD&A excerpt for each stock, cached in `data/desk/` |
+| Valuation | [`stock_valuation.py`](stock_valuation.py) | Generic FCFF DCF: margin, tax and SBC from the filings; reinvestment through each company's own sales-to-capital ratio; terminal reinvestment g / RONIC; CAPM beta against VTI |
+| AI | [`ai_desk.py`](ai_desk.py) | Four guarded GenAI tasks (below); cached in `data/ai_cache/` so every call is auditable and reruns offline |
+| Hand-off | `stock_valuation.look_through` | Every valued stock's history inside VTI is replaced by its implied return; the mandate search reruns |
+
+| AI task | Function | What code checks before use | What code decides |
+|---|---|---|---|
+| **Valuation drivers from the MD&A (load-bearing)** | `ai_desk.propose_drivers` | growth and margin inside bounds tied to the filings; every quote verbatim in the MD&A; every number in the rationale present in the MD&A or the filed figures | the value, the cases, the implied return and the portfolio |
+| Investor-panel memos (Buffett, Burry, Cathie Wood, from Labs 18–19) | `ai_desk.investor_memo` | the decision line equals code's decision; every number is one code printed | each persona's decision from the lab rules |
+| Committee brief | `ai_desk.committee_brief` | every number is one code printed; length | nothing (description only) |
+| Earnings-release triggers | `ai_triggers.extract_trigger_facts` | every number and quote in the release; units; Data Center ≤ total | whether each P1 reversal trigger fires |
+
+A refused output leaves the code default in place and the app shows why it was refused.
+
+**What the desk found (history-only drivers, before any AI run).** Valued at their own filed history,
+every one of the 21 covered stocks (38.8% of VTI) is worth less than its price in the base case; only
+four (JNJ 5.6%, UNH 4.7%, PG 3.0%, HD 1.3%) still offer a positive implied return a year. Swapping their history for their implied returns takes VTI's estimate from
+12.51% to between −3.67% (low) and +0.34% (high), and the mandate search moves all equity to VXUS
+(60 / 0 / 0 / 0 / 40, PASS) in every case, the same answer the NVDA hand-off alone gave.
 
 ## How the two components are joined
 
@@ -68,14 +100,16 @@ git clone https://github.com/Jesstran12/Capstone.git
 cd Capstone
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python integration.py          # the one command: prints the hand-off, every run and both cross-component tests
+python integration.py          # the one command: the NVDA hand-off, both cross-component tests, the stock desk and its look-through
 python -m pytest -q tests      # capstone tests (hand-off, cross-component, AI guard, app renders)
 streamlit run app.py           # the app, at http://localhost:8501
 ```
 
-Optional, for the live AI call: copy `.env.example` to `.env` (or export the variables) and set
-`GENAI_API_KEY` from Purdue GenAI Studio. Without a key the app's AI tab uses the manual protocol:
-it shows the exact prompt, you paste the model's answer, and the same guard checks it.
+Optional, for live AI calls: export `GENAI_API_KEY` from Purdue GenAI Studio (see `.env.example`), then
+`python ai_desk.py` runs every AI task for every stock and caches the answers in `data/ai_cache/`. Without
+a key the system runs on cached answers and code defaults; the app's AI triggers tab also offers the
+manual protocol (it shows the exact prompt, you paste the model's answer, the same guard checks it).
+Refreshing the desk's data needs `SEC_USER_AGENT` (`python desk_data.py`); the committed cache is enough to run.
 
 Each project still runs on its own from its folder (`project1-nvda/README.md`,
 `project2-portfolio/README.md`); their test suites pass unchanged (17 and 37 tests).
@@ -86,7 +120,9 @@ Each project still runs on its own from its folder (`project1-nvda/README.md`,
 |---|---|
 | [`integration.py`](integration.py) | **The integration layer.** `nvda_handoff`, `vti_with_nvda_view`, `run_integrated`, `contradiction_test`, `shared_rate_test` |
 | [`ai_triggers.py`](ai_triggers.py) | **The AI component.** `extract_trigger_facts` (the GenAI Studio call), `guard` (the output check), `evaluate_triggers` (code decides), `run_manual` (fallback protocol) |
-| [`app.py`](app.py) | Streamlit app, layout only: Decision, Corporate, Investment + hand-off, Cross-component tests, AI triggers |
+| [`desk_data.py`](desk_data.py), [`stock_valuation.py`](stock_valuation.py), [`ai_desk.py`](ai_desk.py) | **The stock desk:** data, generic valuation and look-through, the four AI tasks and their guards |
+| [`data/desk/`](data/desk/), [`data/ai_cache/`](data/ai_cache/) | Cached point-in-time facts, prices and MD&A excerpts; every AI call's prompt and raw output |
+| [`app.py`](app.py) | Streamlit app, layout only: Decision, Stock desk, Corporate, Investment + hand-off, Cross-component tests, AI triggers |
 | [`tests/`](tests/) | Capstone tests |
 | [`docs/`](docs/) | Decision memo, validation and AI use (with the Locked Changed-Input Record), launch post, manifest |
 | [`project1-nvda/`](project1-nvda/) | **Reused:** Project 1, NVIDIA pro-forma and FCFF DCF (engine unchanged) |
@@ -98,7 +134,8 @@ Each project still runs on its own from its folder (`project1-nvda/README.md`,
 |---|---|
 | Reused unchanged | P1 `engine.py`, `analysis.py`, `nvda_proforma.py` and source files; P2 `process.py`, `client_mandate.py`, `portfolio.py`, `signal_rule.py` and data |
 | Repaired | P2's SEC contact moved out of the code into the `SEC_USER_AGENT` environment variable; one top-level environment instead of two conflicting `requirements.txt` files; P2's file paths passed explicitly so it runs from the repository root |
-| Added | The hand-off, two cross-component tests, the AI trigger extractor and its guard, the combined app, the capstone tests and documents |
+| Generalised | P1's valuation method to every stock in the desk; P1's comps-era SEC extraction and P2's Labs 18–19 SEC fetcher into one point-in-time fetcher; the Labs 18–19 investor skills into guarded GenAI calls; Lab 18's number-flagging into the guard for every AI output |
+| Added | The hand-off, two cross-component tests, the stock desk, the AI layer and its guards, the combined app, the capstone tests and documents |
 
 ## Data sources and as-of boundary
 
@@ -109,12 +146,26 @@ Each project still runs on its own from its folder (`project1-nvda/README.md`,
 | ETF monthly Adj Close | Yahoo Finance, `project2-portfolio/prices.csv` | to 2026-09-30 |
 | 10-year Treasury yield | FRED DGS10, `project2-portfolio/data/dgs10.csv`, one-day publication lag | value known at 2026-09-30 = 5.26% (2026-09-29) |
 | NVDA weight inside VTI | **Judgment, 6.5%**, pending Vanguard's holdings file | 2026-09-30 |
+| Desk: 10-K lines and diluted shares, 24 companies | SEC XBRL companyfacts, `data/desk/facts/` (only facts filed by the as-of date) | filed to 2026-09-30 |
+| Desk: MD&A excerpts | latest 10-K filed by the as-of date, SEC EDGAR, `data/desk/mdna/` | filed to 2026-09-30 |
+| Desk: daily closes | Nasdaq historical (split-adjusted, not dividend-adjusted), `data/desk/prices/` | to 2026-09-30 |
 | Earnings releases for the AI component | NVIDIA investor relations (supplied by the user at run time) | each release |
 
 Licensing: SEC and FRED data are public; Yahoo Finance and Nasdaq data are used for personal,
 educational purposes under their terms. No personal data, keys or `.env` are committed.
 
 ## Known limitations
+
+- **The desk's default drivers are history only.** Until the AI driver proposals have run and passed the
+  guard, every stock is valued on its filed growth and margin; that is conservative for companies whose
+  prices rest on what their MD&A says comes next (PLTR, TSLA, AMD).
+- **Coverage.** Banks (JPM, BAC) are not valued by an FCFF DCF; Visa has no total share count in XBRL;
+  ExxonMobil is left out because SEC now maps XOM to a successor registrant with no 10-K by the as-of date.
+- **VTI weights come from market caps**, scaled so NVIDIA is 6.5%; float adjustment is ignored.
+- **VXUS is not valued.** Its history is still its estimate, while VTI's largest holdings are valued, so the
+  move from VTI to VXUS is partly a product of that asymmetry.
+- **Prices are not dividend-adjusted** in the desk (the portfolio's ETF prices are); for these companies the
+  yield is small next to the gaps found.
 
 - **NVDA's weight in VTI is held constant** over 2021–2026. It was smaller early in the window, so the
   swap overstates NVDA's historical contribution and the size of the move to VXUS.

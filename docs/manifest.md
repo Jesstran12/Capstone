@@ -6,7 +6,9 @@ _(create the repository and push before submitting; grant the instructional team
 | Item | Location |
 |---|---|
 | Repository | https://github.com/Jesstran12/Capstone |
-| AI component (file and function) | [`ai_triggers.py`](https://github.com/Jesstran12/Capstone/blob/main/ai_triggers.py) → `extract_trigger_facts` (call), `guard` (output check), `evaluate_triggers` (decision in code) |
+| AI component, load-bearing (file and function) | [`ai_desk.py`](https://github.com/Jesstran12/Capstone/blob/main/ai_desk.py) → `propose_drivers` (call), `guard_drivers` + [`stock_valuation.py`](https://github.com/Jesstran12/Capstone/blob/main/stock_valuation.py) `check_drivers` (output check), `stock_valuation.evaluate` (uses it) |
+| Other AI tasks | `ai_desk.investor_memo`, `ai_desk.committee_brief`; [`ai_triggers.py`](https://github.com/Jesstran12/Capstone/blob/main/ai_triggers.py) → `extract_trigger_facts` |
+| Stock desk | [`desk_data.py`](https://github.com/Jesstran12/Capstone/blob/main/desk_data.py), [`stock_valuation.py`](https://github.com/Jesstran12/Capstone/blob/main/stock_valuation.py) → `desk`, `look_through`; cached data [`data/desk/`](https://github.com/Jesstran12/Capstone/tree/main/data/desk) |
 | Integration (material input) | [`integration.py`](https://github.com/Jesstran12/Capstone/blob/main/integration.py) → `nvda_handoff` → `vti_with_nvda_view` → `run_integrated` |
 | Cross-component test | [`integration.py`](https://github.com/Jesstran12/Capstone/blob/main/integration.py) → `contradiction_test`, `shared_rate_test`; [`tests/test_integration.py`](https://github.com/Jesstran12/Capstone/blob/main/tests/test_integration.py) |
 | Reused work disclosed | [`README.md` → What was reused](https://github.com/Jesstran12/Capstone/blob/main/README.md#what-was-reused-repaired-and-added) |
@@ -23,6 +25,7 @@ _(create the repository and push before submitting; grant the instructional team
 
 - [ ] The two statements open the README, memo, each video and the launch post
 - [ ] Locked prediction written AI-off, committed and pushed before the run; result filled in
+- [ ] Live AI batch (`python ai_desk.py`) run and cached; at least one refused or corrected output recorded
 - [ ] One live (or manual-protocol) AI run on a real release, with the challenge or correction recorded
 - [ ] NVDA weight in VTI verified against Vanguard's holdings file, or left labelled as a judgment
 - [ ] Final two-part recommendation written in the memo

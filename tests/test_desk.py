@@ -1,0 +1,149 @@
+"""Stock desk tests: point-in-time data, the generic engine, the P1 cross-check, the AI guards."""
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+import ai_desk as ad          # noqa: E402
+import desk_data as dd        # noqa: E402
+import integration as ig      # noqa: E402
+import stock_valuation as sv  # noqa: E402
+
+TICKERS = [t for t in dd.POOL if os.path.exists(os.path.join(dd.DESK, "facts", f"{t}.json"))]
+DESK = sv.desk()
+BY = {r["ticker"]: r for r in DESK}
+
+
+# ---------------------------------------------------------------- data
+def test_no_price_or_share_count_after_the_as_of_date():
+    for t in TICKERS:
+        facts, closes = sv.load(t)
+        assert max(closes) <= dd.AS_OF
+        if facts["shares"]:
+            assert facts["shares"]["filed"] <= dd.AS_OF
+
+
+def test_desk_uses_the_portfolio_risk_free_rate_not_the_course_convention():
+    r = BY["NVDA"]
+    assert r["rf_date"] == "2026-09-29" and abs(r["rf"] - 0.0526) < 1e-9
+
+
+def test_uncovered_stocks_say_why():
+    for t in ("JPM", "BAC", "V"):
+        assert not BY[t]["covered"] and BY[t]["reason"]
+
+
+# ---------------------------------------------------------------- engine
+def _toy():
+    facts = {"years": [{"end": "2025-12-31", "revenue": 1000.0, "operating_income": 200.0, "cash": 50.0, "securities": 0.0,
+                        "debt_total": 100.0}], "shares": {"shares": 10.0}}
+    h = {"tax": 0.20, "sbc": 0.0, "s2c": 2.0}
+    return facts, h, {"blume": 1.0}
+
+
+def test_engine_known_answer_by_hand():
+    facts, h, b = _toy()
+    drivers = {"growth": [0.10, 0.10, 0.10, 0.10, 0.10], "margin": 0.20}
+    v = sv.value(facts, 100.0, drivers, h, b, 0.05)
+    ke = 0.05 + 1.0 * sv.ERP
+    wd = 100 / (1000 + 100)
+    wacc = (1 - wd) * ke + wd * (0.05 + sv.KD_SPREAD) * 0.8
+    rev, pv = 1000.0, 0.0
+    for t in range(1, 6):
+        new = rev * 1.1
+        pv += (new * 0.16 - (new - rev) / 2.0) / (1 + wacc) ** t
+        rev = new
+    tv = rev * 1.03 * 0.16 * (1 - 0.03 / sv.RONIC) / (wacc - 0.03)
+    equity = pv + tv / (1 + wacc) ** 5 + 50 - 100
+    assert abs(v["wacc"] - wacc) < 1e-12 and abs(v["per_share"] - equity / 10) < 1e-9 and v["bridge_ok"]
+
+
+def test_engine_refuses_terminal_growth_at_or_above_wacc():
+    facts, h, b = _toy()
+    v = sv.value(facts, 100.0, {"growth": [0.1] * 5, "margin": 0.2}, h, {"blume": -2.0}, 0.0)
+    assert v["per_share"] is None and "terminal growth" in v["refused"]
+
+
+def test_cases_are_ordered_low_base_high():
+    for r in DESK:
+        if r["covered"]:
+            c = r["cases"]
+            assert c["Low"]["per_share"] is None or c["Low"]["per_share"] < c["Base"]["per_share"] < c["High"]["per_share"]
+
+
+def test_generic_engine_cross_checks_project1_on_nvda():
+    p1 = ig.corporate(full=False)["per_share"]
+    assert abs(BY["NVDA"]["cases"]["Base"]["per_share"] / p1 - 1) < 0.15
+
+
+def test_ai_drivers_outside_bounds_are_refused():
+    h = sv.history(sv.load("NVDA")[0])
+    assert sv.check_drivers({"growth": [0.9, 0.1, 0.1, 0.1, 0.1], "margin": 0.6}, h)
+    assert sv.check_drivers({"growth": [0.1] * 5, "margin": 0.99}, h)
+    assert not sv.check_drivers({"growth": [0.3, 0.2, 0.1, 0.05, 0.04], "margin": h["margin_last"]}, h)
+
+
+def test_admitted_ai_drivers_replace_the_default_and_move_the_value():
+    h = sv.history(sv.load("MSFT")[0])
+    ai = {"growth": [0.15] * 5, "margin": h["margin_last"]}
+    r = sv.evaluate("MSFT", ai_drivers=ai)
+    assert r["drivers"]["source"].startswith("AI") and r["cases"]["Base"]["per_share"] != BY["MSFT"]["cases"]["Base"]["per_share"]
+
+
+def test_look_through_moves_vti_and_keeps_a_passing_portfolio():
+    x = sv.look_through(DESK, "Base")
+    assert x["covered_weight"] > 0.3 and x["vti_new"] < x["vti_hist"] and x["verdict"] == "PASS"
+
+
+# ---------------------------------------------------------------- AI layer
+def test_persona_checks_reproduce_the_lab_memos_on_nvda():
+    printed, _, d = ad.persona_checks("NVDA")
+    assert d == {"buffett": "Own the business", "burry": "Pass", "cathie_wood": "Own it"}
+    for figure in ("8,132", "96,676", "68.30", "0.31"):
+        assert figure in printed
+
+
+def test_no_key_and_no_cache_means_not_run(monkeypatch):
+    monkeypatch.delenv("GENAI_API_KEY", raising=False)
+    r = ad.ask("test", "system", "a prompt nobody has sent", live=None)
+    assert r["raw"] is None and r["status"].startswith("not run")
+
+
+def _fake(monkeypatch, raw):
+    monkeypatch.setattr(ad, "ask", lambda *a, **k: {"raw": raw, "cached": False, "key": "test"})
+
+
+def test_driver_guard_admits_verbatim_quotes_and_sourced_numbers(monkeypatch):
+    text = ad.mdna("NVDA")
+    quote = text[400:520]
+    h = sv.history(sv.load("NVDA")[0])
+    _fake(monkeypatch, json.dumps({"growth": [0.3, 0.2, 0.12, 0.08, 0.05], "margin": round(h["margin_last"], 3),
+                                   "rationale": "Growth slows as the base grows.", "quotes": [quote]}))
+    r = ad.propose_drivers("NVDA")
+    assert r["admissible"], r["problems"]
+
+
+def test_driver_guard_refuses_invented_quote_and_unsourced_number(monkeypatch):
+    _fake(monkeypatch, json.dumps({"growth": [0.3, 0.2, 0.12, 0.08, 0.05], "margin": 0.6,
+                                   "rationale": "Management expects 47.3 percent growth.", "quotes": ["We will double revenue forever."]}))
+    r = ad.propose_drivers("NVDA")
+    assert not r["admissible"]
+    assert any("quote not in" in p for p in r["problems"]) and any("47.3" in p for p in r["problems"])
+
+
+def test_memo_guard_refuses_a_changed_decision_or_an_unprinted_number(monkeypatch):
+    _fake(monkeypatch, "Decision: Own it\nCash lagged profit; owner earnings were 99,999.")
+    r = ad.investor_memo("NVDA", "burry")
+    assert not r["admissible"] and len(r["problems"]) == 2
+
+
+def test_memo_guard_admits_a_faithful_memo(monkeypatch):
+    _fake(monkeypatch, "Decision: Pass\nNet income was 120,067 against operating cash flow of 102,718. Cash must catch up.")
+    assert ad.investor_memo("NVDA", "burry")["admissible"]
+
+
+def test_brief_guard_refuses_unprinted_numbers(monkeypatch):
+    _fake(monkeypatch, "The stock is worth 500.00 a share.")
+    assert not ad.committee_brief(BY["NVDA"])["admissible"]

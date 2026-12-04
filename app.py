@@ -8,8 +8,10 @@ Run: streamlit run app.py
 import pandas as pd
 import streamlit as st
 
+import ai_desk as ad
 import ai_triggers as ai
 import integration as ig
+import stock_valuation as sv
 
 st.set_page_config(page_title="Capstone: NVDA valuation x Riverbend mandate", layout="wide")
 st.title("Integrated financial analysis: NVDA valuation × Riverbend Reserve mandate")
@@ -44,8 +46,25 @@ with st.sidebar:
 p1, _ = corporate()
 h, it, con, rate = integrated(weight, horizon)
 
-t_dec, t_corp, t_inv, t_cross, t_ai = st.tabs(
-    ["Decision", "Corporate: NVDA", "Investment: Riverbend + hand-off", "Cross-component tests", "AI triggers"])
+t_dec, t_desk, t_corp, t_inv, t_cross, t_ai = st.tabs(
+    ["Decision", "Stock desk (AI-assisted)", "Corporate: NVDA", "Investment: Riverbend + hand-off",
+     "Cross-component tests", "AI triggers"])
+
+
+@st.cache_data(show_spinner="Valuing the desk...")
+def desk_run(use_ai, nvda_w, _cache_version):
+    tickers = [t for t in sv.dd.POOL if __import__("os").path.exists(f"{sv.DESK}/facts/{t}.json")]
+    admitted = ad.admitted_drivers(tickers, live=False) if use_ai else {}
+    rows = sv.desk(ai=admitted)
+    w = sv.vti_weights(rows, nvda_w)
+    for r in rows:
+        r["vti_weight"] = w.get(r["ticker"])
+    return rows, admitted, {c: sv.look_through(rows, c) for c in ("Low", "Base", "High")}
+
+
+def cache_version():
+    d = __import__("os").path.join(sv.dd.ROOT, "data", "ai_cache")
+    return len(__import__("os").listdir(d)) if __import__("os").path.isdir(d) else 0
 
 with t_dec:
     st.subheader("Two-part recommendation (draft: the student writes the final call)")
@@ -62,6 +81,74 @@ with t_dec:
                            for r in it["runs"])))
     st.info("System status for decision use, and the action with its conditions, are set in docs/decision-memo.md "
             "after the Locked Changed-Input run.")
+
+with t_desk:
+    st.subheader("VTI's largest holdings, valued with Project 1's method; AI reads each 10-K")
+    use_ai = st.toggle("Use AI-proposed drivers where the guard admitted them", value=True)
+    rows, admitted, lt = desk_run(use_ai, weight, cache_version())
+    st.caption(f"As of {rows[0]['price_date']}. Risk-free {rows[0]['rf'] * 100:.2f}% (DGS10 known {rows[0]['rf_date']}, the same "
+               f"source as the portfolio), ERP {sv.ERP:.2%}, terminal growth {sv.TERMINAL_GROWTH:.0%}, RONIC {sv.RONIC:.0%}. "
+               f"VTI weights from market caps, scaled so NVDA = {weight:.1%}. AI drivers admitted for {len(admitted)} stocks.")
+    table = []
+    for r in rows:
+        if not r["covered"]:
+            table.append({"Ticker": r["ticker"], "Status": "not covered: " + (r.get("reason") or "")})
+            continue
+        c = r["cases"]
+        table.append({"Ticker": r["ticker"], "VTI weight %": round(r["vti_weight"] * 100, 2), "Price": round(r["price"], 2),
+                      "Low": None if c["Low"]["per_share"] is None else round(c["Low"]["per_share"], 2),
+                      "Base": round(c["Base"]["per_share"], 2),
+                      "High": None if c["High"]["per_share"] is None else round(c["High"]["per_share"], 2),
+                      "Implied return %": None if c["Base"]["implied_return"] is None else round(c["Base"]["implied_return"], 1),
+                      "History %": round(r["hist_return"], 1),
+                      "Growth shift price needs (pp)": None if r["reverse_growth_shift"] is None else round(r["reverse_growth_shift"] * 100, 1),
+                      "Drivers": "AI (admitted)" if r["ticker"] in admitted else "code default", "Status": "valued"})
+    st.dataframe(pd.DataFrame(table), hide_index=True)
+    st.markdown("**Hand-off to the portfolio:** every valued stock's history inside VTI is swapped for its implied return.")
+    st.dataframe(pd.DataFrame([{"Case": c, "Share of VTI valued %": round(x["covered_weight"] * 100, 1),
+                                "VTI estimate %": f"{x['vti_hist']:.2f} → {x['vti_new']:.2f}",
+                                "BIL / IEF / LQD / VTI / VXUS": " / ".join(map(str, x["weights"])) if x["weights"] else "no mix passes",
+                                "Verdict": x["verdict"]} for c, x in lt.items()]), hide_index=True)
+    st.caption("Asymmetry: VXUS's history is still used as its estimate; its holdings are not valued.")
+
+    covered = [r["ticker"] for r in rows if r["covered"]]
+    pick = st.selectbox("Stock detail", covered)
+    r = next(x for x in rows if x["ticker"] == pick)
+    live_ok = bool(__import__("os").environ.get("GENAI_API_KEY"))
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown(f"**{r['company']}** · drivers: {r['drivers']['source']}")
+        st.write("Growth path: " + " / ".join(f"{g:.1%}" for g in r["drivers"]["growth"]) + f" · margin {r['drivers']['margin']:.1%}")
+        hist_ = r["history"]
+        st.write(f"Filed margins {', '.join(f'{m:.1%}' for m in hist_['margins'])} · sales-to-capital {hist_['s2c']:.2f} · "
+                 f"SBC {hist_['sbc']:.1%} of revenue · tax {hist_['tax']:.1%} · beta {r['beta']['blume']:.2f} (raw {r['beta']['raw']:.2f})")
+        d = ad.propose_drivers(pick, live=False)
+        if st.button("Ask AI for drivers (live)", disabled=not live_ok, help=None if live_ok else "set GENAI_API_KEY"):
+            d = ad.propose_drivers(pick, live=True)
+            st.cache_data.clear()
+        st.write(f"AI driver proposal: **{d['status']}**")
+        for p in d["problems"]:
+            st.warning(p)
+        if d.get("proposal"):
+            st.json(d["proposal"])
+    with c2:
+        for persona in ad.PERSONAS:
+            m = ad.investor_memo(pick, persona, live=False)
+            with st.expander(f"{persona.replace('_', ' ').title()}: {m['decision']} (code) · memo {m['status']}"):
+                st.write(m["checks"])
+                if m["memo"]:
+                    st.markdown(m["memo"])
+                for p in m["problems"]:
+                    st.warning(p)
+        if st.button("Write memos and brief (live)", disabled=not live_ok):
+            for persona in ad.PERSONAS:
+                ad.investor_memo(pick, persona, live=True)
+            ad.committee_brief(r, live=True)
+            st.rerun()
+        b = ad.committee_brief(r, live=False)
+        st.markdown(f"**Committee brief:** {b['brief'] or b['status']}")
+        for p in b["problems"]:
+            st.warning(p)
 
 with t_corp:
     st.subheader("Project 1: NVDA FCFF DCF (engine unchanged)")
