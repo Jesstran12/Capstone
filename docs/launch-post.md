@@ -1,89 +1,89 @@
-# The stock I said not to buy was already in the portfolio
+# I valued the top of the stock market one company at a time. None of them cleared their price.
 
 > **AI announcement.** I used Claude Code (Anthropic) to write most of the code and to draft this post.
-> Inside the system, Purdue GenAI Studio reads NVIDIA's earnings releases, and code checks every number
-> it returns. The analysis and the decision are mine.
+> Inside the system, Purdue GenAI Studio reads each company's 10-K and proposes valuation drivers, writes
+> investor-style memos and reads earnings releases; code checks every output and makes every decision.
+> The analysis and the decision are mine.
 >
 > **Education, not investment advice.** This is a course project on a hypothetical client.
 
 _Draft, about 800 words. Rewrite in your own voice before publishing._
 
-This semester I built two financial models that never spoke to each other. For my capstone I joined
-them, and the first thing they did together was disagree.
+This semester I built two models that never spoke to each other. One valued a single company, NVIDIA,
+in depth. The other managed a hypothetical $5 million scholarship reserve: five ETFs, a written mandate
+with seven rules, and a search for the lowest-risk mix that passes all of them. For my capstone I made
+them talk, and the conversation went somewhere I didn't expect.
 
-## Two projects, two answers
+## One stock, then twenty-one
 
-The first was a corporate-finance model of NVIDIA. I built a five-year pro-forma from the 10-Ks and
-10-Qs: revenue, margins, working capital and a balance sheet that has to balance every year, or the
-model refuses to give an answer. A free-cash-flow DCF on top of it gave about $124 a share in the base
-case and $80 to $187 across a low and a high case. NVIDIA closed at $225.51 on the valuation date. The
-price sat above my most optimistic case. A reverse DCF said the market was paying for about 24 points
-a year more revenue growth than the filings support. My call: do not initiate; keep it on watch.
+My NVIDIA model said the stock was worth about $124 against a price of $225. My portfolio model held
+20% of the reserve in VTI, the total US stock market fund, where NVIDIA is the largest holding. So the
+reserve already owned the stock my other model said not to buy.
 
-The second was an investment-management app for a hypothetical scholarship reserve: $5 million, a 4%
-payout, a written mandate with seven rules, and five ETFs. The app searches thousands of mixes for the
-lowest-risk one that passes every rule, then stress-tests the answer. It landed on 65% Treasury bills,
-20% US stocks (VTI) and 15% international stocks (VXUS). Because the answer moved a lot when I changed
-the estimation window, I recommended a twelve-month pilot rather than adoption.
+The bigger problem was the return estimate. The portfolio app estimated each fund's return from its
+own past five years. Over that window NVIDIA returned about 52% a year, and at roughly 6.5% of VTI it
+supplied about 3.4 of VTI's 12.5 points of estimated return. The optimizer was being told that one
+company would keep compounding at 52% a year.
 
-Each project was internally consistent. Each had tests. Neither knew the other existed.
+That raised an obvious question: is NVIDIA a special case, or is the whole top of the index like this?
+So I built a stock desk.
 
-## The contradiction
+## The desk
 
-VTI holds the whole US stock market, and NVIDIA is one of its largest holdings. At about 6.5% of the fund,
-the reserve's 20% in VTI meant it already held about 1.3% of its money in the stock my other model said
-not to buy.
+The desk takes the method from my NVIDIA project (free-cash-flow DCF, low, base and high cases, a
+reverse DCF, an implied return) and runs it on the 24 largest US companies I could source cleanly. Every
+input is point-in-time: only SEC filings submitted by September 30, 2026, prices to that date, and the
+10-year Treasury yield as it was known that day. Banks don't fit a cash-flow DCF, and Visa's filings
+don't give a total share count, so the desk says so and leaves them out rather than guessing.
 
-On its own that is small. If NVIDIA fell to my low-case value, the reserve would lose under 1%, well
-inside its 10% loss limit. The real problem was not the position. It was the return estimate.
+The result surprised me. On their own filed history, every one of the 21 stocks it could value, about
+39% of VTI, was worth less than its price in the base case. Only four, Johnson & Johnson,
+UnitedHealth, Procter & Gamble and Home Depot, still offered a positive expected return.
 
-My portfolio app estimated each fund's return from five years of its own history. Over those 58 months
-NVIDIA returned about 52% a year. At a 6.5% weight, that one stock supplied roughly 3.4 of VTI's 12.5
-points of estimated return. The optimizer was being told, in effect, that NVIDIA would keep compounding
-at 52% a year forever, while my valuation model said the price had already run past the best case.
+When I fed those valuations back into the portfolio in place of past returns, VTI's estimated return
+fell from 12.5% to about −2%. The optimizer moved all of the reserve's equity to international stocks:
+60% Treasury bills, 40% VXUS. It still passed every mandate rule.
 
-## Joining them
+## Where AI does real work
 
-The integration is one function. It takes my DCF value for NVIDIA under each case, turns it into an
-expected annual return (the cost of equity, plus the price drifting to my value over five years), and
-swaps that in for NVIDIA's history inside VTI's estimate. Then the portfolio search runs again.
+A DCF built on history alone is harsh on companies whose prices depend on what comes next. That's where
+the AI comes in. For each company, a model on Purdue's GenAI Studio reads the management discussion in
+the latest 10-K and proposes a five-year growth path and a margin. If its proposal is admitted, it
+replaces the history-only default, and that moves the value, the expected return and the portfolio.
 
-Under every case, low, base or high, VTI's estimate drops to about 9%, and the lowest-risk mix that still
-passes the mandate moves all of its equity from VTI to VXUS. It still passes all seven rules. Volatility
-rises a little, from 5.3% to 6.2%.
+The model never gets the last word. Before anything is used, code checks it:
 
-That is a real change to a real decision, and it came from neither project alone.
+- every quote it cites must appear word for word in the filing;
+- every number in its reasoning must appear in the filing or the filed figures;
+- growth and margins must stay inside bounds tied to the company's own history.
 
-## The other test that failed
+The same rule covers the other AI tasks. The desk revives the Warren Buffett, Michael Burry and Cathie
+Wood memos I wrote in earlier labs, but code computes each investor's checks and decision; the model only
+writes the prose, and any number it didn't get from code gets the memo rejected. _(Add your documented
+case: the output the guard refused, or the number you corrected, and what changed.)_
 
-I also checked whether the two models agreed on their shared inputs. They didn't. My valuation used a
-5.00% risk-free rate, a course convention. My portfolio app had the actual 10-year Treasury yield from
-FRED, as known at the end of September: 5.26%. At the correct rate, NVIDIA's value drops from $124 to
-$120. My call doesn't change, but a system that uses two different risk-free rates is not ready to be
-trusted, and the test says so.
+## Mistakes worth sharing
 
-## Where AI fits
+The desk's first version said Amazon was worth $12 a share. It had treated 2025's enormous AI capital
+spending as a permanent share of revenue, even as growth faded. I rebuilt reinvestment to follow growth,
+as standard valuation practice does, and Amazon came out at about $46. It was still well below its
+price, but no longer absurd.
 
-I used AI heavily to write the code, and I've recorded every material use. Inside the system there is
-one AI call: it reads NVIDIA's quarterly earnings release and pulls out the numbers my reversal triggers
-need, such as Data Center revenue against the prior quarter and next quarter's gross-margin guidance.
-Release wording changes every quarter, which is why a fixed parser struggles here.
-
-The model never decides anything. A guard rejects its answer if any number doesn't appear in the
-release, if a quote isn't verbatim, or if a unit looks converted. Only then does ordinary code compare
-the numbers and decide whether a trigger fires. _(Add your documented case where the model got something
-wrong and the guard, or you, caught it.)_
+The first share counts were wrong too. SEC data reports some companies' share classes separately, which
+made Mastercard look like a $68 billion company. Switching to diluted share counts fixed it. Each of these
+is logged, because a system that hides its corrections can't be trusted with a decision.
 
 ## What it can't tell you
 
-It can't tell you that international stocks will beat US stocks. The move to VXUS comes from removing one
-stock's extraordinary past from an average, not from any view about the rest of the world. The result
-also depends on NVIDIA's weight inside VTI, which I held constant. At 3% the system keeps some VTI.
+It can't tell you international stocks will beat US stocks. The move to VXUS happens partly because I
+valued VTI's biggest holdings while still taking VXUS's past as its future. It can't see beyond each
+company's filings until the AI proposals have run and passed the guard. And the result leans on
+judgments I've labelled as judgments, such as how much of VTI each company makes up.
 
 My recommendation to the committee: _(your final two-part call: the action with its conditions, and
 approve / revise / defer / reject for the system)_.
 
-The lesson I'll keep: two correct models can still add up to a wrong decision if nobody checks what
-they assume about each other.
+The lesson I'll keep: the most useful thing a model did all semester was disagree with another model,
+and the most useful thing I did was build something that made the disagreement visible.
 
 _Code and documents: github.com/Jesstran12/Capstone_
