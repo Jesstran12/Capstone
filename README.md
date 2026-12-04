@@ -49,11 +49,13 @@ gives $110.88 against Project 1's $123.93, an 11% gap reported as a cross-check.
 
 A refused output leaves the code default in place and the app shows why it was refused.
 
-**What the desk found (history-only drivers, before any AI run).** Valued at their own filed history,
-every one of the 21 covered stocks (38.8% of VTI) is worth less than its price in the base case; only
-four (JNJ 5.6%, UNH 4.7%, PG 3.0%, HD 1.3%) still offer a positive implied return a year. Swapping their history for their implied returns takes VTI's estimate from
-12.51% to between −3.67% (low) and +0.34% (high), and the mandate search moves all equity to VXUS
-(60 / 0 / 0 / 0 / 40, PASS) in every case, the same answer the NVDA hand-off alone gave.
+**What the desk found.** On history-only drivers, every one of the 21 covered stocks (38.8% of VTI) is
+worth less than its price in the base case. The live AI batch (Purdue GenAI Studio, `llama3.3:70b`, cached in
+`data/ai_cache/`) proposed drivers for all 21: 17 were admitted, 4 refused (GOOGL edited quote; WMT
+quote; MA rounded a filed margin to "55"; COST proposed a 40% margin against filed 3.3%–3.8%). With the
+admitted drivers, only PG (+3.4%), UNH (+20.7%) and NFLX (+0.3%) offer a positive implied return; VTI's
+estimate goes from 12.51% to −1.74% (base; −4.39% low, +0.58% high), and the mandate search holds
+60 / 0 / 0 / 0 / 40, PASS, in every case, the same answer the NVDA hand-off alone gave.
 
 ## How the two components are joined
 

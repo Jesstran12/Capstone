@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nTesla, Inc. (TSLA), price 354.81 on 2026-09-30\nValue per share: low not found, base 8.00, high 5.86\nImplied return a year at base: -41.0%; history on the portfolio window: 15.4%\nCost of equity 12.1%; beta 1.55; weight in VTI 1.47%\nGrowth shift the price needs on every year: not reachable\nDrivers: code default: 3-year revenue CAGR fading to 4% by year 5; last fiscal year's operating margin",
+ "raw": "The valuation of Tesla, Inc. (TSLA) at $354.81 implies a return of -41.0% at its base value of $8.00, with a cost of equity of 12.1% and a beta of 1.55.",
+ "key": "894f7e1b2a388c73f7704060",
+ "called": "2026-12-04T00:28:09-05:00",
+ "route": "Purdue GenAI Studio API"
+}

@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nAbbVie Inc. (ABBV), price 261.59 on 2026-09-30\nValue per share: low 71.48, base 144.56, high 264.75\nImplied return a year at base: -3.9%; history on the portfolio window: 19.6%\nCost of equity 7.3%; beta 0.46; weight in VTI 0.54%\nGrowth shift the price needs on every year: +12.6 pp\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation of AbbVie Inc. (ABBV) at $261.59 shows a base value per share of $144.56 and an implied return of -3.9% in a year, compared to its historical return of 19.6%.",
+ "key": "7b0ba5a6cd357ab091ab3173",
+ "called": "2026-12-04T00:32:47-05:00",
+ "route": "Purdue GenAI Studio API"
+}

@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nMICROSOFT CORP (MSFT), price 512.90 on 2026-09-30\nValue per share: low 185.82, base 270.07, high 394.73\nImplied return a year at base: -2.4%; history on the portfolio window: 12.5%\nCost of equity 9.6%; beta 0.98; weight in VTI 4.48%\nGrowth shift the price needs on every year: +20.0 pp\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation shows Microsoft's price is above its high value per share of 394.73, with a base value of 270.07 and low value of 185.82, implying a return of -2.4% at the base value.",
+ "key": "aade0720efd6399309f83074",
+ "called": "2026-12-04T00:32:32-05:00",
+ "route": "Purdue GenAI Studio API"
+}

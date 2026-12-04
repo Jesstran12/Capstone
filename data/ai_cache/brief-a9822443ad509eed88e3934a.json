@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nHOME DEPOT, INC. (HD), price 284.49 on 2026-09-30\nValue per share: low 63.94, base 162.63, high 288.26\nImplied return a year at base: -0.9%; history on the portfolio window: -4.1%\nCost of equity 9.6%; beta 0.99; weight in VTI 0.33%\nGrowth shift the price needs on every year: +12.4 pp\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation of HOME DEPOT, INC. (HD) at $284.49 shows a base value per share of $162.63 and a high value of $288.26, indicating the current price is near the high end of its estimated value range.",
+ "key": "a9822443ad509eed88e3934a",
+ "called": "2026-12-04T00:32:55-05:00",
+ "route": "Purdue GenAI Studio API"
+}

@@ -24,7 +24,7 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 | 7 | The desk's finding is not NVIDIA alone | `test_look_through_moves_vti_and_keeps_a_passing_portfolio` | 21 stocks, 38.8% of VTI: VTI 12.51% → −1.92% (base); 60/0/0/0/40 PASS | The action rests on the whole top of VTI |
 | 8 | The generic engine is right | Known answer by hand (`test_engine_known_answer_by_hand`); P1 cross-check | Exact to 1e-9; NVDA $110.88 vs P1 $123.93 (−10.5%, inside the 15% tolerance) | P1's full model stays authoritative for NVDA |
 | 9 | The desk uses nothing after the as-of date | `test_no_price_or_share_count_after_the_as_of_date`; fetcher keeps only facts filed by 2026-09-30 | Passes | |
-| 10 | The desk's values reflect each company's future | none yet: drivers are history-only until AI proposals are admitted | **Open** | System rated "revise" |
+| 10 | The desk's values reflect each company's future | Live AI batch, 2026-12-04: 17 of 21 driver proposals admitted | **Qualified.** The admitted proposals are generic: nine companies share one of three identical growth paths, and UNH's path accelerates from 5% to 9% (value $305 → $659) with nothing in its quotes supporting acceleration. The guard checks sourcing and bounds, not judgment | The portfolio answer is unchanged with or without AI drivers (VTI −1.74% vs −1.92%), so the action does not rest on them; system rated "revise" |
 
 ## 2. Known answers and reused suites
 
@@ -99,6 +99,21 @@ re-runs on cached output every time the system loads.
 | Guard | Every field present; numbers in a plausible range; every number written in the release; every quote verbatim in the release; Data Center ≤ total revenue. Any failure refuses the whole extraction |
 | What the model never does | Decide a trigger. `evaluate_triggers` compares the admitted numbers |
 | Fallback | Manual protocol: `run_manual` writes the exact prompt; the pasted output goes through the same guard |
+
+### Live batch results (2026-12-04, `llama3.3:70b`, all calls cached in `data/ai_cache/`)
+
+| Task | Admitted | Refused, and why |
+|---|---:|---|
+| Drivers (first run) | 3 of 21 | 18: my prompt asked for "five decimals"; the model returned one number to five decimal places. Guard correct; **prompt corrected** |
+| Drivers (corrected prompt and quote check) | 17 of 21 | GOOGL: quote edited with "..."; WMT: quote; MA: rationale rounded a filed margin to "55"; COST: margin 40% against a filed 3.3%–3.8% |
+| Investor memos | 71 of 72 | GOOGL Burry: owner earnings "73,495", a figure code never printed (filed values 72,764 and 73,266) |
+| Committee briefs | 21 of 21 | (two first-run calls timed out and were rerun) |
+
+Guard corrections made during the batch, each with a test: (1) quote comparison ignores bullets, ™ ® ©, curly
+quotes and dash styles, which the model drops (AMD, AVGO, ORCL); (2) a quote may end before its sentence does
+(one trailing punctuation mark ignored; WMT, UNH, PLTR); (3) the number guard ignores sign, as Lab 18's did:
+it had falsely refused JPM's correct "negative 147,782". Edited and spliced quotes (GOOGL, ABBV first run)
+still fail. Known gap: numbers written in words ("Ten point Sixty-six percent") pass the guard unchecked.
 
 ### Documented challenge or correction
 

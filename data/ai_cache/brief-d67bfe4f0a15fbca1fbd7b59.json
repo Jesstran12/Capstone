@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nNETFLIX INC (NFLX), price 69.58 on 2026-09-30\nValue per share: low 29.73, base 45.32, high 65.87\nImplied return a year at base: 3.2%; history on the portfolio window: 13.2%\nCost of equity 11.4%; beta 1.39; weight in VTI 0.35%\nGrowth shift the price needs on every year: +11.7 pp\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation of NETFLIX INC shows a base value per share of 45.32, with a low of 29.73 and a high of 65.87, compared to its price of 69.58 on 2026-09-30. The implied return at the base value is 3.2% for the next year.",
+ "key": "d67bfe4f0a15fbca1fbd7b59",
+ "called": "2026-12-04T00:28:36-05:00",
+ "route": "Purdue GenAI Studio API"
+}

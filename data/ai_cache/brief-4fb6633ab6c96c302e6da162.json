@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nApple Inc. (AAPL), price 333.02 on 2026-09-30\nValue per share: low 55.81, base 88.58, high 134.44\nImplied return a year at base: -13.4%; history on the portfolio window: 17.5%\nCost of equity 9.8%; beta 1.03; weight in VTI 5.74%\nGrowth shift the price needs on every year: +35.5 pp\nDrivers: code default: 3-year revenue CAGR fading to 4% by year 5; last fiscal year's operating margin",
+ "raw": "The valuation of Apple Inc. (AAPL) at $333.02 indicates a potential implied return of -13.4% in a year, based on a value per share of $88.58. This contrasts with its historical return of 17.5%.",
+ "key": "4fb6633ab6c96c302e6da162",
+ "called": "2026-12-03T23:46:51-05:00",
+ "route": "Purdue GenAI Studio API"
+}

@@ -19,6 +19,20 @@ import os
 import re
 import urllib.request
 
+
+def load_dotenv(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")):
+    """Read KEY=value lines from .env (git-ignored) into the environment; never overrides a value already set."""
+    if not os.path.exists(path):
+        return
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+load_dotenv()
 GENAI_URL = os.environ.get("GENAI_URL", "https://genai.rcac.purdue.edu/api/chat/completions")
 GENAI_MODEL = os.environ.get("GENAI_MODEL", "llama3.1:latest")
 

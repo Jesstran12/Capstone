@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nMeta Platforms, Inc. (META), price 725.18 on 2026-09-30\nValue per share: low 182.93, base 271.62, high 394.98\nImplied return a year at base: -7.6%; history on the portfolio window: 26.3%\nCost of equity 10.2%; beta 1.12; weight in VTI 2.18%\nGrowth shift the price needs on every year: +34.2 pp\nDrivers: code default: 3-year revenue CAGR fading to 4% by year 5; last fiscal year's operating margin",
+ "raw": "The valuation of Meta Platforms, Inc. (META) at $725.18 indicates a potential implied return of -7.6% in a year at its base value per share of $271.62, compared to its historical return of 26.3%.",
+ "key": "97d2d712fee22459dc854114",
+ "called": "2026-12-04T00:28:05-05:00",
+ "route": "Purdue GenAI Studio API"
+}

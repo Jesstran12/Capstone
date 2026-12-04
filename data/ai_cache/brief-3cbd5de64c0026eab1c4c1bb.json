@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nWalmart Inc. (WMT), price 103.92 on 2026-09-30\nValue per share: low 2.32, base 37.33, high 82.38\nImplied return a year at base: -10.2%; history on the portfolio window: 18.7%\nCost of equity 8.3%; beta 0.69; weight in VTI 0.97%\nGrowth shift the price needs on every year: +44.1 pp\nDrivers: code default: 3-year revenue CAGR fading to 4% by year 5; last fiscal year's operating margin",
+ "raw": "The valuation of Walmart Inc. shows a base value per share of 37.33, with a low of 2.32 and a high of 82.38, compared to its current price of 103.92. This implies a return of -10.2% at the base value over the next year.",
+ "key": "3cbd5de64c0026eab1c4c1bb",
+ "called": "2026-12-04T00:28:16-05:00",
+ "route": "Purdue GenAI Studio API"
+}

@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nORACLE CORP (ORCL), price 137.30 on 2026-09-30\nValue per share: low 33.99, base 42.08, high 52.50\nImplied return a year at base: -9.3%; history on the portfolio window: 19.3%\nCost of equity 11.7%; beta 1.47; weight in VTI 0.48%\nGrowth shift the price needs on every year: not reachable\nDrivers: code default: 3-year revenue CAGR fading to 4% by year 5; last fiscal year's operating margin",
+ "raw": "The valuation of ORACLE CORP shows a base value per share of 42.08, implying a potential return of -9.3% in a year, compared to its historical return of 19.3%. The current price is 137.30.",
+ "key": "1a7c317304913d2b018adc5c",
+ "called": "2026-12-04T00:28:27-05:00",
+ "route": "Purdue GenAI Studio API"
+}

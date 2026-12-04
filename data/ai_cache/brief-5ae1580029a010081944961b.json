@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nCOSTCO WHOLESALE CORP /NEW (COST), price 910.34 on 2026-09-30\nValue per share: low 36.73, base 245.70, high 493.92\nImplied return a year at base: -13.8%; history on the portfolio window: 13.4%\nCost of equity 9.3%; beta 0.91; weight in VTI 0.47%\nGrowth shift the price needs on every year: +53.5 pp\nDrivers: code default: 3-year revenue CAGR fading to 4% by year 5; last fiscal year's operating margin",
+ "raw": "The valuation of Costco Wholesale Corp suggests a base value per share of $245.70, with a range of $36.73 to $493.92. This implies a potential return of -13.8% in a year at the base value, compared to its historical return of 13.4%.",
+ "key": "5ae1580029a010081944961b",
+ "called": "2026-12-04T00:28:29-05:00",
+ "route": "Purdue GenAI Studio API"
+}

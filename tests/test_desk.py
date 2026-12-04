@@ -147,3 +147,28 @@ def test_memo_guard_admits_a_faithful_memo(monkeypatch):
 def test_brief_guard_refuses_unprinted_numbers(monkeypatch):
     _fake(monkeypatch, "The stock is worth 500.00 a share.")
     assert not ad.committee_brief(BY["NVDA"])["admissible"]
+
+
+def test_quote_check_ignores_formatting_but_not_edits():
+    src = "Demand for our AMD EPYC™ processors grew. • Gain of customers; • general conditions."
+    assert ad._quote_form("Demand for our AMD EPYC processors grew.") in ad._quote_form(src)
+    assert ad._quote_form("Gain of customers; general conditions.") in ad._quote_form(src)
+    assert ad._quote_form("Demand for our ... processors grew.") not in ad._quote_form(src)
+    assert ad._quote_form("Demand grew. Gain of customers") not in ad._quote_form(src)
+
+
+def test_driver_prompt_asks_for_an_array_of_five():
+    h = sv.history(sv.load("NVDA")[0])
+    assert "array of exactly five numbers" in ad.driver_prompt("NVDA", h, "text")
+
+
+def test_number_guard_ignores_sign_as_lab18_did():
+    assert ad.unsupported_numbers("cash flow was negative 147,782", "operating cash flow -147,782") == []
+    assert ad.unsupported_numbers("owner earnings 73,495", "owner earnings 73,266") == ["73,495"]
+
+
+def test_quote_may_end_early_but_not_skip_text():
+    src = "Revenue was $2.9 billion in 2024, when we grew. Margins fell."
+    flat = ad._quote_form(src)
+    assert ad._quote_form("Revenue was $2.9 billion in 2024.").rstrip(".;,:") in flat
+    assert ad._quote_form("Revenue was ... in 2024.").rstrip(".;,:") not in flat

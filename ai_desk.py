@@ -82,17 +82,29 @@ def store_manual(task, system, prompt, pasted, model="manual protocol"):
 
 # ---------------------------------------------------------------- number guard (generalised from Lab 18's buffett_app.flag)
 def numbers(text):
-    return {float(m.group().replace(",", "")) for m in NUMBER.finditer(text)}
+    """Every number in the text, commas dropped, sign ignored (as in Lab 18's checker: "-147,782" printed
+    and "negative 147,782" written are the same figure)."""
+    return {abs(float(m.group().replace(",", ""))) for m in NUMBER.finditer(text)}
 
 
 def unsupported_numbers(text, allowed_text, ignore=(1, 2, 3, 4, 5)):
     """Numbers in `text` that do not appear in `allowed_text` (small counts like 'year 3' ignored)."""
     allowed = numbers(allowed_text) | {float(x) for x in ignore}
-    return sorted({m.group() for m in NUMBER.finditer(text) if float(m.group().replace(",", "")) not in allowed})
+    return sorted({m.group() for m in NUMBER.finditer(text) if abs(float(m.group().replace(",", ""))) not in allowed})
 
 
 def _flat(s):
     return re.sub(r"\s+", " ", s).strip()
+
+
+_NOISE = str.maketrans({"\u2122": None, "\u00ae": None, "\u00a9": None, "\u2022": None, "\u25cf": None, "\u00b7": None,
+                        "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u00a0": " "})
+
+
+def _quote_form(s):
+    """Text as compared for quotes: trademark signs, bullets, curly quotes and dash styles carry no meaning
+    and are normalised; words, numbers, ellipses and order are not, so an edited or spliced quote still fails."""
+    return _flat(s.translate(_NOISE))
 
 
 # ---------------------------------------------------------------- task 1: drivers from the MD&A (load-bearing)
@@ -116,7 +128,8 @@ def facts_table(h):
 def driver_prompt(ticker, h, text):
     return (f"Company: {ticker}\nFiled figures (SEC XBRL, 10-K):\n{facts_table(h)}\n\n"
             "Return JSON with keys:\n"
-            '- "growth": five decimals, revenue growth for each of the next five fiscal years (0.12 = 12%)\n'
+            '- "growth": a JSON array of exactly five numbers, revenue growth for each of the next five fiscal years '
+            'in order, as decimals (0.12 = 12%), for example [0.20, 0.15, 0.10, 0.07, 0.05]\n'
             '- "margin": one decimal, the operating margin you expect by year five (0.30 = 30%)\n'
             '- "rationale": at most 80 words; any number you write must appear in the table or the MD&A\n'
             '- "quotes": two to four verbatim sentences from the MD&A that support the path\n\n'
@@ -129,8 +142,10 @@ def guard_drivers(p, h, text, table):
     if not isinstance(quotes, list) or not 1 <= len(quotes) <= 6:
         problems.append("quotes: need one to six verbatim quotes")
     else:
-        flat = _flat(text)
-        problems += [f"quote not in the MD&A: {q[:60]!r}" for q in quotes if not isinstance(q, str) or _flat(q) not in flat]
+        flat = _quote_form(text)
+        # a quote may stop before its sentence does: one trailing . ; , or : is ignored. Nothing else is.
+        problems += [f"quote not in the MD&A: {q[:60]!r}" for q in quotes
+                     if not isinstance(q, str) or _quote_form(q).rstrip(".;,:") not in flat]
     rat = p.get("rationale", "")
     if not isinstance(rat, str) or not rat:
         problems.append("rationale missing")

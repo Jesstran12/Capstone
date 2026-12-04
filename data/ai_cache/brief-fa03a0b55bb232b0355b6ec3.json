@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nNVIDIA CORP (NVDA), price 228.38 on 2026-09-30\nValue per share: low 38.48, base 53.53, high 73.27\nImplied return a year at base: -12.1%; history on the portfolio window: 52.5%\nCost of equity 13.1%; beta 1.78; weight in VTI 6.50%\nGrowth shift the price needs on every year: +44.0 pp\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation of NVIDIA CORP shows a base value per share of 53.53, with the current price at 228.38, implying a potential return of -12.1% in a year at this base value.",
+ "key": "fa03a0b55bb232b0355b6ec3",
+ "called": "2026-12-04T00:32:23-05:00",
+ "route": "Purdue GenAI Studio API"
+}

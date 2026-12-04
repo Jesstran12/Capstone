@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nELI LILLY & Co (LLY), price 1157.08 on 2026-09-30\nValue per share: low 466.77, base 765.57, high 1243.26\nImplied return a year at base: -0.1%; history on the portfolio window: 37.1%\nCost of equity 7.8%; beta 0.57; weight in VTI 1.21%\nGrowth shift the price needs on every year: +10.7 pp\nDrivers: code default: 3-year revenue CAGR fading to 4% by year 5; last fiscal year's operating margin",
+ "raw": "The valuation of ELI LILLY & Co shows a base value per share of 765.57, with a range of 466.77 to 1243.26, compared to the current price of 1157.08. This implies a potential return of -0.1% at the base value over the next year.",
+ "key": "4220ebd8e63fe5e63d53fd0e",
+ "called": "2026-12-04T00:28:11-05:00",
+ "route": "Purdue GenAI Studio API"
+}

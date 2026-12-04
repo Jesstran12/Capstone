@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nAlphabet Inc. (GOOGL), price 344.08 on 2026-09-30\nValue per share: low 68.22, base 99.72, high 143.52\nImplied return a year at base: -11.8%; history on the portfolio window: 23.2%\nCost of equity 10.1%; beta 1.10; weight in VTI 4.96%\nGrowth shift the price needs on every year: +44.7 pp\nDrivers: code default: 3-year revenue CAGR fading to 4% by year 5; last fiscal year's operating margin",
+ "raw": "The valuation of Alphabet Inc. (GOOGL) at $344.08 indicates a potential return of -11.8% in a year, based on a value per share of $99.72, compared to its historical return of 23.2%.",
+ "key": "2058fa4fe5e760f8d2df6f34",
+ "called": "2026-12-04T00:32:30-05:00",
+ "route": "Purdue GenAI Studio API"
+}
