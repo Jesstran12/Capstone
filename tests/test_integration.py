@@ -1,0 +1,119 @@
+"""Capstone tests: the hand-off, the two cross-component tests and the AI guard."""
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+import ai_triggers as ai  # noqa: E402
+import integration as ig  # noqa: E402
+
+H = ig.nvda_handoff()
+IT = ig.run_integrated(H)
+
+
+# ---------------------------------------------------------------- the hand-off
+def test_handoff_carries_project1_numbers_unchanged():
+    vals = [c["value"] for c in H["cases"]]
+    assert [round(v, 2) for v in vals] == [80.31, 123.93, 186.63]
+    assert H["price"] == 225.51 and "not initiate" in H["action"].lower()
+
+
+def test_implied_return_formula_known_answer():
+    # value = price -> return is the cost of equity; value = price / 2 over 5 years -> ke + 0.5^(1/5) - 1
+    assert abs(ig.implied_return(100, 100, 0.12) - 0.12) < 1e-12
+    assert abs(ig.implied_return(50, 100, 0.12) - (0.12 + 0.5 ** 0.2 - 1)) < 1e-12
+
+
+def test_implied_return_rises_with_value():
+    r = [c["implied_return"] for c in H["cases"]]
+    assert r[0] < r[1] < r[2]
+
+
+def test_history_run_reproduces_project2_as_submitted():
+    base = IT["runs"][0]
+    assert base["weights"] == [65, 0, 0, 20, 15] and base["verdict"] == "PASS"
+
+
+def test_vti_swap_is_exact_and_only_moves_vti():
+    est = ig.base_estimates()
+    e = ig.vti_with_nvda_view(est, 0.0, 50.0, 0.10)
+    i = est["tickers"].index("VTI")
+    assert abs(e["returns"][i] - (est["returns"][i] - 5.0)) < 1e-12
+    assert all(a == b for j, (a, b) in enumerate(zip(e["returns"], est["returns"])) if j != i)
+
+
+def test_handoff_is_material_it_changes_the_portfolio():
+    weights = {tuple(r["weights"]) for r in IT["runs"] if r["weights"]}
+    assert len(weights) > 1, "the P1 view should move the P2 answer; if not, the input is not material"
+
+
+def test_nvda_history_uses_project2_months_and_no_later_data():
+    est = ig.base_estimates()
+    _, last = ig.nvda_historical_return(est["months"])
+    assert last <= "2026-09-30"
+
+
+# ---------------------------------------------------------------- cross-component tests
+def test_contradiction_is_detected_and_measured():
+    c = ig.contradiction_test(H, IT)
+    assert c["contradiction"] is True
+    assert c["p2_nvda_look_through_pct"] > 0
+    assert c["portfolio_loss_from_shock_pct"] < 0
+    assert abs(c["portfolio_loss_from_shock_pct"]) < c["loss_limit_pct"]
+
+
+def test_shared_rate_is_point_in_time_and_flags_the_gap():
+    s = ig.shared_rate_test()
+    assert s["dgs10_date"] == "2026-09-29"          # P2's one-day-lag rule at the September close
+    assert s["fails"] is True and s["gap_bp"] > 0
+    assert s["value_at_dgs10"] < s["value_at_p1_rf"]  # a higher rate lowers value
+    assert s["action_changes"] is False
+
+
+# ---------------------------------------------------------------- the AI guard (synthetic fixture, not NVIDIA data)
+FIXTURE = ("Example Corp reports third quarter results. Revenue was $50,000 million. "
+           "Data Center revenue was $45,000 million, up from $41,000 million in the prior quarter. "
+           "GAAP gross margin was 73.5%. Outlook: revenue is expected to be $54,000 million. "
+           "GAAP gross margin is expected to be 71.0%.")
+GOOD = {
+    "quarter": "Q3", "quarter_quote": "third quarter results",
+    "data_center_revenue": 45000, "data_center_revenue_quote": "Data Center revenue was $45,000 million",
+    "data_center_revenue_prior_quarter": 41000, "data_center_revenue_prior_quarter_quote": "up from $41,000 million in the prior quarter",
+    "total_revenue": 50000, "total_revenue_quote": "Revenue was $50,000 million",
+    "gaap_gross_margin": 73.5, "gaap_gross_margin_quote": "GAAP gross margin was 73.5%",
+    "next_quarter_gross_margin_guidance": 71.0, "next_quarter_gross_margin_guidance_quote": "GAAP gross margin is expected to be 71.0%",
+    "next_quarter_revenue_guidance": 54000, "next_quarter_revenue_guidance_quote": "revenue is expected to be $54,000 million",
+}
+
+
+def test_guard_admits_a_faithful_extraction_and_code_decides_triggers():
+    r = ai.extract_trigger_facts(FIXTURE, caller=lambda p: "Here you go:\n" + json.dumps(GOOD))
+    assert r["admissible"], r["problems"]
+    fired = {t["trigger"]: t["fired"] for t in r["triggers"]}
+    assert fired["Data Center revenue falls quarter on quarter"] is False
+    assert fired["Gross-margin guidance below 72% and falling"] is True
+
+
+def test_guard_rejects_a_number_not_in_the_source():
+    bad = {**GOOD, "data_center_revenue": 46000}
+    r = ai.extract_trigger_facts(FIXTURE, caller=lambda p: json.dumps(bad))
+    assert not r["admissible"] and any("does not appear" in x for x in r["problems"])
+    assert r["triggers"] == []
+
+
+def test_guard_rejects_unit_conversion_and_invented_quotes():
+    bad = {**GOOD, "total_revenue": 50.0, "gaap_gross_margin_quote": "margin was strong"}
+    probs = ai.guard(bad, FIXTURE)
+    assert any("not plausible" in x for x in probs) and any("quote not found" in x for x in probs)
+
+
+def test_guard_rejects_unparseable_output():
+    r = ai.extract_trigger_facts(FIXTURE, caller=lambda p: "I cannot find that.")
+    assert not r["admissible"]
+
+
+def test_manual_protocol_runs_the_same_guard():
+    r = ai.run_manual(FIXTURE, pasted_output=json.dumps({**GOOD, "total_revenue": 99999}))
+    assert r["route"] == "manual" and not r["admissible"]
