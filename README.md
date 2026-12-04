@@ -1,0 +1,127 @@
+# Capstone: Integrated Financial Analysis System
+
+**NVIDIA valuation (corporate) × Riverbend Reserve mandate (investment): one system, one committee decision.**
+
+> **AI announcement.** I used Claude Code (Anthropic; Claude Fable 5.1 and 5.2 for Projects 1 and 2,
+> Claude Opus 5.5 for the capstone integration) to write most of the code, the tests and first drafts
+> of the documents. Inside the running system, one call to Purdue GenAI Studio (`ai_triggers.py`,
+> `extract_trigger_facts`) reads NVIDIA's earnings releases and extracts the figures the reversal
+> triggers need; code checks every number it returns. The analysis and the decision are mine.
+>
+> **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client. Nothing here is
+> a recommendation to buy or sell any security.
+
+## The decision
+
+| | |
+|---|---|
+| Intended user | The Riverbend Scholarship Reserve's investment committee (hypothetical $5m reserve, 4% payout), which also receives the fund's NVDA research |
+| Question 1, the action | Hold the piloted Riverbend portfolio as submitted, or change it once Project 1's view of NVIDIA is passed in |
+| Question 2, the system | **Approve, revise, defer or reject** this system for decision use |
+| As of | Prices to 2026-09-30 (portfolio) and 2026-09-23 (NVDA); filings to the Q2 FY2027 10-Q |
+| Recommendation | See [docs/decision-memo.md](docs/decision-memo.md) _(final wording is the student's, after the Locked Changed-Input run)_ |
+
+## How the two components are joined
+
+```mermaid
+flowchart LR
+    subgraph P1["Corporate: project1-nvda"]
+      F["10-K / 10-Q facts"] --> PF["Lab 10 three-statement engine"] --> D["FCFF DCF<br/>low $80 / base $124 / high $187"]
+    end
+    subgraph H["Hand-off: integration.py"]
+      D --> R["implied NVDA return<br/>ke + (value/price)^(1/5) − 1"]
+      R --> V["VTI estimate with NVDA slice swapped<br/>VTI′ = VTI + w × (view − history)"]
+    end
+    subgraph P2["Investment: project2-portfolio"]
+      PR["prices.csv, 5 ETFs"] --> E["estimates"] --> V
+      V --> S["constrained search + mandate M1–M7"] --> OUT["weights and verdict per case"]
+      DG["DGS10 (FRED)"] --> X
+    end
+    D --> X["cross-component tests<br/>contradiction · shared risk-free rate"]
+    OUT --> X
+    AI["ai_triggers.py<br/>Purdue GenAI Studio"] --> T["P1 reversal triggers<br/>(decided by code)"]
+```
+
+**The material input:** Project 1's value per share for NVIDIA, by case, becomes an expected return
+for the NVIDIA slice inside VTI. Project 2's search and mandate check then run on that estimate.
+
+| Run | VTI estimate | BIL / IEF / LQD / VTI / VXUS | Return | Volatility | Verdict | NVDA look-through |
+|---|---:|---|---:|---:|---|---:|
+| History only (Project 2 as submitted) | 12.51% | 65 / 0 / 0 / 20 / 15 | 6.54% | 5.29% | PASS | 1.30% |
+| P1 low case (−5.66% a year for NVDA) | 8.74% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
+| P1 base case (+0.72%) | 9.16% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
+| P1 high case (+7.29%) | 9.58% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
+
+NVDA returned 52.26% a year over Project 2's 58-month window, so at a 6.5% weight in VTI it supplied
+about 3.4 of VTI's 12.51 points. Any of Project 1's cases removes that, and the search moves all
+equity from VTI to VXUS. At a 3% weight the answer is 60 / 0 / 0 / 15 / 25. The weight of NVDA inside
+VTI is a judgment to verify against Vanguard's holdings file (see limitations).
+
+## Run it
+
+Python 3.12 or later (tested on 3.15.2, macOS). No credentials are needed except for the optional live AI call.
+
+```
+git clone https://github.com/Jesstran12/Capstone.git
+cd Capstone
+python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python integration.py          # the one command: prints the hand-off, every run and both cross-component tests
+python -m pytest -q tests      # capstone tests (hand-off, cross-component, AI guard, app renders)
+streamlit run app.py           # the app, at http://localhost:8501
+```
+
+Optional, for the live AI call: copy `.env.example` to `.env` (or export the variables) and set
+`GENAI_API_KEY` from Purdue GenAI Studio. Without a key the app's AI tab uses the manual protocol:
+it shows the exact prompt, you paste the model's answer, and the same guard checks it.
+
+Each project still runs on its own from its folder (`project1-nvda/README.md`,
+`project2-portfolio/README.md`); their test suites pass unchanged (17 and 37 tests).
+
+## Repository map
+
+| Path | What it is |
+|---|---|
+| [`integration.py`](integration.py) | **The integration layer.** `nvda_handoff`, `vti_with_nvda_view`, `run_integrated`, `contradiction_test`, `shared_rate_test` |
+| [`ai_triggers.py`](ai_triggers.py) | **The AI component.** `extract_trigger_facts` (the GenAI Studio call), `guard` (the output check), `evaluate_triggers` (code decides), `run_manual` (fallback protocol) |
+| [`app.py`](app.py) | Streamlit app, layout only: Decision, Corporate, Investment + hand-off, Cross-component tests, AI triggers |
+| [`tests/`](tests/) | Capstone tests |
+| [`docs/`](docs/) | Decision memo, validation and AI use (with the Locked Changed-Input Record), launch post, manifest |
+| [`project1-nvda/`](project1-nvda/) | **Reused:** Project 1, NVIDIA pro-forma and FCFF DCF (engine unchanged) |
+| [`project2-portfolio/`](project2-portfolio/) | **Reused:** Project 2, Riverbend mandate, constrained search, stress run, DGS10 signal (engine unchanged) |
+
+## What was reused, repaired and added
+
+| | |
+|---|---|
+| Reused unchanged | P1 `engine.py`, `analysis.py`, `nvda_proforma.py` and source files; P2 `process.py`, `client_mandate.py`, `portfolio.py`, `signal_rule.py` and data |
+| Repaired | P2's SEC contact moved out of the code into the `SEC_USER_AGENT` environment variable; one top-level environment instead of two conflicting `requirements.txt` files; P2's file paths passed explicitly so it runs from the repository root |
+| Added | The hand-off, two cross-component tests, the AI trigger extractor and its guard, the combined app, the capstone tests and documents |
+
+## Data sources and as-of boundary
+
+| Input | Source | As of |
+|---|---|---|
+| NVIDIA financials | Forms 10-K FY2024–26, 10-Q Q1–Q2 FY2027 (SEC EDGAR), in `project1-nvda/src/` | filed to 2026-08-26 |
+| NVDA daily closes (split-adjusted) | Nasdaq historical, cached in `project1-nvda/src/beta_prices/` | to 2026-09-23 |
+| ETF monthly Adj Close | Yahoo Finance, `project2-portfolio/prices.csv` | to 2026-09-30 |
+| 10-year Treasury yield | FRED DGS10, `project2-portfolio/data/dgs10.csv`, one-day publication lag | value known at 2026-09-30 = 5.26% (2026-09-29) |
+| NVDA weight inside VTI | **Judgment, 6.5%**, pending Vanguard's holdings file | 2026-09-30 |
+| Earnings releases for the AI component | NVIDIA investor relations (supplied by the user at run time) | each release |
+
+Licensing: SEC and FRED data are public; Yahoo Finance and Nasdaq data are used for personal,
+educational purposes under their terms. No personal data, keys or `.env` are committed.
+
+## Known limitations
+
+- **NVDA's weight in VTI is held constant** over 2021–2026. It was smaller early in the window, so the
+  swap overstates NVDA's historical contribution and the size of the move to VXUS.
+- **The implied-return conversion is a convention**, not a forecast: the price is assumed to converge to
+  the case value over five years while the holder earns the cost of equity.
+- **Project 1's value is struck at 25 Jan 2026**, the pro-forma opening date, against a September price.
+- **Project 2's answer was already unstable** (the VTI/VXUS split moves 12.5 points on a finer grid);
+  the hand-off moves exactly that split, so the result says "less US equity", not "exactly 40% VXUS".
+- **The two components use different risk-free rates** (5.00% and 5.26%); the shared-rate test reports
+  this rather than hiding it.
+- **The AI component reads; it does not decide.** If the guard refuses an extraction, the trigger is
+  "not known" until a person reads the release.

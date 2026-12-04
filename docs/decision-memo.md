@@ -1,0 +1,83 @@
+# Decision memo: NVDA valuation × Riverbend Reserve
+
+**To:** the Riverbend Scholarship Reserve investment committee · **From:** Jess Tran, lead analyst ·
+**Date:** _(submission date)_ · **Data as of:** 2026-09-30 (portfolio), 2026-09-23 (NVDA)
+
+> **AI announcement.** I used Claude Code (Anthropic) to write most of the code and to draft this
+> memo; inside the system, Purdue GenAI Studio reads NVIDIA's earnings releases and extracts the
+> trigger figures, and code checks every number it returns. The analysis and the decision are mine.
+>
+> **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client.
+
+> **Draft status.** Sections marked _(student)_ are mine to write after the Locked Changed-Input
+> run. The recommendation below is a proposal drafted from the system's output, not yet my call.
+
+## 1. Recommendation
+
+**Part 1, the action (proposed):** keep the Riverbend pilot, but **cut US equity (VTI) toward the low
+end of its range and hold the difference in international equity (VXUS)**, with total equity unchanged
+at 35% to 40%. Do not add any direct NVIDIA position.
+
+- **Condition:** the cut is sized after the NVDA weight inside VTI is verified against Vanguard's
+  holdings file; at 6.5% the system moves all equity to VXUS, at 3% it holds VTI 15 / VXUS 25.
+- **Allocation range:** BIL 60% to 65%; VTI 0% to 20%; VXUS 15% to 40%; total equity 35% to 40%.
+
+**Part 2, the system (proposed): revise, then approve.** It runs, its engines reproduce both projects'
+known answers, and its cross-component tests found a real disagreement. Two items block approval:
+the NVDA-in-VTI weight is a judgment, and the AI component has not yet passed a live run on a
+real release. _(student: approve / revise / defer / reject, and why)_
+
+## 2. Why: what joining the two projects changed
+
+| Question | Each project alone | Integrated |
+|---|---|---|
+| Should the fund buy NVDA at $225.51? | P1: no; value $124 (range $80 to $187) | Unchanged |
+| What should Riverbend hold? | P2: BIL 65 / VTI 20 / VXUS 15, PASS | 60 / 0 / 0 / 0 / 40 under every P1 case, PASS |
+| Does the reserve already own what the analyst says not to buy? | Not asked | Yes: 1.30% of the reserve sits in NVDA through VTI |
+
+**The mechanism.** NVDA returned 52.26% a year over Project 2's 58-month window. At a 6.5% weight it
+supplied about 3.4 of VTI's 12.51-point return estimate. Project 2 treated that history as an expected
+return; Project 1 says the price already exceeds the high case. Replacing NVDA's history with Project 1's
+view (−5.66%, +0.72% or +7.29% a year) cuts VTI's estimate to 8.74% to 9.58%, and the lowest-risk
+passing mix drops VTI entirely. The portfolio still passes all seven mandate rules; volatility rises
+from 5.29% to 6.15%.
+
+## 3. Cross-component tests
+
+| Test | Result | What it means |
+|---|---|---|
+| Contradiction: P1 "do not initiate" vs P2 holding NVDA through VTI | **Found.** 1.30% look-through. A fall to the $80 low case costs the reserve 0.84%, inside the 10% loss limit; the verdict under the low case is PASS | The contradiction is real but small in loss terms; it matters through the return estimate, not the shock |
+| Shared input: the risk-free rate | **Fails.** P1 uses 5.00%; the DGS10 value P2 holds for the September close is 5.26%, 26 bp apart (tolerance 25 bp). At 5.26% NVDA's base value falls from $123.93 to $120.43 | The NVDA call does not change; the system must use one rate source. Fix: P1 reads DGS10 |
+
+## 4. What the system cannot establish
+
+- That VXUS will out-earn VTI. The move comes from removing one stock's past from VTI's estimate, not
+  from any view of international markets.
+- The NVDA weight inside VTI over time; a constant weight overstates the effect.
+- That NVIDIA's price will converge to any case value in five years; the conversion is a convention.
+- Whether the 10% loss limit is "never" or "one year in twenty" (Project 2's open committee question).
+- Anything after 2026-09-30, until the AI component has read the Q3 FY2027 release and its output has
+  passed the guard.
+
+## 5. Triggers that would reverse it
+
+| Trigger | Now | Reverses to |
+|---|---|---|
+| Verified NVDA weight in VTI below about 1% | 6.5% assumed | Project 2's original 65 / 0 / 0 / 20 / 15 |
+| NVDA price falls below the base value ($124) with P1's checks passing | $225.51 | P1 re-opens initiation; the VTI cut is unwound |
+| Data Center revenue falls quarter on quarter (AI component, guarded) | not yet read | P1 rebuilds as the low case; the VTI cut stands |
+| Gross-margin guidance below 72% and falling (AI component, guarded) | not yet read | P1 margin path −3 pp |
+| Trailing 12-month portfolio return below −10% (P2 STOP-2) | +8.30% | stop, move to bills |
+| Risk-free gap between components above 25 bp | 26 bp | system stays at "revise" until one source is used |
+
+## 6. Locked Changed-Input Record
+
+_(student)_ One-line result and pointer to `docs/validation-and-ai-use.md` §4.
+
+## 7. Committee ask
+
+1. _(student)_ Approve the action in Part 1, or keep Project 2's weights until the NVDA-in-VTI weight is verified.
+2. Rule on the system: revise, with re-review after the Q3 FY2027 release has been run through the AI component.
+3. Answer Project 2's open question on the loss limit.
+
+Evidence, tests and the AI-use record: [validation-and-ai-use.md](validation-and-ai-use.md).

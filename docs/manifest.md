@@ -1,0 +1,31 @@
+# Submission manifest: Capstone
+
+Every location is a GitHub link except the videos. Repository: <https://github.com/Jesstran12/Capstone>
+_(create the repository and push before submitting; grant the instructional team access if private)._
+
+| Item | Location |
+|---|---|
+| Repository | https://github.com/Jesstran12/Capstone |
+| AI component (file and function) | [`ai_triggers.py`](https://github.com/Jesstran12/Capstone/blob/main/ai_triggers.py) → `extract_trigger_facts` (call), `guard` (output check), `evaluate_triggers` (decision in code) |
+| Integration (material input) | [`integration.py`](https://github.com/Jesstran12/Capstone/blob/main/integration.py) → `nvda_handoff` → `vti_with_nvda_view` → `run_integrated` |
+| Cross-component test | [`integration.py`](https://github.com/Jesstran12/Capstone/blob/main/integration.py) → `contradiction_test`, `shared_rate_test`; [`tests/test_integration.py`](https://github.com/Jesstran12/Capstone/blob/main/tests/test_integration.py) |
+| Reused work disclosed | [`README.md` → What was reused](https://github.com/Jesstran12/Capstone/blob/main/README.md#what-was-reused-repaired-and-added) |
+| Decision memo | [`docs/decision-memo.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/decision-memo.md) |
+| Validation and AI use, with the Locked Changed-Input Record | [`docs/validation-and-ai-use.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/validation-and-ai-use.md) |
+| Locked prediction commit | _(link to the commit, pushed before the run)_ |
+| Launch-post draft | [`docs/launch-post.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/launch-post.md) |
+| Video 1, how I built it with AI (≤ 6:00) | _(YouTube URL, title, duration)_ |
+| Video 2, technical overview (≤ 10:00) | _(YouTube URL, title, duration)_ |
+| Video 3, committee presentation, opens with the system running live (≤ 8:00) | _(YouTube URL, title, duration)_ |
+| Transcripts | _(docs/transcript-video-1.txt, -2.txt, -3.txt links)_ |
+
+## Pre-submission checklist
+
+- [ ] The two statements open the README, memo, each video and the launch post
+- [ ] Locked prediction written AI-off, committed and pushed before the run; result filled in
+- [ ] One live (or manual-protocol) AI run on a real release, with the challenge or correction recorded
+- [ ] NVDA weight in VTI verified against Vanguard's holdings file, or left labelled as a judgment
+- [ ] Final two-part recommendation written in the memo
+- [ ] Cold run from a fresh clone recorded
+- [ ] Videos Unlisted or Public, face on camera, transcripts enabled
+- [ ] Same `.md` files attached on Brightspace
