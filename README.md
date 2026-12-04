@@ -1,5 +1,7 @@
 # Capstone: Integrated Financial Analysis System
 
+[![cold run](https://github.com/Jesstran12/Capstone/actions/workflows/ci.yml/badge.svg)](https://github.com/Jesstran12/Capstone/actions/workflows/ci.yml)
+
 **NVIDIA valuation (corporate) × Riverbend Reserve mandate (investment): one system, one committee decision.**
 
 > **AI announcement.** I used Claude Code (Anthropic; Claude Fable 5.1 and 5.2 for Projects 1 and 2,

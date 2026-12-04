@@ -1,0 +1,31 @@
+name: cold run
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install the pinned requirements (README step)
+        run: pip install -r requirements.txt
+      - name: The one command (README step)
+        run: python integration.py
+      - name: Capstone tests
+        run: python -m pytest -q tests
+      - name: Project 1 tests (reused)
+        working-directory: project1-nvda
+        run: python -m pytest -q
+      - name: Project 2 tests (reused)
+        working-directory: project2-portfolio
+        run: python -m pytest -q
+      - name: Project 2 committed output must be what the code produces
+        working-directory: project2-portfolio
+        run: |
+          python make_output.py
+          git diff --exit-code output/
