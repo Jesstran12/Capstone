@@ -1,0 +1,13 @@
+.DS_Store
+__pycache__/
+.venv/
+.env
+.pytest_cache/
+.streamlit/secrets.toml
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.streamlit/
+.DS_Store
+src/sec_xbrl/raw/
