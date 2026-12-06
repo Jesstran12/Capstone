@@ -254,7 +254,19 @@ check failed or which number you corrected by reading the release yourself, and 
 
 ## 8. Cold run
 
-_(student or partner: fresh clone, README commands only. Record command, first failure, elapsed time, where the result is, fix.)_
+> **Run 1–2 by the build session (Claude Code), 2026-12-06, not by the student.** A fresh `git clone` into an
+> empty folder, a clean environment (`env -i`: no `.env`, no `GENAI_API_KEY`, no `SEC_USER_AGENT`), README
+> commands only, Python 3.15.2 on macOS. The student's own cold run (or a partner's) is recorded below it.
+
+| Field | Run 1 (`ba20be8`…`ac737cb` state, before the fix) | Run 2 (`141c2e5`) |
+|---|---|---|
+| Command | `git clone …; python3 -m venv .venv && source .venv/bin/activate; pip install -r requirements.txt; python integration.py; python -m pytest -q tests; streamlit run app.py` | same |
+| First failure | No crash, but a **silent wrong result**: "AI drivers admitted for 0". The cache key includes the model name; with no `.env` the code defaulted to `llama3.1:latest`, while every cached answer was made with `llama3.3:70b`, so a stranger saw history-only values (look-through base −2.24% instead of −2.05%; TSLA's low case `nan`). Also found: the README's trailing `# comments` break the commands in an interactive zsh (the student hit this with pytest) | none: output identical to the developer machine, line for line |
+| Elapsed time | 52 s (clone to app serving) | 50 s |
+| Where the result is | terminal output; app at localhost (HTTP 200) | same; 57 tests passed |
+| Fix pushed, or clean | `141c2e5`: default model = `llama3.3:70b` (also in `.env.example`); README commands without inline comments; regression test `test_a_fresh_clone_finds_the_cached_ai_answers` | clean |
+
+**Student's cold run (or partner's):**
 
 | Field | Entry |
 |---|---|
