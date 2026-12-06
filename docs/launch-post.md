@@ -36,9 +36,9 @@ input is point-in-time: only SEC filings submitted by September 30, 2026, prices
 10-year Treasury yield as it was known that day. Banks don't fit a cash-flow DCF, and Visa's filings
 don't give a total share count, so the desk says so and leaves them out rather than guessing.
 
-The result surprised me. On their own filed history, every one of the 21 stocks it could value, about
-39% of VTI, was worth less than its price in the base case. Only four, Johnson & Johnson,
-UnitedHealth, Procter & Gamble and Home Depot, still offered a positive expected return.
+The result surprised me. On their own filed history, every one of the 22 stocks it could value, about
+40% of VTI, was worth less than its price in the base case. Only five, ExxonMobil, Johnson &
+Johnson, UnitedHealth, Procter & Gamble and Home Depot, still offered a positive expected return.
 
 When I fed those valuations back into the portfolio in place of past returns, VTI's estimated return
 fell from 12.5% to about −2%. The optimizer moved all of the reserve's equity to international stocks:

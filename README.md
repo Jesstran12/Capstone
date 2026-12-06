@@ -49,12 +49,13 @@ gives $110.88 against Project 1's $120.43 (at the DGS10 rate), an 8% gap reporte
 
 A refused output leaves the code default in place and the app shows why it was refused.
 
-**What the desk found.** On history-only drivers, every one of the 21 covered stocks (38.8% of VTI) is
+**What the desk found.** On history-only drivers, every one of the 22 covered stocks (39.6% of VTI) is
 worth less than its price in the base case. The live AI batch (Purdue GenAI Studio, `llama3.3:70b`, cached in
-`data/ai_cache/`) proposed drivers for all 21: 17 were admitted, 4 refused (GOOGL edited quote; WMT
-quote; MA rounded a filed margin to "55"; COST proposed a 40% margin against filed 3.3%–3.8%). With the
-admitted drivers, only PG (+3.4%), UNH (+20.7%) and NFLX (+0.3%) offer a positive implied return; VTI's
-estimate goes from 12.51% to −1.75% (base; −4.40% low, +0.55% high), and the mandate search holds
+`data/ai_cache/`) proposed drivers for the first 21: 17 were admitted, 4 refused (GOOGL edited quote; WMT
+quote; MA rounded a filed margin to "55"; COST proposed a 40% margin against filed 3.3%–3.8%). XOM, added
+on 2026-12-05, is on history-only drivers until GenAI Studio answers again. With the admitted drivers,
+XOM (+3.2%), PG (+3.4%), UNH (+20.7%) and NFLX (+0.3%) offer a positive implied return; VTI's
+estimate goes from 12.51% to −1.92% (base; −4.66% low, +0.47% high), and the mandate search holds
 60 / 0 / 0 / 0 / 40, PASS, in every case, the same answer the NVDA hand-off alone gave.
 
 ## How the two components are joined
@@ -188,7 +189,9 @@ educational purposes under their terms. No personal data, keys or `.env` are com
   guard, every stock is valued on its filed growth and margin; that is conservative for companies whose
   prices rest on what their MD&A says comes next (PLTR, TSLA, AMD).
 - **Coverage.** Banks (JPM, BAC) are not valued by an FCFF DCF; Visa has no total share count in XBRL;
-  ExxonMobil is left out because SEC now maps XOM to a successor registrant with no 10-K by the as-of date.
+  ExxonMobil is valued from its predecessor registrant's filings (Exxon Mobil Corp, CIK 34088: FY2025 10-K
+  filed 2026-02-18) with shares from the jointly filed Q2 2026 10-Q, basic weighted average because it files
+  no diluted count; ExxonMobil Holdings Corp became successor issuer on 2026-07-01 (8-K12B).
 - **VTI weights come from market caps**, scaled so NVIDIA is 6.5%; float adjustment is ignored.
 - **VXUS is not valued.** Its history is still its estimate, while VTI's largest holdings are valued, so the
   move from VTI to VXUS is partly a product of that asymmetry.

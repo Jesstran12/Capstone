@@ -112,4 +112,5 @@ Not building: more stocks, more investor personas, streaming prices, a chatbot. 
   30 Sep download, so the holdings come from the fund's SEC Form NPORT-P for the period ending 2026-09-30
   (accession 0000036405-26-000663). NVDA 7.145%; AAPL 6.64%; MSFT 5.20%; Alphabet A + C 4.95%.
 - The same filing lists "EXXONMOBIL HOLDI" (CUSIP 30233Q108, 0.92%) among VTI's holdings on 2026-09-30:
-  evidence on the XOM exclusion, which rested on not knowing which entity traded at the as-of date.
+  evidence on the XOM exclusion, which rested on not knowing which entity traded at the as-of date. XOM was
+  added to the desk on 2026-12-05 from the predecessor's filings (see `desk_data.SUCCESSORS`).

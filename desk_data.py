@@ -27,11 +27,10 @@ AS_OF = "2026-09-30"
 PRICE_START = "2021-10-01"
 
 # Candidate pool: the largest US companies, ranked by computed market cap in stock_valuation.py.
-# Left out: Berkshire (two share classes priced 1,500x apart and an insurer's cash flows); ExxonMobil (SEC's
-# ticker list now maps XOM to a successor registrant, ExxonMobil Holdings Corp, CIK 2115436, with no 10-K
-# filed by AS_OF; which entity traded as XOM on AS_OF could not be established from the cached sources).
+# Left out: Berkshire (two share classes priced 1,500x apart and an insurer's cash flows). ExxonMobil is valued
+# from its predecessor registrant's filings (SUCCESSORS below).
 POOL = ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "LLY", "JPM", "V", "WMT",
-        "ORCL", "MA", "NFLX", "COST", "JNJ", "HD", "PG", "ABBV", "UNH", "PLTR", "AMD", "BAC"]
+        "ORCL", "MA", "NFLX", "COST", "JNJ", "HD", "PG", "ABBV", "UNH", "PLTR", "AMD", "BAC", "XOM"]
 FINANCIALS = {"JPM", "BAC"}   # an FCFF DCF does not fit a bank; valued as "method not applicable"
 
 SEC_TICKERS = "https://www.sec.gov/files/company_tickers.json"
@@ -107,6 +106,31 @@ def _by_end(gaap, tag, kind):
     return out
 
 
+SHARE_TAGS = (("WeightedAverageNumberOfDilutedSharesOutstanding", "diluted weighted average"),
+              ("WeightedAverageNumberOfShareOutstandingBasicAndDiluted", "diluted weighted average"),
+              # fallback, only when a company files no diluted count within a year of AS_OF (ExxonMobil reports
+              # basic only, its dilution being immaterial); labelled in the basis field
+              ("WeightedAverageNumberOfSharesOutstandingBasic", "basic weighted average (no diluted count filed)"))
+
+
+def latest_shares(gaap):
+    """Weighted-average shares, latest quarter filed on or before AS_OF: diluted when filed within a year of
+    AS_OF, else basic. companyfacts drops the per-class cover counts of multi-class companies (GOOGL, META, V,
+    MA), so the cover count is not usable."""
+    recent = (dt.date.fromisoformat(AS_OF) - dt.timedelta(days=365)).isoformat()
+    for group in (SHARE_TAGS[:2], SHARE_TAGS[2:]):
+        facts = [(f, tag, label) for tag, label in group for f in gaap.get(tag, {}).get("units", {}).get("shares", [])
+                 if f.get("filed", "9999") <= AS_OF and f.get("form") in ("10-Q", "10-K") and "start" in f]
+        if not facts or max(f["end"] for f, _, _ in facts) < recent:
+            continue
+        quarters = [x for x in facts
+                    if 80 <= (dt.date.fromisoformat(x[0]["end"]) - dt.date.fromisoformat(x[0]["start"])).days <= 100]
+        f, tag, label = max(quarters or facts, key=lambda x: (x[0]["end"], x[0]["filed"]))
+        return {"shares": f["val"], "as_of": f["end"], "filed": f["filed"], "form": f["form"], "accn": f["accn"],
+                "basis": f"{label}, latest quarter ({tag})"}
+    return None
+
+
 def extract_facts(company_facts):
     """The annual lines for the last YEARS fiscal years, plus the point-in-time share count."""
     gaap = company_facts.get("facts", {}).get("us-gaap", {})
@@ -127,23 +151,21 @@ def extract_facts(company_facts):
         years.append(row)
     # Diluted weighted-average shares, latest quarter filed on or before AS_OF. companyfacts drops the
     # per-class cover counts of multi-class companies (GOOGL, META, V, MA), so the cover count is not usable.
-    dil = [f for tag in ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted")
-           for f in gaap.get(tag, {}).get("units", {}).get("shares", [])
-           if f.get("filed", "9999") <= AS_OF and f.get("form") in ("10-Q", "10-K") and "start" in f]
-    quarters = [f for f in dil if 80 <= (dt.date.fromisoformat(f["end"]) - dt.date.fromisoformat(f["start"])).days <= 100]
-    pick = max(quarters or dil, key=lambda f: (f["end"], f["filed"])) if dil else None
-    share_count = None if pick is None else {
-        "shares": pick["val"], "as_of": pick["end"], "filed": pick["filed"], "form": pick["form"], "accn": pick["accn"],
-        "basis": "diluted weighted average, latest quarter (WeightedAverageNumberOfDilutedSharesOutstanding)"}
+    share_count = latest_shares(gaap)
     latest_10k = max((f for tag in LINES["revenue"][1] for f in gaap.get(tag, {}).get("units", {}).get("USD", [])
                       if f.get("form") == "10-K" and f.get("filed", "9999") <= AS_OF), key=lambda f: f["filed"], default=None)
     return {"years": years, "shares": share_count, "latest_10k_accn": latest_10k["accn"] if latest_10k else None}
 
 
-def fetch_facts(ticker, cik, name):
+def fetch_facts(ticker, cik, name, shares_cik=None):
+    """shares_cik: a successor registrant whose filings carry the latest share count (XOM after 2026-07-01)."""
     cf = _get(SEC_FACTS.format(cik=cik), _sec_headers())
     out = {"ticker": ticker, "company": name, "cik": cik, "as_of": AS_OF,
            "source": SEC_FACTS.format(cik=cik), "retrieved": dt.date.today().isoformat(), **extract_facts(cf)}
+    if shares_cik:
+        later = latest_shares(_get(SEC_FACTS.format(cik=shares_cik), _sec_headers())["facts"].get("us-gaap", {}))
+        if later and (out["shares"] is None or later["as_of"] > out["shares"]["as_of"]):
+            out["shares"] = {**later, "registrant_cik": shares_cik}
     _write(os.path.join(DESK, "facts", f"{ticker}.json"), out)
     return out
 
@@ -205,14 +227,26 @@ def _write(path, obj):
         json.dump(obj, f, indent=1)
 
 
+# Registrant reorganisations: ticker -> (CIK whose 10-K and history are used, successor CIK for later shares).
+# ExxonMobil Holdings Corp became successor issuer to Exxon Mobil Corp on 2026-07-01 (8-K12B, accession
+# 0001193125-26-291990); the XOM ticker moved with it. The FY2025 10-K (filed 2026-02-18) is Exxon Mobil
+# Corp's; the Q2 2026 10-Q (filed 2026-08-03) was filed jointly. VTI's N-PORT for 2026-09-30 lists the
+# holding company (CUSIP 30233Q108), so that is the company priced as XOM on the as-of date.
+SUCCESSORS = {"XOM": (34088, 2115436, "Exxon Mobil Corp (CIK 34088), predecessor of ExxonMobil Holdings Corp "
+                                      "(CIK 2115436, successor issuer from 2026-07-01)")}
+
+
 def main(tickers):
     for sub in ("facts", "prices", "mdna"):
         os.makedirs(os.path.join(DESK, sub), exist_ok=True)
     ciks = {r["ticker"].upper(): (r["cik_str"], r["title"]) for r in _get(SEC_TICKERS, _sec_headers()).values()}
     for t in tickers:
         cik, name = ciks[t]
+        later = None
+        if t in SUCCESSORS:
+            cik, later, name = SUCCESSORS[t]
         try:
-            facts = fetch_facts(t, cik, name)
+            facts = fetch_facts(t, cik, name, shares_cik=later)
             time.sleep(0.2)                      # SEC fair-access: well under 10 requests a second
             if not fetch_mdna(t, cik, facts.get("latest_10k_accn")):
                 print(f"{t:<6} no 10-K text found")
