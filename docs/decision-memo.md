@@ -67,17 +67,21 @@ until the AI driver proposals have run and passed the guard (§4).
 - Whether the 10% loss limit is "never" or "one year in twenty" (Project 2's open committee question).
 - Anything after 2026-09-30, until the AI component has read the Q3 FY2027 release and its output has
   passed the guard.
+- A sudden shock such as a change of chief executive. Project 1's three cases differ only in growth,
+  margin, operating expenses and cost of equity; none models a leadership event, and no DCF input says how
+  one would play out. The system can only notice one (trigger below) and send it to the committee.
 
 ## 5. Triggers that would reverse it
 
 | Trigger | Now | Reverses to |
 |---|---|---|
 | Verified NVDA weight in VTI below about 1% (NVDA hand-off alone) | 6.5% assumed | Project 2's original 65 / 0 / 0 / 20 / 15 |
-| Admitted AI drivers lift the desk's look-through VTI estimate to 10.5% or more (VTI re-enters at 10 points; at 12.5% the original weights return) | 0 admitted; −1.92% | the VTI cut is reduced; rerun the search |
+| Admitted AI drivers lift the desk's look-through VTI estimate to 10.5% or more (VTI re-enters at 10 points; at 12.5% the original weights return) | 17 of 21 admitted; −1.75% (base) | the VTI cut is reduced; rerun the search |
 | NVDA price falls below the base value ($120 at the DGS10 rate) with P1's checks passing | $225.51 | P1 re-opens initiation; the VTI cut is unwound |
 | Data Center revenue falls quarter on quarter (AI component, guarded) | not yet read | P1 rebuilds as the low case; the VTI cut stands |
 | Gross-margin guidance below 72% and falling (AI component, guarded) | not yet read | P1 margin path −3 pp |
 | Trailing 12-month portfolio return below −10% (P2 STOP-2) | +8.30% | stop, move to bills |
+| NVIDIA files an 8-K Item 5.02 naming its CEO or CFO (Morning Book, planned: code reads the item code, AI reads the text, guarded) | not monitored as of 2026-09-30 | committee review: rerun Project 1's low case before the next decision; no automatic change |
 | Risk-free rate the system uses for NVDA differs from DGS10 by more than 25 bp | 0 bp (fixed; P1 as submitted: 26 bp) | re-align before any decision use |
 
 ## 6. Locked Changed-Input Record

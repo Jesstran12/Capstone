@@ -128,6 +128,45 @@ Per-stock comparison (base case, from the two runs):
 | NFLX | $38.69 | $33.88 | -12.4% | 0.3% → -2.0% |
 | HD | $162.63 | $135.69 | -16.6% | -0.9% → -4.1% |
 
+### Second Locked Changed-Input Record: repair R1, one terminal assumption for NVDA
+
+> **Note from the build session, not part of the record.** The change below is defined and fixed before the
+> prediction. No code for it exists yet and nothing has been run. The prediction is the student's, written
+> with AI off and committed before the code is written or run.
+
+**What changes, exactly.** Project 1's terminal value is `FCFF_FY2031 × (1 + g) / (WACC − g)`, so its
+terminal reinvestment is whatever FY2031 happens to reinvest. Project 1's own assumption card says this is
+2.5% of net income for 3% growth forever, a 118% return on retained cash. The desk values every other stock
+with reinvestment = g / RONIC at RONIC = 0.20. R1 gives NVDA's hand-off the desk's rule and changes nothing
+else:
+
+`terminal cash flow = NOPAT_FY2031 × (1 + g) × (1 − g / RONIC) + SBC add-back_FY2031 × (1 + g)`
+
+Same g (3%), WACC, NOPAT, SBC treatment, bridge and cases as Project 1 at the DGS10 rate. Done in
+`integration.nvda_handoff` behind a flag, like the risk-free alignment; Project 1's `engine.py` is not edited.
+
+### Prediction (student, AI off, committed before the code is written or run)
+
+_(student: what happens to Project 1's NVDA value in each case (low / base / high) and roughly by how much;
+what happens to the NVDA implied return and to VTI's estimate in the NVDA-only hand-off and in the desk
+look-through; whether 60/0/0/0/40 and PASS change; and why, in your own words.)_
+
+| Field | Entry |
+|---|---|
+| Input changed | NVDA's terminal reinvestment in the hand-off: P1's FY2031 reinvestment (implied 118% return on retained cash) → g / RONIC with RONIC = 0.20, as on the desk |
+| Old value (units) | implied return on new capital ≈ 118% a year (P1 assumption card) |
+| New value (units) | 20% a year (`stock_valuation.RONIC`) |
+| Expected direction of the output (AI off) | _(student)_ |
+| Expected decision effect (AI off) | _(student)_ |
+| Prediction commit (link and time) | _(after you commit and push)_ |
+| Actual output, before → after | _(after the run)_ |
+| Decision changes? | _(after the run)_ |
+| Why it matched, or not | _(student, after the run)_ |
+
+### Result (student, written after the run)
+
+_(student)_
+
 ## 5. The AI components
 
 The system has four guarded GenAI tasks. The load-bearing one is `ai_desk.propose_drivers`: an admitted

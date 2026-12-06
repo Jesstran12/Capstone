@@ -1,0 +1,120 @@
+"""Acceptance tests for the Morning Book, the track record and the 8-K reader (docs/morning-book-plan.md).
+
+Written before the code. Each test is skipped until the function it checks is built: delete the skip
+marker when you finish that function, and the test must pass as written. Imports sit inside the tests so
+this file never breaks the cold run while the modules are skeletons.
+"""
+import os
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+SKELETON = "skeleton: build the function, then delete this marker"
+
+
+# ---------------------------------------------------------------- market_data
+@pytest.mark.skip(reason=SKELETON)
+def test_dgs10_known_at_matches_the_integration_layer():
+    import integration as ig
+    import market_data as md
+    observed, value = md.value_known_at("DGS10", "2026-09-30")
+    assert observed == "2026-09-29" and value == pytest.approx(5.26)
+    assert value == pytest.approx(ig.dgs10_known_at("2026-09")[1])
+
+
+@pytest.mark.skip(reason=SKELETON)
+def test_no_filing_after_the_as_of_date():
+    import market_data as md
+    for f in md.filings_between("NVDA", "2026-01-01", "2026-09-30"):
+        assert "2026-01-01" < f["filed"] <= "2026-09-30"
+        assert set(f["watched"]) <= set(md.WATCH_ITEMS)
+
+
+@pytest.mark.skip(reason=SKELETON)
+def test_vti_holdings_sum_to_one_and_nvda_is_plausible():
+    import market_data as md
+    w = md.vti_holdings()
+    assert sum(w.values()) == pytest.approx(1.0, abs=0.02)
+    assert 0.01 < md.nvda_weight_in_vti() < 0.12
+
+
+# ---------------------------------------------------------------- morning_book
+@pytest.mark.skip(reason=SKELETON)
+def test_headroom_known_answer_project2_weights():
+    import integration as ig
+    import morning_book as mb
+    rows = {r["rule"]: r for r in mb.mandate_headroom([0.65, 0, 0, 0.20, 0.15], ig.base_estimates())}
+    assert rows["M5"]["room"] == pytest.approx(0.04, abs=0.01)   # 6.54% estimate vs 6.5% objective
+    assert all(r["passed"] == (r["room"] >= -1e-9) for r in rows.values())
+
+
+@pytest.mark.skip(reason=SKELETON)
+def test_bill_breakeven_puts_m5_exactly_on_the_objective():
+    import client_mandate as cm
+    import integration as ig
+    import morning_book as mb
+    import process as pr
+    est, w = ig.base_estimates(), [0.60, 0, 0, 0, 0.40]
+    b = mb.bill_yield_breakeven(w, est)
+    returns = list(est["returns"])
+    returns[est["tickers"].index("BIL")] = b
+    m = pr.judge(w, pr.with_returns(est, returns))["measures"]
+    assert m["return"] == pytest.approx(cm.RULES["objective"], abs=1e-6)
+
+
+@pytest.mark.skip(reason=SKELETON)
+def test_trigger_board_matches_the_memo_at_the_as_of_date():
+    import morning_book as mb
+    rows = {r["trigger"]: r for r in mb.trigger_board("2026-09-30")}
+    assert len(rows) >= 7
+    assert all(r["status"] in mb.STATUS for r in rows.values())
+
+
+@pytest.mark.skip(reason=SKELETON)
+def test_build_runs_offline_and_uses_nothing_after_as_of(monkeypatch):
+    import urllib.request
+    import morning_book as mb
+
+    def no_network(*a, **k):
+        raise AssertionError("the Morning Book must render from the committed cache")
+    monkeypatch.setattr(urllib.request, "urlopen", no_network)
+    book = mb.build("2026-09-30")
+    assert all(f["filed"] <= "2026-09-30" for f in book["filings"])
+    assert book["verdict"] in ("PASS",) or book["verdict"].startswith("FAIL")
+
+
+# ---------------------------------------------------------------- track_record
+@pytest.mark.skip(reason=SKELETON)
+def test_replay_never_uses_prices_after_the_decision_month():
+    import track_record as tr
+    run = tr.run_month("2024-06")
+    assert run["month"] == "2024-06"
+    assert run["months_held"] <= tr.HOLD_MONTHS
+
+
+@pytest.mark.skip(reason=SKELETON)
+def test_replay_last_month_reproduces_project2_as_submitted():
+    import track_record as tr
+    assert tr.run_month("2026-09")["weights"] == [65, 0, 0, 20, 15]
+
+
+# ---------------------------------------------------------------- ai_filings
+@pytest.mark.skip(reason=SKELETON)
+def test_8k_guard_refuses_item_codes_edgar_did_not_list():
+    import ai_filings as af
+    filing = {"items": ["5.02"]}
+    text = "On the date, the Chief Executive Officer resigned."
+    out = {"items": ["5.02", "2.02"], "event_type": "officer departure", "summary": "The CEO resigned.",
+           "quotes": ["the Chief Executive Officer resigned."], "effective_date": None, "roles": ["chief executive officer"]}
+    assert af.guard_8k(out, filing, text) is not None
+
+
+@pytest.mark.skip(reason=SKELETON)
+def test_management_change_is_decided_by_code():
+    import ai_filings as af
+    reading = {"admitted": True, "items": ["5.02"], "roles": ["chief executive officer"]}
+    assert af.management_change(reading) is True
+    assert af.management_change({**reading, "admitted": False}) is False

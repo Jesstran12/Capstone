@@ -15,6 +15,8 @@ _(create the repository and push before submitting; grant the instructional team
 | Decision memo | [`docs/decision-memo.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/decision-memo.md) |
 | Validation and AI use, with the Locked Changed-Input Record | [`docs/validation-and-ai-use.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/validation-and-ai-use.md) |
 | Locked prediction commit | <https://github.com/Jesstran12/Capstone/commit/a992cd187abf3b94d6b0fc7d7e9da5a278878cf0> (2026-12-05 21:51 −0500) |
+| Beyond the base: Morning Book plan and status | [`docs/morning-book-plan.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/morning-book-plan.md) |
+| Morning Book code (skeleton) | [`market_data.py`](https://github.com/Jesstran12/Capstone/blob/main/market_data.py), [`morning_book.py`](https://github.com/Jesstran12/Capstone/blob/main/morning_book.py) → `build`, [`track_record.py`](https://github.com/Jesstran12/Capstone/blob/main/track_record.py) → `replay`, [`ai_filings.py`](https://github.com/Jesstran12/Capstone/blob/main/ai_filings.py) → `read_8k`, `guard_8k`; tests [`tests/test_morning_book.py`](https://github.com/Jesstran12/Capstone/blob/main/tests/test_morning_book.py) |
 | Launch-post draft | [`docs/launch-post.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/launch-post.md) |
 | Video 1, how I built it with AI (≤ 6:00) | _(YouTube URL, title, duration)_ |
 | Video 2, technical overview (≤ 10:00) | _(YouTube URL, title, duration)_ |
@@ -32,4 +34,9 @@ _(create the repository and push before submitting; grant the instructional team
 - [ ] Final two-part recommendation written in the memo
 - [ ] Cold run from a fresh clone recorded
 - [ ] Videos Unlisted or Public, face on camera, transcripts enabled
+- [ ] Repair R1 (one NVDA terminal assumption) done, with a second Locked prediction committed before its run
+- [ ] Repair R2: Vanguard VTI holdings file committed in `data/market/`, `NVDA_IN_VTI` replaced
+- [ ] Morning Book tab first in the app; opens offline at 2026-09-30; every unskipped test passes
+- [ ] Track-record table in the memo, with its scope (investment component only) stated
+- [ ] Any piece still a skeleton is labelled as such in the README, or removed
 - [ ] Same `.md` files attached on Brightspace
