@@ -34,7 +34,7 @@ _(create the repository and push before submitting; grant the instructional team
 - [ ] Final two-part recommendation written in the memo
 - [ ] Cold run from a fresh clone recorded (two automated runs recorded in §8; the student's own run still to do)
 - [ ] Videos Unlisted or Public, face on camera, transcripts enabled
-- [ ] Repair R1 (one NVDA terminal assumption) done, with a second Locked prediction committed before its run (done; result written)
+- [x] Repair R1 (one NVDA terminal assumption) done, with a second Locked prediction committed before its run; result written
 - [x] Repair R2: Vanguard VTI holdings file committed in `data/market/`, `NVDA_IN_VTI` replaced
 - [x] Morning Book tab first in the app; opens offline at 2026-09-30; every unskipped test passes
 - [x] Track-record table in the memo, with its scope (investment component only) stated
