@@ -184,11 +184,13 @@ with t_cross:
              f"against a {con['loss_limit_pct']:.0f}% loss limit. Verdict with the low case as VTI's NVDA view: "
              f"**{con['verdict_under_low_case']}** ({' / '.join(map(str, con['weights_under_low_case'] or []))}).")
     st.subheader("Test 2: failure of a shared input (risk-free rate)")
-    st.write(f"Project 1 uses **{rate['p1_rf']:.2f}%** (course convention). Project 2's DGS10 data, as known at the "
-             f"September close ({rate['dgs10_date']}), says **{rate['dgs10']:.2f}%**. Gap {rate['gap_bp']:.0f} bp: "
-             f"**{'FAIL' if rate['fails'] else 'pass'}** at a 25 bp tolerance.")
-    st.write(f"Moving P1's cost of equity by the gap: value ${rate['value_at_p1_rf']:.2f} → ${rate['value_at_dgs10']:.2f}. "
-             f"Action changes: **{'yes' if rate['action_changes'] else 'no'}**.")
+    st.write(f"Project 1 as submitted uses **{rate['p1_rf']:.2f}%** (course convention). Project 2's DGS10 data, as known at "
+             f"the September close ({rate['dgs10_date']}), says **{rate['dgs10']:.2f}%**: a {rate['gap_bp']:.0f} bp gap, "
+             f"**{'FAIL' if rate['fails_as_submitted'] else 'pass'}** at a 25 bp tolerance. Aligning moves P1's base value "
+             f"${rate['value_at_p1_rf']:.2f} → ${rate['value_at_dgs10']:.2f}; the action does not change.")
+    st.write(f"**Fixed:** the integrated system now reruns every P1 case at {rate['system_rf']:.2f}% (each cost of equity "
+             f"+{rate['gap_bp']:.0f} bp), the same rate the desk and the portfolio use. System test: "
+             f"**{'FAIL' if rate['fails'] else 'PASS'}** (gap {rate['system_gap_bp']:.0f} bp). P1's engine and its own record are unchanged.")
 
 with t_ai:
     st.subheader("AI component: read an earnings release, extract the trigger figures, guard the output")

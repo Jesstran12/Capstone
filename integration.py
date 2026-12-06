@@ -39,6 +39,7 @@ NVDA_PRICES = os.path.join(P1, "src", "beta_prices", "NVDA_2021-09-24_2026-09-24
 PRICES_FILE = os.path.join(P2, "prices.csv")
 DGS10_FILE = os.path.join(P2, "data", "dgs10.csv")
 RATE_TOLERANCE = 0.0025        # 25 bp: the most the two components' risk-free rates may differ
+ALIGN_RISK_FREE = True         # the capstone values NVDA at the DGS10 rate P2 holds, not P1's 5.00% convention
 # ---------------------------------------------------------------- end of inputs
 
 
@@ -54,19 +55,34 @@ def implied_return(value, price, cost_of_equity, horizon=HORIZON_YEARS):
     return cost_of_equity + (value / price) ** (1 / horizon) - 1
 
 
-def nvda_handoff(res=None):
-    """The material input: NVDA's implied annual return under each P1 case, in percent."""
+def rate_gap():
+    """DGS10 known at the September close minus P1's risk-free convention (decimal)."""
+    return dgs10_known_at()[1] / 100 - p1e.MARKET["rf"]
+
+
+def nvda_handoff(res=None, aligned=ALIGN_RISK_FREE):
+    """The material input: NVDA's value and implied annual return under each P1 case.
+
+    aligned=True (the capstone): every case's cost of equity moves by the gap between P1's 5.00% and the
+    DGS10 rate P2 holds (CAPM at a fixed ERP: ke moves one-for-one with rf), each case a full P1 rerun with
+    its checks. aligned=False: P1 exactly as submitted. P1's engine and its own record are unchanged.
+    """
     res = res or corporate()
     price = res["price"]
+    gap = rate_gap() if aligned else 0.0
     out = []
-    for c in res["cases"]:
-        ke = {**p1e.BASE_INPUTS, **c["inputs"]}["cost_of_equity"]
-        out.append({"case": c["name"].split(" ")[0], "value": c["per_share"], "price": price,
-                    "cost_of_equity": ke * 100,
-                    "implied_return": implied_return(c["per_share"], price, ke) * 100,
-                    "valid": c["valid"]})
-    return {"price": price, "as_of": res["decision"]["valuation_date"], "action": res["recommendation"]["action"],
-            "horizon_years": HORIZON_YEARS, "cases": out}
+    for c in p1e.CASES:
+        inputs = {**c["inputs"]}
+        ke = {**p1e.BASE_INPUTS, **inputs}["cost_of_equity"] + gap
+        inputs["cost_of_equity"] = ke
+        v = p1e.valuation(inputs)
+        out.append({"case": c["name"].split(" ")[0], "value": v["per_share"], "price": price,
+                    "cost_of_equity": ke * 100, "implied_return": implied_return(v["per_share"], price, ke) * 100,
+                    "valid": v["valid"]})
+    action, _ = p1._committee_action(price, *(c["value"] for c in out))
+    return {"price": price, "as_of": res["decision"]["valuation_date"], "action": action,
+            "horizon_years": HORIZON_YEARS, "cases": out, "rate_aligned": aligned, "rate_gap_bp": gap * 1e4,
+            "risk_free": (p1e.MARKET["rf"] + gap) * 100}
 
 
 # ---------------------------------------------------------------- NVDA history on Project 2's window
@@ -165,24 +181,27 @@ def dgs10_known_at(month="2026-09", path=DGS10_FILE):
     return sr.known_at_month_end(sr.read_dgs10(path))[month]
 
 
-def shared_rate_test(tolerance=RATE_TOLERANCE):
-    """Shared input: the risk-free rate. P1 prices NVDA with a course-convention 5.00%; P2 holds the
-    published DGS10. If they disagree by more than the tolerance, move P1's cost of equity by the gap
-    (CAPM: ke moves one-for-one with rf at a fixed ERP) and report what the valuation does."""
+def shared_rate_test(tolerance=RATE_TOLERANCE, aligned=ALIGN_RISK_FREE):
+    """Shared input: the risk-free rate. P1 as submitted prices NVDA at a course-convention 5.00%; P2 and
+    the desk hold the published DGS10. The test fails if the rate the integrated system uses for NVDA
+    differs from DGS10 by more than the tolerance. It also reports the as-submitted gap and its effect."""
     p1_rf = p1e.MARKET["rf"]
     date, y = dgs10_known_at()
     gap = y / 100 - p1_rf
+    used = p1_rf + (gap if aligned else 0.0)
     base = p1e.valuation({})
     moved = p1e.valuation({"cost_of_equity": p1e.BASE_INPUTS["cost_of_equity"] + gap})
     return {"p1_rf": p1_rf * 100, "dgs10_date": date, "dgs10": y, "gap_bp": gap * 1e4,
-            "fails": abs(gap) > tolerance,
+            "system_rf": used * 100, "system_gap_bp": (y / 100 - used) * 1e4,
+            "fails": abs(y / 100 - used) > tolerance, "fails_as_submitted": abs(gap) > tolerance,
             "value_at_p1_rf": base["per_share"], "value_at_dgs10": moved["per_share"],
             "action_changes": (moved["per_share"] or 0) >= p1e.MARKET["price"]}
 
 
 def main():
     h = nvda_handoff()
-    print(f"Corporate side: NVDA ${h['price']:.2f} as of {h['as_of']} -> {h['action']}")
+    print(f"Corporate side: NVDA ${h['price']:.2f} as of {h['as_of']} -> {h['action']} "
+          f"(P1 cases rerun at the DGS10 risk-free rate {h['risk_free']:.2f}%, +{h['rate_gap_bp']:.0f} bp on every cost of equity)")
     for c in h["cases"]:
         print(f"  {c['case']:<5} value ${c['value']:7.2f}  ke {c['cost_of_equity']:.1f}%  implied return {c['implied_return']:+.2f}% a year")
     it = run_integrated(h)
@@ -197,8 +216,9 @@ def main():
           f"low-case shock {c['low_case_shock_pct']:.1f}% costs the reserve {c['portfolio_loss_from_shock_pct']:.2f}% | "
           f"verdict under low case {c['verdict_under_low_case']}")
     s = shared_rate_test()
-    print(f"Shared rate: P1 {s['p1_rf']:.2f}% vs DGS10 {s['dgs10']:.2f}% ({s['dgs10_date']}), gap {s['gap_bp']:.0f} bp -> "
-          f"{'FAIL' if s['fails'] else 'ok'}; value ${s['value_at_p1_rf']:.2f} -> ${s['value_at_dgs10']:.2f}")
+    print(f"Shared rate: system uses {s['system_rf']:.2f}% for NVDA vs DGS10 {s['dgs10']:.2f}% ({s['dgs10_date']}) -> "
+          f"{'FAIL' if s['fails'] else 'pass'}. P1 as submitted used {s['p1_rf']:.2f}% (gap {s['gap_bp']:.0f} bp, "
+          f"{'FAIL' if s['fails_as_submitted'] else 'pass'}); aligning moves its base value ${s['value_at_p1_rf']:.2f} -> ${s['value_at_dgs10']:.2f}")
 
     import ai_desk as ad            # the stock desk (imports this module, so loaded here)
     import stock_valuation as sv

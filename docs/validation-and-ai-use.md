@@ -18,11 +18,11 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 | 1 | The hand-off is material | `test_handoff_is_material_it_changes_the_portfolio` | Passes: VTI 20 → 0 under every P1 case | The action changes |
 | 2 | The move depends on the NVDA weight in VTI | Weight sensitivity: 0%, 3%, 6.5%, 10% | 0% no change; 3% → 60/0/0/15/25; 6.5% and 10% → 60/0/0/0/40 | Condition on the action: verify the weight |
 | 3 | The integrated base reproduces Project 2 | `test_history_run_reproduces_project2_as_submitted` | 65/0/0/20/15, PASS | The hand-off adds, it does not alter P2 |
-| 4 | Project 1's numbers cross unchanged | `test_handoff_carries_project1_numbers_unchanged` | $80.31 / $123.93 / $186.63 at $225.51 | |
+| 4 | Project 1's numbers cross correctly | `test_handoff_as_submitted_reproduces_project1`; `test_handoff_is_aligned_to_the_dgs10_rate_with_checks_passing` | As submitted $80.31 / $123.93 / $186.63; at the DGS10 rate (each ke +26 bp, full reruns, checks pass) $78.39 / $120.43 / $180.47; price $225.51 | The capstone uses the aligned values |
 | 5 | No data after the as-of date | `test_nvda_history_uses_project2_months_and_no_later_data`; `test_shared_rate_is_point_in_time_and_flags_the_gap` | Last NVDA close 2026-09-23; DGS10 value 2026-09-29 | |
 | 6 | The AI's numbers are in the source | Guard tests (5 trigger, 5 desk) | Rejects invented numbers, invented quotes, unit conversions, out-of-bound drivers, a changed persona decision, unparseable output | AI output used only when admitted |
 | 7 | The desk's finding is not NVIDIA alone | `test_look_through_moves_vti_and_keeps_a_passing_portfolio` | 21 stocks, 38.8% of VTI: VTI 12.51% → −1.92% (base); 60/0/0/0/40 PASS | The action rests on the whole top of VTI |
-| 8 | The generic engine is right | Known answer by hand (`test_engine_known_answer_by_hand`); P1 cross-check | Exact to 1e-9; NVDA $110.88 vs P1 $123.93 (−10.5%, inside the 15% tolerance) | P1's full model stays authoritative for NVDA |
+| 8 | The generic engine is right | Known answer by hand (`test_engine_known_answer_by_hand`); P1 cross-check | Exact to 1e-9; NVDA $110.88 (history-only drivers) vs P1 $120.43 at the same DGS10 rate (−7.9%, inside the 15% tolerance) | P1's full model stays authoritative for NVDA |
 | 9 | The desk uses nothing after the as-of date | `test_no_price_or_share_count_after_the_as_of_date`; fetcher keeps only facts filed by 2026-09-30 | Passes | |
 | 10 | The desk's values reflect each company's future | Live AI batch, 2026-12-04: 17 of 21 driver proposals admitted | **Qualified.** The admitted proposals are generic: nine companies share one of three identical growth paths, and UNH's path accelerates from 5% to 9% (value $305 → $659) with nothing in its quotes supporting acceleration. The guard checks sourcing and bounds, not judgment | The portfolio answer is unchanged with or without AI drivers (VTI −1.74% vs −1.92%), so the action does not rest on them; system rated "revise" |
 
@@ -37,21 +37,24 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 | Implied return at value = price | ke exactly | ke |
 | Implied return at value = half the price, 5 years | ke + 0.5^(1/5) − 1 | match |
 | VTI swap, w = 10%, view 0%, history 50% | VTI − 5.00 points, other funds unchanged | match |
-| VTI′ at the low case, by hand: 12.51 + 0.065 × (−5.66 − 52.26) | 8.74% | 8.74% |
+| VTI′ at the low case, by hand from unrounded inputs: 12.5057 + 0.065 × (−5.7889 − 52.2573) | 8.73% | 8.73% |
 
 ## 3. Cross-component tests
 
 **Test A, contradiction.** Project 1: "Do not initiate at this price; keep on watch." Project 2's
 portfolio holds VTI 20% × 6.5% = 1.30% of the reserve in NVDA. If NVDA fell to the low-case value
-($80.31, −64.4%), the reserve would lose 0.84%. With the low case as VTI's NVDA view, the mandate
+($78.39 at the DGS10 rate, −65.2%), the reserve would lose 0.85%. With the low case as VTI's NVDA view, the mandate
 verdict is PASS at 60/0/0/0/40. Result: contradiction found; it moves the allocation, not the
 mandate verdict.
 
 **Test B, failure of a shared input.** Project 1 discounts at a 5.00% risk-free rate (course
 convention). Project 2 holds DGS10; the value known at the September close is 5.26% (2026-09-29, the
-one-day-lag rule from Project 2's signal). Gap 26 bp against a 25 bp tolerance: **fails**. Moving P1's
+one-day-lag rule from Project 2's signal). Gap 26 bp against a 25 bp tolerance: **failed**. Moving P1's
 cost of equity by the gap lowers NVDA's base value from $123.93 to $120.43; the NVDA action does not
-change. Fix planned: P1 reads its risk-free rate from P2's DGS10 file.
+change. **Fixed (2026-12-05):** `integration.nvda_handoff` now reruns every P1 case with its cost of equity
++26 bp (CAPM at a fixed ERP), so the integrated system, the desk and the portfolio use one rate. P1's engine
+and its own record are unchanged. `shared_rate_test` now tests the rate the system uses (gap 0 bp, pass) and
+still reports the as-submitted gap (26 bp, fail); `test_shared_rate_is_point_in_time_and_the_system_uses_one_rate`.
 
 ## 4. Locked Changed-Input Record
 
@@ -81,6 +84,11 @@ Decision effect: 60/0/0/0/40 (BIL 60 / VXUS 40) holds no VTI, so it holds no NVD
 | Decision changes? | No. The weights stayed 60/0/0/0/40 (BIL 60 / VXUS 40) and the verdict stayed PASS in all three cases (see the result below) |
 | Why it matched, or not | See the student's result below |
 
+
+> **Note from the build session, not part of the record (2026-12-05).** This run was made before the
+> risk-free fix in Test B (§3), with Project 1's NVDA cases at 5.00%. After the fix the base-case look-through
+> at RONIC 0.20 is −1.75% instead of −1.74% (low −4.40%, high +0.55%); every other number in the record is
+> unaffected, and the decision effect is the same.
 
 ### Result (student, written after the run)
 
@@ -198,7 +206,7 @@ check failed or which number you corrected by reading the release yourself, and 
 | Constant NVDA weight in VTI | Condition on the action; trigger "verified weight below about 1%" |
 | Implied-return conversion is a convention | Three cases bracket it; all three give the same weights at 6.5% |
 | VTI/VXUS split was already unstable in Project 2 | The memo states the result as "less VTI" with a range, not a point |
-| Two risk-free rates | Test B fails; the desk already uses DGS10; P1 still uses 5.00%, so the system stays "revise" until P1 reads it too |
+| Two risk-free rates | Test B failed; fixed in the integration layer (P1 cases rerun at DGS10). P1 as submitted still states 5.00%, reported by the test |
 | Desk drivers history-only until AI is admitted | Open claim #10; trigger in the memo; system rated "revise" |
 | VXUS not valued | Stated in the memo as what the system cannot establish |
 | Desk coverage (no banks, Visa, ExxonMobil) | 38.8% of VTI valued; the rest keeps its history |

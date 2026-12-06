@@ -31,7 +31,7 @@ Project 1 valued one company with a full three-statement model. The desk applies
 (FCFF DCF, low / base / high cases, reverse DCF, implied return) to the 24 largest US companies it
 could source, using only SEC XBRL facts filed by 2026-09-30, Nasdaq prices to 2026-09-30 and the
 DGS10 rate the portfolio already holds. NVIDIA keeps Project 1's full model; the generic engine
-gives $110.88 against Project 1's $123.93, an 11% gap reported as a cross-check.
+gives $110.88 against Project 1's $120.43 (at the DGS10 rate), an 8% gap reported as a cross-check.
 
 | Layer | File | What it does |
 |---|---|---|
@@ -54,7 +54,7 @@ worth less than its price in the base case. The live AI batch (Purdue GenAI Stud
 `data/ai_cache/`) proposed drivers for all 21: 17 were admitted, 4 refused (GOOGL edited quote; WMT
 quote; MA rounded a filed margin to "55"; COST proposed a 40% margin against filed 3.3%–3.8%). With the
 admitted drivers, only PG (+3.4%), UNH (+20.7%) and NFLX (+0.3%) offer a positive implied return; VTI's
-estimate goes from 12.51% to −1.74% (base; −4.39% low, +0.58% high), and the mandate search holds
+estimate goes from 12.51% to −1.75% (base; −4.40% low, +0.55% high), and the mandate search holds
 60 / 0 / 0 / 0 / 40, PASS, in every case, the same answer the NVDA hand-off alone gave.
 
 ## How the two components are joined
@@ -62,7 +62,7 @@ estimate goes from 12.51% to −1.74% (base; −4.39% low, +0.58% high), and the
 ```mermaid
 flowchart LR
     subgraph P1["Corporate: project1-nvda"]
-      F["10-K / 10-Q facts"] --> PF["Lab 10 three-statement engine"] --> D["FCFF DCF<br/>low $80 / base $124 / high $187"]
+      F["10-K / 10-Q facts"] --> PF["Lab 10 three-statement engine"] --> D["FCFF DCF at the DGS10 rate<br/>low $78 / base $120 / high $180"]
     end
     subgraph H["Hand-off: integration.py"]
       D --> R["implied NVDA return<br/>ke + (value/price)^(1/5) − 1"]
@@ -78,15 +78,15 @@ flowchart LR
     AI["ai_triggers.py<br/>Purdue GenAI Studio"] --> T["P1 reversal triggers<br/>(decided by code)"]
 ```
 
-**The material input:** Project 1's value per share for NVIDIA, by case, becomes an expected return
+**The material input:** Project 1's value per share for NVIDIA, by case and at the DGS10 risk-free rate, becomes an expected return
 for the NVIDIA slice inside VTI. Project 2's search and mandate check then run on that estimate.
 
 | Run | VTI estimate | BIL / IEF / LQD / VTI / VXUS | Return | Volatility | Verdict | NVDA look-through |
 |---|---:|---|---:|---:|---|---:|
 | History only (Project 2 as submitted) | 12.51% | 65 / 0 / 0 / 20 / 15 | 6.54% | 5.29% | PASS | 1.30% |
-| P1 low case (−5.66% a year for NVDA) | 8.74% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
-| P1 base case (+0.72%) | 9.16% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
-| P1 high case (+7.29%) | 9.58% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
+| P1 low case (−5.79% a year for NVDA) | 8.73% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
+| P1 base case (+0.47%) | 9.14% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
+| P1 high case (+6.90%) | 9.56% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
 
 NVDA returned 52.26% a year over Project 2's 58-month window, so at a 6.5% weight in VTI it supplied
 about 3.4 of VTI's 12.51 points. Any of Project 1's cases removes that, and the search moves all
@@ -176,7 +176,8 @@ educational purposes under their terms. No personal data, keys or `.env` are com
 - **Project 1's value is struck at 25 Jan 2026**, the pro-forma opening date, against a September price.
 - **Project 2's answer was already unstable** (the VTI/VXUS split moves 12.5 points on a finer grid);
   the hand-off moves exactly that split, so the result says "less US equity", not "exactly 40% VXUS".
-- **The two components use different risk-free rates** (5.00% and 5.26%); the shared-rate test reports
-  this rather than hiding it.
+- **Project 1 as submitted uses a 5.00% risk-free convention**; the portfolio's DGS10 data says 5.26%. The
+  capstone reruns every Project 1 case at 5.26% (each cost of equity +26 bp), so the system uses one rate;
+  Project 1's own engine and record are unchanged, and the shared-rate test still reports the as-submitted gap.
 - **The AI component reads; it does not decide.** If the guard refuses an extraction, the trigger is
   "not known" until a person reads the release.

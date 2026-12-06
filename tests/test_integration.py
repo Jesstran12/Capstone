@@ -14,10 +14,16 @@ IT = ig.run_integrated(H)
 
 
 # ---------------------------------------------------------------- the hand-off
-def test_handoff_carries_project1_numbers_unchanged():
-    vals = [c["value"] for c in H["cases"]]
-    assert [round(v, 2) for v in vals] == [80.31, 123.93, 186.63]
-    assert H["price"] == 225.51 and "not initiate" in H["action"].lower()
+def test_handoff_as_submitted_reproduces_project1():
+    h = ig.nvda_handoff(aligned=False)
+    assert [round(c["value"], 2) for c in h["cases"]] == [80.31, 123.93, 186.63]
+    assert h["price"] == 225.51 and "not initiate" in h["action"].lower()
+
+
+def test_handoff_is_aligned_to_the_dgs10_rate_with_checks_passing():
+    assert H["rate_aligned"] and round(H["rate_gap_bp"]) == 26 and abs(H["risk_free"] - 5.26) < 1e-9
+    assert [round(c["value"], 2) for c in H["cases"]] == [78.39, 120.43, 180.47]
+    assert all(c["valid"] for c in H["cases"]) and "not initiate" in H["action"].lower()
 
 
 def test_implied_return_formula_known_answer():
@@ -64,10 +70,12 @@ def test_contradiction_is_detected_and_measured():
     assert abs(c["portfolio_loss_from_shock_pct"]) < c["loss_limit_pct"]
 
 
-def test_shared_rate_is_point_in_time_and_flags_the_gap():
+def test_shared_rate_is_point_in_time_and_the_system_uses_one_rate():
     s = ig.shared_rate_test()
     assert s["dgs10_date"] == "2026-09-29"          # P2's one-day-lag rule at the September close
-    assert s["fails"] is True and s["gap_bp"] > 0
+    assert s["fails"] is False and abs(s["system_gap_bp"]) < 1e-6
+    assert s["fails_as_submitted"] is True and s["gap_bp"] > 0      # P1 as submitted still differs
+    assert ig.shared_rate_test(aligned=False)["fails"] is True
     assert s["value_at_dgs10"] < s["value_at_p1_rf"]  # a higher rate lowers value
     assert s["action_changes"] is False
 
