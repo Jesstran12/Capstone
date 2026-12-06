@@ -76,12 +76,12 @@ until the AI driver proposals have run and passed the guard (§4).
 | Trigger | Now | Reverses to |
 |---|---|---|
 | Verified NVDA weight in VTI below about 1% (NVDA hand-off alone) | 6.36% (VTI N-PORT, period 30 Jun 2026, filed 28 Aug 2026); the 30 Sep report shows 7.15% but was filed 27 Nov 2026, after the as-of date (cross-check only) | Project 2's original 65 / 0 / 0 / 20 / 15 |
-| Admitted AI drivers lift the desk's look-through VTI estimate to 10.5% or more (VTI re-enters at 10 points; at 12.5% the original weights return) | 17 of 22 admitted (XOM not yet run); −2.05% (base) | the VTI cut is reduced; rerun the search |
+| Admitted AI drivers lift the desk's look-through VTI estimate to 10.5% or more (VTI re-enters at 10 points; at 12.5% the original weights return) | 18 of 22 admitted; −2.03% (base) | the VTI cut is reduced; rerun the search |
 | NVDA price falls below the base value ($111 at the DGS10 rate, desk terminal rule) with P1's checks passing | $225.51 | P1 re-opens initiation; the VTI cut is unwound |
 | Data Center revenue falls quarter on quarter (AI component, guarded) | not yet read | P1 rebuilds as the low case; the VTI cut stands |
 | Gross-margin guidance below 72% and falling (AI component, guarded) | not yet read | P1 margin path −3 pp |
 | Trailing 12-month portfolio return below −10% (P2 STOP-2) | +8.30% | stop, move to bills |
-| NVIDIA files an 8-K Item 5.02 naming its CEO or CFO (Morning Book: code reads the item code, AI reads the text, guarded) | none filed by 2026-09-30 since the July 5.02; on 2026-12-05 Items 5.02 of 2026-11-12 and 2026-11-23 are listed, not yet read: "not known" | committee review: rerun Project 1's low case before the next decision; no automatic change |
+| NVIDIA files an 8-K Item 5.02 naming its CEO or CFO (Morning Book: code reads the item code, AI reads the text, guarded) | Clear at 2026-09-30 (the July 5.02 is an EVP, not CEO/CFO). **Fired after the as-of date:** 2026-11-12 Huang resigned, Kress interim CEO; 2026-11-23 Huang reinstated (guarded AI readings, 2026-12-06) | committee review: rerun Project 1's low case before the next decision; no automatic change |
 | Risk-free rate the system uses for NVDA differs from DGS10 by more than 25 bp | 0 bp (fixed; P1 as submitted: 26 bp) | re-align before any decision use |
 
 ### Track record of the investment component (`python track_record.py`)

@@ -54,9 +54,10 @@ A refused output leaves the code default in place and the app shows why it was r
 worth less than its price in the base case. The live AI batch (Purdue GenAI Studio, `llama3.3:70b`, cached in
 `data/ai_cache/`) proposed drivers for the first 21: 17 were admitted, 4 refused (GOOGL edited quote; WMT
 quote; MA rounded a filed margin to "55"; COST proposed a 40% margin against filed 3.3%–3.8%). XOM, added
-on 2026-12-05, is on history-only drivers until GenAI Studio answers again. With the admitted drivers,
-XOM (+3.2%), PG (+3.4%), UNH (+20.7%) and NFLX (+0.3%) offer a positive implied return; VTI's
-estimate goes from 12.51% to −2.05% (base; −4.77% low, +0.36% high), and the mandate search holds
+on 2026-12-05, was run on 2026-12-06 and admitted (growth 5% fading to 1%, margin 12%, inside its filed
+11.6%–19.0%; its two quotes are forward-looking-statement boilerplate). With the 18 admitted drivers,
+XOM (+6.4%), PG (+3.4%), UNH (+20.7%) and NFLX (+0.3%) offer a positive implied return; VTI's
+estimate goes from 12.51% to −2.03% (base; −4.75% low, +0.38% high), and the mandate search holds
 60 / 0 / 0 / 0 / 40, PASS, in every case, the same answer the NVDA hand-off alone gave.
 
 ## How the two components are joined
@@ -108,7 +109,7 @@ wrong, and what changed?** Plan, build order and status: [docs/morning-book-plan
 | Rates (T-bill, 10-year, 2s10s, IG spread) and SEC filing lists with 8-K item codes, cached | [`market_data.py`](market_data.py) | built; caches in `data/market/` (fetched 2026-12-05) |
 | Mandate room per rule, T-bill break-even, trigger board, new filings, calendar, what changed | [`morning_book.py`](morning_book.py), first tab of the app | built; `calendar.csv` has no events yet (entered by hand, one source link per row) |
 | Track record: the search and mandate replayed at every month-end, 2023-11 to 2026-09 | [`track_record.py`](track_record.py) | built: a passing mix in 24 of 35 months (69%); 0 loss-limit breaches in the 12 months with a full 12-month hold; mean one-way turnover 7.0%, largest 20.0% |
-| 8-K reader and morning note (GenAI Studio, guarded, cached) | [`ai_filings.py`](ai_filings.py) | built and tested; **not yet run live** (GenAI Studio timed out on 2026-12-05), so the page shows item codes only and "not known" for the Item 5.02 trigger |
+| 8-K reader and morning note (GenAI Studio, guarded, cached) | [`ai_filings.py`](ai_filings.py) | run live 2026-12-06: NVIDIA's three Item 5.02 8-Ks read and admitted (2026-11-12 Huang resigned, Kress interim CEO; 2026-11-23 Huang reinstated; 2026-07-02 an EVP retired). The CEO/CFO trigger **fired**. Morning notes admitted for 2026-09-30 and 2026-12-05; the 12-05 note passed the guard but misreads the page (see validation §5) |
 | Acceptance tests, written before the code | [`tests/test_morning_book.py`](tests/test_morning_book.py) | 11 pass |
 
 Run it: `python morning_book.py 2026-12-05 2026-09-30` (as-of, previous) or `python track_record.py`.

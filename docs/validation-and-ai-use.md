@@ -21,7 +21,7 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 | 4 | Project 1's numbers cross correctly | `test_handoff_as_submitted_reproduces_project1`; `test_handoff_is_aligned_to_the_dgs10_rate_with_checks_passing` | As submitted $80.31 / $123.93 / $186.63; at the DGS10 rate (each ke +26 bp, full reruns, checks pass) $78.39 / $120.43 / $180.47; price $225.51 | The capstone uses the aligned values |
 | 5 | No data after the as-of date | `test_nvda_history_uses_project2_months_and_no_later_data`; `test_shared_rate_is_point_in_time_and_flags_the_gap` | Last NVDA close 2026-09-23; DGS10 value 2026-09-29 | |
 | 6 | The AI's numbers are in the source | Guard tests (5 trigger, 5 desk) | Rejects invented numbers, invented quotes, unit conversions, out-of-bound drivers, a changed persona decision, unparseable output | AI output used only when admitted |
-| 7 | The desk's finding is not NVIDIA alone | `test_look_through_moves_vti_and_keeps_a_passing_portfolio` | 22 stocks, 39.6% of VTI: VTI 12.51% → −2.05% (base, admitted AI drivers); 60/0/0/0/40 PASS | The action rests on the whole top of VTI |
+| 7 | The desk's finding is not NVIDIA alone | `test_look_through_moves_vti_and_keeps_a_passing_portfolio` | 22 stocks, 39.6% of VTI: VTI 12.51% → −2.03% (base, 18 admitted AI drivers); 60/0/0/0/40 PASS | The action rests on the whole top of VTI |
 | 8 | The generic engine is right | Known answer by hand (`test_engine_known_answer_by_hand`); P1 cross-check | Exact to 1e-9; NVDA $110.88 (history-only drivers) vs P1 $120.43 at the same DGS10 rate (−7.9%, inside the 15% tolerance); with R1's terminal rule P1 gives $110.85 (gap 0.03%) | P1's full model stays authoritative for NVDA |
 | 9 | The desk uses nothing after the as-of date | `test_no_price_or_share_count_after_the_as_of_date`; fetcher keeps only facts filed by 2026-09-30 | Passes | |
 | 10 | The desk's values reflect each company's future | Live AI batch, 2026-12-04: 17 of 21 driver proposals admitted | **Qualified.** The admitted proposals are generic: nine companies share one of three identical growth paths, and UNH's path accelerates from 5% to 9% (value $305 → $659) with nothing in its quotes supporting acceleration. The guard checks sourcing and bounds, not judgment | The portfolio answer is unchanged with or without AI drivers (VTI −2.05% with them vs −2.24% on history only), so the action does not rest on them; system rated "revise" |
@@ -204,6 +204,9 @@ re-runs on cached output every time the system loads.
 | Drivers (corrected prompt and quote check) | 17 of 21 | GOOGL: quote edited with "..."; WMT: quote; MA: rationale rounded a filed margin to "55"; COST: margin 40% against a filed 3.3%–3.8% |
 | Investor memos | 71 of 72 | GOOGL Burry: owner earnings "73,495", a figure code never printed (filed values 72,764 and 73,266) |
 | Committee briefs | 21 of 21 | (two first-run calls timed out and were rerun) |
+| XOM, 2026-12-06 (added after the batch) | drivers, 3 memos, brief: all admitted | — (drivers' quotes are boilerplate: the guard checks they exist, not that they support the numbers) |
+| NVIDIA Item 5.02 8-Ks, 2026-12-06 | 3 of 3 | — (code then counted an EVP's retirement as a top-officer change: substring bug, fixed with a test) |
+| Morning notes, 2026-12-06 | 2 of 2 | — (the 2026-12-05 note passed but misreads the page: calls M3, with 56 points of room, "close to wrong" and omits the fired CEO trigger) |
 
 Guard corrections made during the batch, each with a test: (1) quote comparison ignores bullets, ™ ® ©, curly
 quotes and dash styles, which the model drops (AMD, AVGO, ORCL); (2) a quote may end before its sentence does
@@ -250,7 +253,7 @@ check failed or which number you corrected by reading the release yourself, and 
 | Desk drivers history-only until AI is admitted | Open claim #10; trigger in the memo; system rated "revise" |
 | VXUS not valued | Stated in the memo as what the system cannot establish |
 | Desk coverage (no banks, Visa) | 39.6% of VTI valued; the rest keeps its history |
-| AI component not yet run live on a real release | System rated "revise"; triggers "not known" until then |
+| Release-trigger reader (`ai_triggers`) not yet run on an earnings release | The two release triggers stay "not known"; the 8-K reader has run live on three real filings (2026-12-06) |
 
 ## 8. Cold run
 

@@ -8,7 +8,7 @@
 
 Status (2026-12-05): **built**, except the pieces that need a person or a live service: R1 (needs its own
 Locked prediction first), the Vanguard holdings file (R2), the calendar entries, and the live 8-K readings
-and morning note (GenAI Studio timed out on 2026-12-05; the page shows "not known" until they are cached).
+and morning note (GenAI Studio timed out on 2026-12-05; run live and cached on 2026-12-06).
 10 acceptance tests pass; the holdings test is skipped until the file is committed.
 
 ## Why
