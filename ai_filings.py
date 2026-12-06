@@ -20,7 +20,9 @@ import market_data as md
 
 EVENT_TYPES = ("officer departure", "officer appointment", "earnings release", "impairment",
                "restatement", "cybersecurity incident", "other")
-ROLE_WORDS = ("chief executive officer", "chief financial officer", "president", "chairman")
+ROLE_WORDS = ("chief executive officer", "chief financial officer", "ceo", "cfo")
+TOP_TITLES = ("president", "chairman", "chair of the board")   # only as the whole title: "executive vice
+                                                               # president" is not the president (2026-12-06 fix)
 
 
 SYSTEM_8K = ("You read one SEC Form 8-K. Use only the text given. Quote sentences exactly as written. "
@@ -108,7 +110,8 @@ def management_change(reading):
     word in ROLE_WORDS. Feeds a 'management change at a top holding' row on the trigger board."""
     if not reading.get("admitted") or "5.02" not in (reading.get("items") or []):
         return False
-    return any(w in str(role).lower() for role in reading.get("roles") or [] for w in ROLE_WORDS)
+    roles = [str(r).lower().strip() for r in reading.get("roles") or []]
+    return any(w in r for r in roles for w in ROLE_WORDS) or any(r in TOP_TITLES for r in roles)
 
 
 def morning_note(book, live=None):

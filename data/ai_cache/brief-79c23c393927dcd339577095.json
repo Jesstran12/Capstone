@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nExxon Mobil Corp (CIK 34088), predecessor of ExxonMobil Holdings Corp (CIK 2115436, successor issuer from 2026-07-01) (XOM), price 162.75 on 2026-09-30\nValue per share: low 78.19, base 156.99, high 285.20\nImplied return a year at base: 6.4%; history on the portfolio window: 24.3%\nCost of equity 7.1%; beta 0.42; weight in VTI 0.78%\nGrowth shift the price needs on every year: +0.9 pp\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation of Exxon Mobil Corp (XOM) at $162.75 shows a base value per share of $156.99, with a range of $78.19 to $285.20. This implies a 6.4% return in a year at the base value.",
+ "key": "79c23c393927dcd339577095",
+ "called": "2026-12-06T17:21:51-05:00",
+ "route": "Purdue GenAI Studio API"
+}

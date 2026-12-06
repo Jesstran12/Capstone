@@ -67,7 +67,7 @@ def _call(system, prompt, model):
                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}).encode()
     req = urllib.request.Request(at.GENAI_URL, data=body, method="POST",
                                  headers={"Authorization": f"Bearer {os.environ['GENAI_API_KEY']}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=180) as resp:
+    with urllib.request.urlopen(req, timeout=int(os.environ.get("GENAI_TIMEOUT", "600"))) as resp:
         return json.load(resp)["choices"][0]["message"]["content"]
 
 

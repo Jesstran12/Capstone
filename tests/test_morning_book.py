@@ -155,3 +155,13 @@ def test_september_nport_is_a_cross_check_filed_after_the_as_of_date():
     assert md.nvda_weight_in_vti(md.VTI_HOLDINGS_CROSSCHECK) == pytest.approx(0.07145, abs=1e-4)
     w = md.vti_holdings(md.VTI_HOLDINGS_CROSSCHECK)
     assert w["GOOGL"] + w["GOOG"] == pytest.approx(0.0495, abs=2e-4)
+
+
+def test_an_executive_vice_president_is_not_a_top_officer():
+    """Live-run bug (2026-12-06): NVIDIA's 2026-07-02 Item 5.02 (an EVP of field operations retiring) was
+    counted as a CEO/CFO change because 'executive vice president' contains 'president'."""
+    import ai_filings as af
+    reading = {"admitted": True, "items": ["5.02"], "roles": ["executive vice president", "senior advisory role"]}
+    assert af.management_change(reading) is False
+    assert af.management_change({**reading, "roles": ["president"]}) is True
+    assert af.management_change({**reading, "roles": ["interim chief executive officer"]}) is True
