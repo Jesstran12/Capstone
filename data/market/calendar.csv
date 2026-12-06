@@ -1,1 +1,22 @@
-date,event,source
+date,event,source,note
+2026-09-04,"Employment Situation for August 2026, 08:30",https://www.bls.gov/schedule/2026/home.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-09-11,"Consumer Price Index for August 2026, 08:30",https://www.bls.gov/schedule/2026/home.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-09-15,"FOMC meeting, day 1 (with Summary of Economic Projections)",https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-09-16,"FOMC meeting, day 2: rate decision",https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-10-02,"Employment Situation for September 2026, 08:30",https://www.bls.gov/schedule/2026/home.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-10-14,"Consumer Price Index for September 2026, 08:30",https://www.bls.gov/schedule/2026/home.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-10-21,META quarterly results (8-K Item 2.02),https://www.sec.gov/Archives/edgar/data/1326801/000162828026066700/meta-20261019.htm,"date of the SEC filing, known only once filed; the company's advance announcement was not sourced"
+2026-10-27,"FOMC meeting, day 1",https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-10-28,"FOMC meeting, day 2: rate decision",https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-10-28,GOOGL quarterly results (8-K Item 2.02),https://www.sec.gov/Archives/edgar/data/1652044/000165204426000080/goog-20261028.htm,"date of the SEC filing, known only once filed; the company's advance announcement was not sourced"
+2026-10-28,MSFT quarterly results (8-K Item 2.02),https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-20261028.htm,"date of the SEC filing, known only once filed; the company's advance announcement was not sourced"
+2026-10-29,AMZN quarterly results (8-K Item 2.02),https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20261029.htm,"date of the SEC filing, known only once filed; the company's advance announcement was not sourced"
+2026-11-02,AAPL quarterly results (8-K Item 2.02),https://www.sec.gov/Archives/edgar/data/320193/000032019326000024/aapl-20261102.htm,"date of the SEC filing, known only once filed; the company's advance announcement was not sourced"
+2026-11-06,"Employment Situation for October 2026, 08:30",https://www.bls.gov/schedule/news_release/empsit.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-11-10,"Consumer Price Index for October 2026, 08:30",https://www.bls.gov/schedule/2026/home.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-11-17,NVDA quarterly results (8-K Item 2.02),https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/nvda-20261117.htm,"date of the SEC filing, known only once filed; the company's advance announcement was not sourced"
+2026-12-04,"Employment Situation for November 2026, 08:30",https://www.bls.gov/schedule/news_release/empsit.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-12-08,"FOMC meeting, day 1 (with Summary of Economic Projections)",https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-12-09,"FOMC meeting, day 2: rate decision",https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2026-12-10,"Consumer Price Index for November 2026, 08:30",https://www.bls.gov/schedule/2026/home.htm,scheduled in advance; copied from the official calendar on 2026-12-05
+2027-01-08,"Employment Situation for December 2026, 08:30",https://www.bls.gov/schedule/news_release/empsit.htm,scheduled in advance; copied from the official calendar on 2026-12-05

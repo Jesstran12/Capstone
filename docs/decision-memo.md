@@ -84,6 +84,21 @@ until the AI driver proposals have run and passed the guard (§4).
 | NVIDIA files an 8-K Item 5.02 naming its CEO or CFO (Morning Book: code reads the item code, AI reads the text, guarded) | none filed by 2026-09-30 since the July 5.02; on 2026-12-05 Items 5.02 of 2026-11-12 and 2026-11-23 are listed, not yet read: "not known" | committee review: rerun Project 1's low case before the next decision; no automatic change |
 | Risk-free rate the system uses for NVDA differs from DGS10 by more than 25 bp | 0 bp (fixed; P1 as submitted: 26 bp) | re-align before any decision use |
 
+### Track record of the investment component (`python track_record.py`)
+
+Scope: Project 2's search and mandate check only, replayed at every month-end from 2023-11 to 2026-09 using
+prices to that month, then holding the chosen weights for the next 12 months. Project 1 and the desk cannot
+be replayed point-in-time without each month's filings, so this does not test them.
+
+| Measure | Result |
+|---|---|
+| Month-ends replayed | 35 |
+| A mix passing every rule existed | 24 of 35 (69%); none in 2023-11 to 2024-07 or 2025-03 to 2025-04 |
+| Holds with a full 12 months to score | 12 |
+| Of those, 12-month loss beyond the 10% limit | 0; worst 12-month result +7.80% |
+| Mean one-way turnover between consecutive passing months | 7.0% (largest 20.0%) |
+| Last month (2026-09) | 65 / 0 / 0 / 20 / 15, Project 2's answer as submitted |
+
 ## 6. Locked Changed-Input Record
 
 _(student)_ One-line result and pointer to `docs/validation-and-ai-use.md` §4.

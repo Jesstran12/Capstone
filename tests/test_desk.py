@@ -204,3 +204,15 @@ def test_xom_uses_predecessor_filings_and_nothing_after_the_as_of_date():
     assert x["shares"]["filed"] <= dd.AS_OF and x["shares"]["basis"].startswith("basic")
     assert x["years"][-1]["end"] == "2025-12-31"
     assert "XOM" in dd.POOL and "XOM" in dd.SUCCESSORS
+
+
+def test_a_fresh_clone_finds_the_cached_ai_answers():
+    """Cold-run bug (2026-12-06): the cache key includes the model name; with no .env the code fell back to a
+    different model than the cached answers used, so a fresh clone admitted 0 AI drivers instead of 17."""
+    import glob
+    import re
+    src = open(os.path.join(ROOT, "ai_triggers.py")).read()
+    default = re.search(r'GENAI_MODEL = os.environ.get\("GENAI_MODEL", "([^"]+)"\)', src).group(1)
+    models = {json.load(open(p)).get("model") for p in glob.glob(os.path.join(ROOT, "data", "ai_cache", "*.json"))}
+    assert models == {default}
+    assert f'GENAI_MODEL="{default}"' in open(os.path.join(ROOT, ".env.example")).read()

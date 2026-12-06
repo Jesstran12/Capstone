@@ -125,12 +125,17 @@ Python 3.12 or later (tested on 3.15.2, macOS). No credentials are needed except
 ```
 git clone https://github.com/Jesstran12/Capstone.git
 cd Capstone
-python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python integration.py          # the one command: the NVDA hand-off, both cross-component tests, the stock desk and its look-through
-python -m pytest -q tests      # capstone tests (hand-off, cross-component, AI guard, app renders)
-streamlit run app.py           # the app, at http://localhost:8501
+python integration.py
+python -m pytest -q tests
+streamlit run app.py
 ```
+
+On Windows, activate with `.venv\Scripts\activate`. `python integration.py` is the one command: the NVDA
+hand-off, both cross-component tests, the stock desk and its look-through. The tests cover the hand-off,
+the cross-component tests, the AI guards and the app rendering. The app opens at http://localhost:8501.
+(Commands are kept free of trailing `#` comments: an interactive zsh passes them to the command as arguments.)
 
 Optional, for live AI calls: export `GENAI_API_KEY` from Purdue GenAI Studio (see `.env.example`), then
 `python ai_desk.py` runs every AI task for every stock and caches the answers in `data/ai_cache/`. Without

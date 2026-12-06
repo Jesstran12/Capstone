@@ -34,7 +34,7 @@ def load_dotenv(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".
 
 load_dotenv()
 GENAI_URL = os.environ.get("GENAI_URL", "https://genai.rcac.purdue.edu/api/chat/completions")
-GENAI_MODEL = os.environ.get("GENAI_MODEL", "llama3.1:latest")
+GENAI_MODEL = os.environ.get("GENAI_MODEL", "llama3.3:70b")   # the model every cached answer was made with
 
 FIELDS = {   # key: (description for the prompt, unit)
     "quarter": ("fiscal quarter the release reports, e.g. 'Q3 FY2027'", "text"),
