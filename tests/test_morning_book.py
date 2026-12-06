@@ -165,3 +165,40 @@ def test_an_executive_vice_president_is_not_a_top_officer():
     assert af.management_change(reading) is False
     assert af.management_change({**reading, "roles": ["president"]}) is True
     assert af.management_change({**reading, "roles": ["interim chief executive officer"]}) is True
+
+
+# ---------------------------------------------------------------- the morning-note guard (correction of 2026-12-06)
+def test_note_guard_requires_every_fired_trigger_and_the_tightest_rule():
+    import ai_filings as af
+    book = {"triggers": [{"trigger": "NVIDIA files an 8-K Item 5.02 naming its CEO or CFO", "status": "fired"},
+                         {"trigger": "Trailing 12-month portfolio return below -10% (P2 STOP-2)", "status": "clear"}],
+            "headroom": [{"rule": "M1", "room": 0.0}, {"rule": "M2", "room": 0.0}, {"rule": "M3", "room": 56.0},
+                         {"rule": "M5", "room": 0.04}]}
+    printed = "measured 0.00 60.00 room +56.00 +0.04; 8-K Item 5.02"
+    assert af.note_must_name(book) == (["NVIDIA files an 8-K Item 5.02 naming its CEO or CFO"], "M5")
+    bad = "The mandate room shows that M2 and M3 are close to wrong with measured values of 0.00 and 60.00."
+    reason = af.guard_note(bad, book, printed)
+    assert "Item 5.02" in reason and "M5" in reason
+    good = ("NVIDIA's 8-K Item 5.02 names a top officer, so that trigger has fired. M5 is closest to failing, "
+            "with +0.04 of room.")
+    assert af.guard_note(good, book, printed) is None
+
+
+def test_documented_morning_note_is_now_refused_and_the_trigger_stays_fired():
+    import json
+    import ai_filings as af
+    import morning_book as mb
+    cached = json.load(open(os.path.join(ROOT, "data", "ai_cache", "note-bd023c74573a68a4e3ef45e2.json")))
+    book = mb.build("2026-12-05", "2026-09-30")
+    r = af.morning_note(book, live=False)               # replays the cached call; no network
+    assert r["cache_key"].startswith("bd023c74") and r["raw"] == cached["raw"].strip()
+    assert not r["admitted"] and r["note"] is None
+    assert "Item 5.02" in r["reason"] and "M5" in r["reason"]
+    assert any(t["status"] == "fired" and "Item 5.02" in t["trigger"] for t in book["triggers"])   # code's call stands
+
+
+def test_morning_note_for_the_as_of_date_is_still_admitted():
+    import ai_filings as af
+    import morning_book as mb
+    r = af.morning_note(mb.build("2026-09-30"), live=False)
+    assert r["admitted"] and "M5" in r["note"]

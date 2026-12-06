@@ -136,7 +136,8 @@ with t_mb:
         for line in mb.what_changed(morning(prev, None), book) or ["Nothing."]:
             st.write("- " + line)
     note = af.morning_note(book, live=False)
-    st.markdown("**Morning note** (AI, guarded: only numbers this page printed, no buy or sell wording)")
+    st.markdown("**Morning note** (AI, guarded: only numbers this page printed, no buy or sell wording, and it must "
+                "name every fired trigger and the rule with the least room, or it is not shown)")
     st.write(note["note"] if note["admitted"] else f"No note: {note['reason']}.")
 
 with t_dec:

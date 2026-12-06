@@ -216,9 +216,6 @@ still fail. Known gap: numbers written in words ("Ten point Sixty-six percent") 
 
 ### Documented challenge or correction
 
-_(student: from a live run on a real release. Record the exact prompt, the raw output, which guard
-check failed or which number you corrected by reading the release yourself, and what changed.)_
-
 | Field | Entry |
 |---|---|
 | Date, model, route (API or manual) | 2026-12-06 17:22 −0500, `llama3.3:70b`, Purdue GenAI Studio API (`ai_filings.morning_note`) |

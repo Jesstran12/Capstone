@@ -32,6 +32,20 @@ SYSTEM_NOTE = ("You write a short morning note for an investment committee from 
                "Answer with one paragraph of plain prose, at most 120 words.")
 ADVICE_WORDS = re.compile(r"(?i)\b(buy|sell|purchase|short|go long|we recommend|you should)\b")
 
+# What a committee member most needs from the note, decided by code from the page (correction of 2026-12-06: a note
+# passed the number guard while calling M3, with 56 points of room, "close to wrong" and omitting the fired CEO trigger).
+STRUCTURAL_RULES = ("M1", "M2")   # at +0.00 by construction for any fully invested long-only mix: no market move breaks them
+TRIGGER_TERMS = [                 # (part of the trigger's name, words that count as the note naming it)
+    ("Item 5.02", r"5\.02|chief executive|chief financial|\bCEO\b|\bCFO\b|top officer"),
+    ("weight in VTI", r"weight"),
+    ("look-through VTI estimate", r"look-through|VTI estimate"),
+    ("below the base value", r"base value"),
+    ("Data Center revenue", r"data center"),
+    ("Gross-margin", r"gross[- ]margin"),
+    ("Trailing 12-month", r"trailing|12-month"),
+    ("Risk-free rate", r"risk-free|DGS10"),
+]
+
 
 def prompt_8k(filing, text):
     """The exact prompt: return JSON {event_type (one of EVENT_TYPES), items: [...], summary (two sentences),
@@ -115,8 +129,8 @@ def management_change(reading):
 
 
 def morning_note(book, live=None):
-    """One paragraph from a morning_book.build() result. Guard: every number must be one build() printed
-    (ad.unsupported_numbers against the printed book); no buy/sell wording. Refused -> no note.
+    """One paragraph from a morning_book.build() result. Guard (guard_note): every number must be one build()
+    printed; no buy/sell wording; every fired trigger and the rule with the least room named. Refused -> no note.
     Returns {admitted, reason, note, cache_key}."""
     import morning_book as mb
     printed = mb.render(book)
@@ -126,8 +140,36 @@ def morning_note(book, live=None):
     if r.get("raw") is None:
         return {"admitted": False, "reason": r.get("status", "not run"), "note": None, "cache_key": r.get("key")}
     note = r["raw"].strip()
-    bad = ad.unsupported_numbers(note, printed)
-    reason = (f"numbers not printed in the book: {', '.join(bad)}" if bad else
-              "advice wording" if ADVICE_WORDS.search(note) else None)
+    reason = guard_note(note, book, printed)
     return {"admitted": reason is None, "reason": reason, "note": note if reason is None else None,
             "raw": note, "cache_key": r.get("key")}
+
+
+def note_must_name(book):
+    """(fired trigger names, rule id): every fired trigger on the page, and the rule with the least room among
+    those the market can move (M3-M7). Code decides both; the note only has to say them."""
+    fired = [t["trigger"] for t in book["triggers"] if t["status"] == "fired"]
+    movable = [h for h in book["headroom"] if h["rule"] not in STRUCTURAL_RULES]
+    return fired, (min(movable, key=lambda h: h["room"])["rule"] if movable else None)
+
+
+def _names_trigger(note, trigger):
+    for key, words in TRIGGER_TERMS:
+        if key.lower() in trigger.lower():
+            return re.search(words, note, re.I) is not None
+    return trigger.lower() in note.lower()    # a trigger without listed words must be named in full
+
+
+def guard_note(note, book, printed):
+    """None if the note is admitted, else the reason. Numbers must be printed on the page; no advice wording; every
+    fired trigger named; the rule with the least room (M3-M7) named by its id."""
+    bad = ad.unsupported_numbers(note, printed)
+    if bad:
+        return f"numbers not printed in the book: {', '.join(bad)}"
+    if ADVICE_WORDS.search(note):
+        return "advice wording"
+    fired, tight = note_must_name(book)
+    gaps = [f"omits the fired trigger: {t}" for t in fired if not _names_trigger(note, t)]
+    if tight and not re.search(rf"\b{tight}\b", note):
+        gaps.append(f"omits {tight}, the rule with the least room")
+    return "; ".join(gaps) or None
