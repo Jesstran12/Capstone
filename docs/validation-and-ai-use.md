@@ -76,7 +76,7 @@ Decision effect: 60/0/0/0/40 (BIL 60 / VXUS 40) holds no VTI, so it holds no NVD
 | New value (units) | 0.10 (10% a year) |
 | Expected direction of the output (AI off) | NVDA's value falls roughly 10–15%; VTI's estimate falls by a fraction of a point (prediction above) |
 | Expected decision effect (AI off) | Weights stay 60 / 0 / 0 / 0 / 40; PASS stays PASS (prediction above) |
-| Prediction commit (link and time) | _(filled in after this commit is pushed)_ |
+| Prediction commit (link and time) | <https://github.com/Jesstran12/Capstone/commit/a992cd187abf3b94d6b0fc7d7e9da5a278878cf0>, 2026-12-05 21:51:37 −0500, pushed before the run |
 | Actual output, before → after | _(student: paste `python integration.py` output at 0.20 and at 0.10)_ |
 | Decision changes? | _(student)_ |
 | Why it matched, or not | _(student)_ |

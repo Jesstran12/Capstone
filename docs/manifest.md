@@ -14,7 +14,7 @@ _(create the repository and push before submitting; grant the instructional team
 | Reused work disclosed | [`README.md` → What was reused](https://github.com/Jesstran12/Capstone/blob/main/README.md#what-was-reused-repaired-and-added) |
 | Decision memo | [`docs/decision-memo.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/decision-memo.md) |
 | Validation and AI use, with the Locked Changed-Input Record | [`docs/validation-and-ai-use.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/validation-and-ai-use.md) |
-| Locked prediction commit | _(link to the commit, pushed before the run)_ |
+| Locked prediction commit | <https://github.com/Jesstran12/Capstone/commit/a992cd187abf3b94d6b0fc7d7e9da5a278878cf0> (2026-12-05 21:51 −0500) |
 | Launch-post draft | [`docs/launch-post.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/launch-post.md) |
 | Video 1, how I built it with AI (≤ 6:00) | _(YouTube URL, title, duration)_ |
 | Video 2, technical overview (≤ 10:00) | _(YouTube URL, title, duration)_ |
