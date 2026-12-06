@@ -10,31 +10,18 @@
 >
 > **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client.
 
-> **Draft status.** Part 1 is my call (2026-12-06). Part 2 and the sections marked _(student)_ are still
-> mine to write.
+> **Draft status.** Sections marked _(student)_ are mine to write after the Locked Changed-Input
+> run. The recommendation below is a proposal drafted from the system's output, not yet my call.
 
 ## 1. Recommendation
 
-**Part 1, the action: adopt the system's answer as a pilot, BIL 60 / IEF 0 / LQD 0 / VTI 0 / VXUS 40.**
-From Project 2's 65 / 0 / 0 / 20 / 15: sell all VTI (−20), add VXUS (+25), trim BIL (−5); total equity
-rises from 35% to 40%. No direct NVIDIA position.
+**Part 1, the action (proposed):** keep the Riverbend pilot, but **cut US equity (VTI) toward the low
+end of its range and hold the difference in international equity (VXUS)**, with total equity unchanged
+at 35% to 40%. Do not add any direct NVIDIA position.
 
-- **Why this mix and no other.** It is the only one that passes all seven rules under every estimate the system
-  makes: VTI on its past return, the NVDA hand-off (low, base, high) and the desk look-through (low, base, high).
-  Once VTI is valued forward, any VTI weight fails M5: 60 / 0 / 0 / 5 / 35 returns 6.43% to 6.48% on the hand-off
-  and 5.76% to 6.02% on the desk; Project 2's 65 / 0 / 0 / 20 / 15 returns 5.78% to 5.94% and 3.63% to 4.11%,
-  against the 6.5% objective. A partial move is therefore not a cautious middle: it breaks the mandate. Losses
-  stay well inside the limits: one-year 95% loss estimate 3.59%, worst 12 months −5.49%, both against 10%.
-- **Biggest risk.** It passes M5 by 0.04 points (6.54% against 6.5%), and partly because VXUS is still valued on its
-  own past returns while VTI's largest holdings are valued forward.
-- **Conditions.**
-  1. M5 is watched daily on the Morning Book: if BIL's return estimate falls below 3.66%, M5 fails; re-run the search.
-  2. Re-run when VXUS's holdings are valued forward, as VTI's are; until then the VTI-to-VXUS move is partly a
-     product of that asymmetry.
-  3. The reversal triggers in §5 apply. One has already fired after the as-of date (NVIDIA's Item 5.02 filings
-     naming a top officer): the committee reviews Project 1's low case before the next decision.
-  4. The reserve would hold no US equity. That adds currency and concentration risk the mandate does not
-     measure; the committee should accept it knowingly or set a US-equity floor, which the current rules cannot meet.
+- **Condition:** the cut depends on NVDA's weight inside VTI, now verified at 6.36% (VTI's 30 Jun 2026 N-PORT,
+  the latest filed by the as-of date); at that weight the system moves all equity to VXUS, at 3% it would hold VTI 15 / VXUS 25.
+- **Allocation range:** BIL 60% to 65%; VTI 0% to 20%; VXUS 15% to 40%; total equity 35% to 40%.
 
 **Part 2, the system (proposed): revise, then approve.** It runs, its engines reproduce both projects'
 known answers, and its cross-component tests found a real disagreement. Two items block approval:
