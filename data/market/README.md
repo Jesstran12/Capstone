@@ -9,4 +9,4 @@ the app and tests run offline at the as-of date.
 | `sec_<TICKER>.json` | SEC EDGAR submissions API | `market_data.fetch_submissions` |
 | `text/<accession>.txt` | SEC EDGAR filing documents | `market_data.filing_text` |
 | `vti_holdings_2026-09-30.csv` | Vanguard VTI holdings download, saved by hand (add the link and download date here) | by hand |
-| `calendar.csv` | federalreserve.gov, bls.gov, company IR pages (one source link per row) | by hand |
+| `calendar.csv` (header only: no events entered yet) | federalreserve.gov, bls.gov, company IR pages (one source link per row) | by hand |

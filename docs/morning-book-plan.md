@@ -6,9 +6,10 @@
 >
 > **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client.
 
-Status: **plan + skeleton** (2026-12-05). Every function named below exists as a stub that raises
-`NotImplementedError`; every acceptance test exists in `tests/test_morning_book.py`, skipped until the
-function behind it is built. Remove a test's `skip` when its function is done.
+Status (2026-12-05): **built**, except the pieces that need a person or a live service: R1 (needs its own
+Locked prediction first), the Vanguard holdings file (R2), the calendar entries, and the live 8-K readings
+and morning note (GenAI Studio timed out on 2026-12-05; the page shows "not known" until they are cached).
+10 acceptance tests pass; the holdings test is skipped until the file is committed.
 
 ## Why
 
@@ -70,11 +71,11 @@ replayed point-in-time without each month's filings, so the replay tests the inv
 | # | Item | Files | Status |
 |---|---|---|---|
 | 1 | Repairs R1 and R2, with a second Locked Changed-Input Record | `integration.py`, `market_data.py` | not started |
-| 2 | Morning Book data layer: FRED and EDGAR fetch + cache, as-of filter | `market_data.py` | skeleton |
-| 3 | Morning Book panels and `build()` | `morning_book.py` | skeleton |
-| 4 | Morning Book tab, first tab in the app, as-of selector, "refresh" button for live data | `app.py` | not started |
-| 5 | Track record replay and its table in the memo | `track_record.py` | skeleton |
-| 6 | 8-K reader and morning note, guarded, cached in `data/ai_cache/` | `ai_filings.py` | skeleton |
+| 2 | Morning Book data layer: FRED and EDGAR fetch + cache, as-of filter | `market_data.py` | built; R2 waits for the holdings file |
+| 3 | Morning Book panels and `build()` | `morning_book.py` | built |
+| 4 | Morning Book tab, first tab in the app, as-of selector, "refresh" button for live data | `app.py` | built |
+| 5 | Track record replay and its table in the memo | `track_record.py` | replay built; the memo table is the student's |
+| 6 | 8-K reader and morning note, guarded, cached in `data/ai_cache/` | `ai_filings.py` | built and tested offline; live run pending (service down 2026-12-05) |
 
 Not building: more stocks, more investor personas, streaming prices, a chatbot. They add surface, not evidence.
 
@@ -96,3 +97,14 @@ Not building: more stocks, more investor personas, streaming prices, a chatbot. 
 | VTI holdings | Vanguard's VTI portfolio page, holdings download (saved by hand, committed with date and link) | no |
 | FOMC, CPI, payrolls dates | federalreserve.gov FOMC calendar; bls.gov release calendar (entered by hand in `calendar.csv`) | no |
 | Earnings dates | each company's investor-relations page (entered by hand, with link) | no |
+
+## Build notes (2026-12-05)
+
+- The trailing 12-month row on the trigger board measures the system's current portfolio (60 / 0 / 0 / 0 / 40):
+  +9.69%. The memo's +8.30% is Project 2's 65 / 0 / 0 / 20 / 15.
+- The T-bill break-even (3.66%) is compared with BIL's estimate, its past return (3.73%), the number M5 uses;
+  the 3-month bill known on 2026-09-30 was 4.07%. M5's room on the current portfolio is 0.04 pp.
+- The page never calls the model: the 8-K readings and the note come from `data/ai_cache/` or show "not run".
+  Run them with a key: `python -c "import ai_filings, market_data as md; ..."` or the app's live run, once
+  GenAI Studio answers.
+- FRED rejected the browser-style header `desk_data` uses; `market_data` sends a plain client header.

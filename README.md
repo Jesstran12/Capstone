@@ -93,7 +93,7 @@ about 3.4 of VTI's 12.51 points. Any of Project 1's cases removes that, and the 
 equity from VTI to VXUS. At a 3% weight the answer is 60 / 0 / 0 / 15 / 25. The weight of NVDA inside
 VTI is a judgment to verify against Vanguard's holdings file (see limitations).
 
-## Beyond the base, in progress: the Morning Book
+## Beyond the base: the Morning Book
 
 The base system answers "what should the committee do as of 2026-09-30?" The Morning Book answers the
 question a committee asks every day after approving a system: **is anything wrong today, what is close to
@@ -102,12 +102,16 @@ wrong, and what changed?** Plan, build order and status: [docs/morning-book-plan
 | Piece | File | Status |
 |---|---|---|
 | Repair R1: one terminal assumption for NVDA (the Locked run showed the look-through ignores RONIC for NVDA) | `integration.py` | planned |
-| Repair R2: NVDA's weight in VTI from Vanguard's holdings file, replacing the 6.5% judgment | `market_data.nvda_weight_in_vti` | skeleton |
-| Rates (T-bill, 10-year, 2s10s, IG spread) and SEC filing lists with 8-K item codes, cached | [`market_data.py`](market_data.py) | skeleton |
-| Mandate room per rule, T-bill break-even, trigger board, new filings, calendar, what changed | [`morning_book.py`](morning_book.py) | skeleton |
-| Track record: the search and mandate replayed at every month-end, 2023-11 to 2026-09 | [`track_record.py`](track_record.py) | skeleton |
-| 8-K reader and morning note (GenAI Studio, guarded, cached) | [`ai_filings.py`](ai_filings.py) | skeleton |
-| Acceptance tests, written before the code, skipped until each function is built | [`tests/test_morning_book.py`](tests/test_morning_book.py) | skipped |
+| Repair R2: NVDA's weight in VTI from Vanguard's holdings file, replacing the 6.5% judgment | `market_data.nvda_weight_in_vti` | built; **waits for the holdings file** (saved by hand); until then the page shows the judgment, labelled |
+| Rates (T-bill, 10-year, 2s10s, IG spread) and SEC filing lists with 8-K item codes, cached | [`market_data.py`](market_data.py) | built; caches in `data/market/` (fetched 2026-12-05) |
+| Mandate room per rule, T-bill break-even, trigger board, new filings, calendar, what changed | [`morning_book.py`](morning_book.py), first tab of the app | built; `calendar.csv` has no events yet (entered by hand, one source link per row) |
+| Track record: the search and mandate replayed at every month-end, 2023-11 to 2026-09 | [`track_record.py`](track_record.py) | built: a passing mix in 24 of 35 months (69%); 0 loss-limit breaches in the 12 months with a full 12-month hold; mean one-way turnover 7.0%, largest 20.0% |
+| 8-K reader and morning note (GenAI Studio, guarded, cached) | [`ai_filings.py`](ai_filings.py) | built and tested; **not yet run live** (GenAI Studio timed out on 2026-12-05), so the page shows item codes only and "not known" for the Item 5.02 trigger |
+| Acceptance tests, written before the code | [`tests/test_morning_book.py`](tests/test_morning_book.py) | 10 pass; 1 skipped until the Vanguard file is committed |
+
+Run it: `python morning_book.py 2026-12-05 2026-09-30` (as-of, previous) or `python track_record.py`.
+On 2026-12-05 the page lists NVIDIA's Item 5.02 8-Ks of 2026-11-12 and 2026-11-23 from EDGAR's index; what
+they say waits for the guarded AI reading.
 
 Same rule as the desk: **code collects every number; AI reads text; code decides.** The page opens on
 committed data at the as-of date, so the cold run never depends on a live API; live data is a refresh button.
@@ -143,7 +147,7 @@ Each project still runs on its own from its folder (`project1-nvda/README.md`,
 | [`ai_triggers.py`](ai_triggers.py) | **The AI component.** `extract_trigger_facts` (the GenAI Studio call), `guard` (the output check), `evaluate_triggers` (code decides), `run_manual` (fallback protocol) |
 | [`desk_data.py`](desk_data.py), [`stock_valuation.py`](stock_valuation.py), [`ai_desk.py`](ai_desk.py) | **The stock desk:** data, generic valuation and look-through, the four AI tasks and their guards |
 | [`data/desk/`](data/desk/), [`data/ai_cache/`](data/ai_cache/) | Cached point-in-time facts, prices and MD&A excerpts; every AI call's prompt and raw output |
-| [`market_data.py`](market_data.py), [`morning_book.py`](morning_book.py), [`track_record.py`](track_record.py), [`ai_filings.py`](ai_filings.py) | **Morning Book (skeleton):** rates and filings, the daily page, the replayed track record, the 8-K reader. Plan: [`docs/morning-book-plan.md`](docs/morning-book-plan.md) |
+| [`market_data.py`](market_data.py), [`morning_book.py`](morning_book.py), [`track_record.py`](track_record.py), [`ai_filings.py`](ai_filings.py) | **Morning Book:** rates and filings, the daily page, the replayed track record, the 8-K reader. Plan: [`docs/morning-book-plan.md`](docs/morning-book-plan.md) |
 | [`data/market/`](data/market/) | Cached FRED series, EDGAR filing lists, the VTI holdings file and the event calendar (filled as each piece is built) |
 | [`app.py`](app.py) | Streamlit app, layout only: Decision, Stock desk, Corporate, Investment + hand-off, Cross-component tests, AI triggers |
 | [`tests/`](tests/) | Capstone tests |
@@ -159,7 +163,7 @@ Each project still runs on its own from its folder (`project1-nvda/README.md`,
 | Repaired | P2's SEC contact moved out of the code into the `SEC_USER_AGENT` environment variable; one top-level environment instead of two conflicting `requirements.txt` files; P2's file paths passed explicitly so it runs from the repository root |
 | Generalised | P1's valuation method to every stock in the desk; P1's comps-era SEC extraction and P2's Labs 18–19 SEC fetcher into one point-in-time fetcher; the Labs 18–19 investor skills into guarded GenAI calls; Lab 18's number-flagging into the guard for every AI output |
 | Added | The hand-off, two cross-component tests, the stock desk, the AI layer and its guards, the combined app, the capstone tests and documents |
-| Planned (beyond the base) | Repairs R1 (one NVDA terminal assumption) and R2 (NVDA's weight in VTI from data); the Morning Book, the track-record replay and the 8-K reader ([plan](docs/morning-book-plan.md)) |
+| Planned (beyond the base) | Repair R1 (one NVDA terminal assumption, with its own Locked prediction); R2's holdings file; the live 8-K readings and morning note; the calendar entries ([plan](docs/morning-book-plan.md)) |
 
 ## Data sources and as-of boundary
 

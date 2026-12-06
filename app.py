@@ -46,8 +46,8 @@ with st.sidebar:
 p1, _ = corporate()
 h, it, con, rate = integrated(weight, horizon)
 
-t_dec, t_desk, t_corp, t_inv, t_cross, t_ai = st.tabs(
-    ["Decision", "Stock desk (AI-assisted)", "Corporate: NVDA", "Investment: Riverbend + hand-off",
+t_mb, t_dec, t_desk, t_corp, t_inv, t_cross, t_ai = st.tabs(
+    ["Morning Book", "Decision", "Stock desk (AI-assisted)", "Corporate: NVDA", "Investment: Riverbend + hand-off",
      "Cross-component tests", "AI triggers"])
 
 
@@ -65,6 +65,77 @@ def desk_run(use_ai, nvda_w, _cache_version):
 def cache_version():
     d = __import__("os").path.join(sv.dd.ROOT, "data", "ai_cache")
     return len(__import__("os").listdir(d)) if __import__("os").path.isdir(d) else 0
+
+@st.cache_data(show_spinner="Building the Morning Book from the committed caches...")
+def morning(as_of, prev):
+    import morning_book as mb
+    return mb.build(as_of, prev)
+
+
+with t_mb:
+    import datetime as _dt
+    import ai_filings as af
+    import market_data as md
+    import morning_book as mb
+    st.subheader("Morning Book: is anything wrong today, what is close to wrong, what changed?")
+    c1, c2 = st.columns(2)
+    as_of = c1.date_input("As of", _dt.date(2026, 9, 30), min_value=_dt.date(2026, 9, 30)).isoformat()
+    prev = c2.date_input("Compare with (previous book)", _dt.date(2026, 9, 30),
+                         min_value=_dt.date(2026, 9, 30)).isoformat()
+    prev = prev if prev < as_of else None
+    st.caption("Runs offline on committed caches (data/market/). Only data published or filed on or before the "
+               "as-of date is used. The portfolio is the system's decision as of 2026-09-30; a later date moves "
+               "the rates, filings and triggers, not the weights.")
+    if st.button("Refresh live data (FRED, EDGAR)"):
+        try:
+            md.main()
+            st.cache_data.clear()
+            st.success("Refreshed; caches rewritten.")
+        except BaseException as err:   # SystemExit when SEC_USER_AGENT is missing
+            st.warning(f"Not refreshed ({err}); the cached view stays.")
+    book = morning(as_of, prev)
+    st.markdown(f"**Portfolio** " + " / ".join(f"{t} {w:g}" for t, w in zip(book["tickers"], book["weights"]))
+                + f" · **{book['verdict']}**")
+    st.markdown("**Trigger board**")
+    st.dataframe(pd.DataFrame([{k: t[k] for k in ("status", "trigger", "now", "reverses_to", "source")}
+                               for t in book["triggers"]]), hide_index=True, use_container_width=True)
+    a, b = st.columns(2)
+    with a:
+        st.markdown("**Mandate room** (positive = room left, in the rule's units)")
+        st.dataframe(pd.DataFrame([{"rule": r["rule"], "text": r["text"], "measured": round(r["measured"], 2),
+                                    "room": round(r["room"], 2)} for r in book["headroom"]]),
+                     hide_index=True, use_container_width=True)
+        be = book["bill_breakeven"]
+        if be is not None:
+            st.write(f"BIL return at which M5 just holds: **{be:.2f}%**. BIL's estimate (its past return): "
+                     f"{book['bil_estimate']:.2f}%; 3-month T-bill known today: {book['rates']['DTB3']['value']:.2f}%.")
+    with b:
+        st.markdown("**Rates, known at the as-of date**")
+        st.dataframe(pd.DataFrame([{"series": k, "value": r["value"], "change": r["change"], "observed": r["observed"],
+                                    "label": r["label"]} for k, r in book["rates"].items()]),
+                     hide_index=True, use_container_width=True)
+    st.markdown(f"**Filings since {prev or '7 days before'}** (item codes read by code from EDGAR)")
+    if book["filings"]:
+        rows_f = []
+        for f in book["filings"]:
+            r = af.read_8k(f, live=False) if f["watched"] and f["form"] == "8-K" else None
+            rows_f.append({"filed": f["filed"], "ticker": f["ticker"], "form": f["form"], "items": ", ".join(f["items"]),
+                           "flag": ", ".join(md.WATCH_ITEMS[c] for c in f["watched"]),
+                           "what it says (AI, guarded)": (r["summary"] if r and r["admitted"] else
+                                                          (f"not shown: {r['reason']}" if r else "")),
+                           "link": f["url"]})
+        st.dataframe(pd.DataFrame(rows_f), hide_index=True, use_container_width=True)
+    else:
+        st.write("None.")
+    st.markdown("**Calendar** (next 10 trading days)")
+    st.write(pd.DataFrame(book["calendar"]) if book["calendar"] else "No events entered in data/market/calendar.csv.")
+    if prev:
+        st.markdown("**What changed since the previous book**")
+        for line in mb.what_changed(morning(prev, None), book) or ["Nothing."]:
+            st.write("- " + line)
+    note = af.morning_note(book, live=False)
+    st.markdown("**Morning note** (AI, guarded: only numbers this page printed, no buy or sell wording)")
+    st.write(note["note"] if note["admitted"] else f"No note: {note['reason']}.")
 
 with t_dec:
     st.subheader("Two-part recommendation (draft: the student writes the final call)")

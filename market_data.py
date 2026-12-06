@@ -1,8 +1,8 @@
 """Morning Book, data layer: rates from FRED, filing lists from SEC EDGAR, VTI holdings from Vanguard.
 
-SKELETON (2026-12-05). Every function below states its contract and raises NotImplementedError until it is
-built; the acceptance tests are in tests/test_morning_book.py (skipped until then). Plan:
-docs/morning-book-plan.md.
+Built 2026-12-05. Acceptance tests: tests/test_morning_book.py. Plan: docs/morning-book-plan.md.
+The Vanguard holdings file is saved by hand (repair R2); until it is committed, vti_holdings() raises
+FileNotFoundError and the system keeps the labelled judgment integration.NVDA_IN_VTI.
 
 Rules, the same as desk_data.py:
   * code fetches every number; no model ever supplies a yield, a date or an item code
@@ -13,6 +13,9 @@ Rules, the same as desk_data.py:
 Refresh: SEC_USER_AGENT="Name email" python market_data.py
 Education, not investment advice.
 """
+import csv
+import datetime as dt
+import json
 import os
 
 import desk_data as dd
@@ -44,63 +47,158 @@ VTI_HOLDINGS_FILE = os.path.join(MARKET, "vti_holdings_2026-09-30.csv")   # save
 
 
 # ---------------------------------------------------------------- FRED
+def _fred_path(series):
+    return os.path.join(MARKET, f"fred_{series}.csv")
+
+
 def fetch_fred(series, refresh=False):
     """[(date 'YYYY-MM-DD', value float)] for one FRED series, from data/market/fred_<series>.csv.
 
     refresh=True downloads FRED_CSV and rewrites the cache; FRED's '.' (no value) rows are dropped.
     Raises KeyError for a series not in FRED_SERIES.
     """
-    raise NotImplementedError("market_data.fetch_fred: skeleton")
+    if series not in FRED_SERIES:
+        raise KeyError(series)
+    path = _fred_path(series)
+    if refresh:
+        raw = dd._get(FRED_CSV.format(series=series), {"User-Agent": "curl/8.4.0", "Accept": "*/*"}, raw=True)
+        os.makedirs(MARKET, exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(raw)
+    out = []
+    with open(path, newline="") as f:
+        for row in list(csv.reader(f))[1:]:
+            if len(row) >= 2 and row[1].strip() not in ("", "."):
+                out.append((row[0].strip(), float(row[1])))
+    return out
 
 
 def value_known_at(series, as_of=AS_OF, lag_days=PUBLICATION_LAG_DAYS):
     """(observation date, value) of the latest observation published on or before as_of.
 
-    An observation dated d counts as published on d + lag_days. Must agree with
-    integration.dgs10_known_at for DGS10 at 2026-09-30 (5.26%, observed 2026-09-29).
+    An observation dated d counts as published on d + lag_days. Agrees with integration.dgs10_known_at
+    for DGS10 at 2026-09-30 (5.26%, observed 2026-09-29). None if nothing was published yet.
     """
-    raise NotImplementedError("market_data.value_known_at: skeleton")
+    cutoff = (dt.date.fromisoformat(as_of) - dt.timedelta(days=lag_days)).isoformat()
+    known = [o for o in fetch_fred(series) if o[0] <= cutoff]
+    return known[-1] if known else None
 
 
 # ---------------------------------------------------------------- SEC EDGAR
+def _sec_path(ticker):
+    return os.path.join(MARKET, f"sec_{ticker}.json")
+
+
+def _cik(ticker):
+    """CIK from the desk's cached facts (desk_data already resolved it), else SEC's ticker list."""
+    facts = os.path.join(dd.DESK, "facts", f"{ticker}.json")
+    if os.path.exists(facts):
+        with open(facts) as f:
+            cik = json.load(f).get("cik")
+        if cik:
+            return int(cik)
+    for row in dd._get(dd.SEC_TICKERS, dd._sec_headers()).values():
+        if row["ticker"] == ticker:
+            return int(row["cik_str"])
+    raise KeyError(f"{ticker}: not in SEC's ticker list")
+
+
 def fetch_submissions(ticker, refresh=False):
     """EDGAR submissions JSON for one ticker (dd.SEC_SUBMISSIONS), cached in data/market/sec_<ticker>.json.
-
-    Needs SEC_USER_AGENT only when refresh=True; reuse dd._sec_headers() and dd's CIK lookup.
-    """
-    raise NotImplementedError("market_data.fetch_submissions: skeleton")
+    Only the fields the Morning Book reads are kept. Needs SEC_USER_AGENT only when refresh=True."""
+    path = _sec_path(ticker)
+    if refresh:
+        cik = _cik(ticker)
+        sub = dd._get(dd.SEC_SUBMISSIONS.format(cik=cik), dd._sec_headers())
+        r = sub["filings"]["recent"]
+        keep = ("accessionNumber", "filingDate", "form", "items", "primaryDocument")
+        os.makedirs(MARKET, exist_ok=True)
+        with open(path, "w") as f:
+            json.dump({"ticker": ticker, "cik": cik, "name": sub.get("name"),
+                       "fetched": dt.date.today().isoformat(), "recent": {k: r[k] for k in keep}}, f, indent=0)
+    with open(path) as f:
+        return json.load(f)
 
 
 def filings_between(ticker, start, end=AS_OF, forms=FORMS):
     """Filings with start < filingDate <= end, newest first, as dicts:
     {ticker, form, filed, accession, items: ['5.02', '9.01'], watched: ['5.02'], url}.
+    Never returns a filing dated after `end`."""
+    sub = fetch_submissions(ticker)
+    r, cik = sub["recent"], sub["cik"]
+    out = []
+    for acc, filed, form, items, doc in zip(r["accessionNumber"], r["filingDate"], r["form"], r["items"],
+                                            r["primaryDocument"]):
+        if form not in forms or not (start < filed <= end):
+            continue
+        codes = [x.strip() for x in (items or "").split(",") if x.strip()]
+        out.append({"ticker": ticker, "form": form, "filed": filed, "accession": acc, "items": codes,
+                    "watched": [c for c in codes if c in WATCH_ITEMS], "cik": cik, "document": doc,
+                    "url": dd.SEC_DOC.format(cik=cik, acc=acc.replace("-", ""), doc=doc)})
+    return sorted(out, key=lambda f: f["filed"], reverse=True)
 
-    `items` is split from EDGAR's comma-separated field; `watched` keeps those in WATCH_ITEMS.
-    Never returns a filing dated after `end`.
-    """
-    raise NotImplementedError("market_data.filings_between: skeleton")
 
-
-def filing_text(filing, chars=20000):
-    """Plain text of a filing's primary document (reuse dd._text), cached in data/market/text/."""
-    raise NotImplementedError("market_data.filing_text: skeleton")
+def filing_text(filing, chars=20000, refresh=False):
+    """Plain text of a filing's primary document (dd._text), cached in data/market/text/<accession>.txt.
+    Without a cache entry it downloads only when refresh=True; otherwise returns None."""
+    path = os.path.join(MARKET, "text", f"{filing['accession']}.txt")
+    if not os.path.exists(path):
+        if not refresh:
+            return None
+        text = dd._text(dd._get(filing["url"], dd._sec_headers(), raw=True))[:chars]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+    with open(path, encoding="utf-8") as f:
+        return f.read()
 
 
 # ---------------------------------------------------------------- Vanguard
 def vti_holdings(path=VTI_HOLDINGS_FILE):
-    """{ticker: weight as a decimal} from the committed Vanguard holdings file. Weights must sum to about 1."""
-    raise NotImplementedError("market_data.vti_holdings: skeleton")
+    """{ticker: weight as a decimal} from the committed Vanguard holdings file (columns: ticker and a
+    weight in percent, e.g. 'Ticker' and '% of funds'). Weights must sum to about 1."""
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"{path}: save Vanguard's VTI holdings as of 2026-09-30 here (repair R2)")
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    tcol = next(c for c in rows[0] if c.strip().lower() in ("ticker", "symbol"))
+    wcol = next(c for c in rows[0] if "%" in c or "weight" in c.lower())
+    out = {}
+    for r in rows:
+        t, w = (r[tcol] or "").strip().upper(), (r[wcol] or "").replace("%", "").strip()
+        if t and w:
+            out[t] = out.get(t, 0.0) + float(w) / 100
+    return out
 
 
 def nvda_weight_in_vti(path=VTI_HOLDINGS_FILE):
     """NVDA's weight in VTI from the holdings file. Replaces the JUDGMENT integration.NVDA_IN_VTI = 0.065
     (repair R2). The decision memo's first reversal trigger fires below about 1%."""
-    raise NotImplementedError("market_data.nvda_weight_in_vti: skeleton")
+    return vti_holdings(path)["NVDA"]
+
+
+def nvda_weight_or_judgment():
+    """(weight, source): the Vanguard file when committed, else the labelled judgment."""
+    try:
+        return nvda_weight_in_vti(), "Vanguard holdings file"
+    except FileNotFoundError:
+        import integration as ig
+        return ig.NVDA_IN_VTI, "judgment (holdings file not yet committed)"
+
+
+FILING_TICKERS = ("NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META")
 
 
 def main():
-    """Refresh every cache: the FRED series, then submissions for dd.POOL."""
-    raise NotImplementedError("market_data.main: skeleton")
+    """Refresh every cache: the FRED series, submissions for the Morning Book's tickers, 8-K texts."""
+    for s in FRED_SERIES:
+        print(s, fetch_fred(s, refresh=True)[-1])
+    for t in FILING_TICKERS:
+        fetch_submissions(t, refresh=True)
+        fs = [f for f in filings_between(t, "2026-06-30", dt.date.today().isoformat()) if f["form"] == "8-K" and f["watched"]]
+        for f in fs:
+            filing_text(f, refresh=True)
+        print(t, len(fs), "watched 8-Ks since 2026-06-30")
 
 
 if __name__ == "__main__":

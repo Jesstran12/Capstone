@@ -81,7 +81,7 @@ until the AI driver proposals have run and passed the guard (§4).
 | Data Center revenue falls quarter on quarter (AI component, guarded) | not yet read | P1 rebuilds as the low case; the VTI cut stands |
 | Gross-margin guidance below 72% and falling (AI component, guarded) | not yet read | P1 margin path −3 pp |
 | Trailing 12-month portfolio return below −10% (P2 STOP-2) | +8.30% | stop, move to bills |
-| NVIDIA files an 8-K Item 5.02 naming its CEO or CFO (Morning Book, planned: code reads the item code, AI reads the text, guarded) | not monitored as of 2026-09-30 | committee review: rerun Project 1's low case before the next decision; no automatic change |
+| NVIDIA files an 8-K Item 5.02 naming its CEO or CFO (Morning Book: code reads the item code, AI reads the text, guarded) | none filed by 2026-09-30 since the July 5.02; on 2026-12-05 Items 5.02 of 2026-11-12 and 2026-11-23 are listed, not yet read: "not known" | committee review: rerun Project 1's low case before the next decision; no automatic change |
 | Risk-free rate the system uses for NVDA differs from DGS10 by more than 25 bp | 0 bp (fixed; P1 as submitted: 26 bp) | re-align before any decision use |
 
 ## 6. Locked Changed-Input Record

@@ -16,7 +16,6 @@ SKELETON = "skeleton: build the function, then delete this marker"
 
 
 # ---------------------------------------------------------------- market_data
-@pytest.mark.skip(reason=SKELETON)
 def test_dgs10_known_at_matches_the_integration_layer():
     import integration as ig
     import market_data as md
@@ -25,7 +24,6 @@ def test_dgs10_known_at_matches_the_integration_layer():
     assert value == pytest.approx(ig.dgs10_known_at("2026-09")[1])
 
 
-@pytest.mark.skip(reason=SKELETON)
 def test_no_filing_after_the_as_of_date():
     import market_data as md
     for f in md.filings_between("NVDA", "2026-01-01", "2026-09-30"):
@@ -33,7 +31,8 @@ def test_no_filing_after_the_as_of_date():
         assert set(f["watched"]) <= set(md.WATCH_ITEMS)
 
 
-@pytest.mark.skip(reason=SKELETON)
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "data", "market", "vti_holdings_2026-09-30.csv")),
+                    reason="repair R2: save Vanguard's VTI holdings file (by hand) to run this test")
 def test_vti_holdings_sum_to_one_and_nvda_is_plausible():
     import market_data as md
     w = md.vti_holdings()
@@ -42,7 +41,6 @@ def test_vti_holdings_sum_to_one_and_nvda_is_plausible():
 
 
 # ---------------------------------------------------------------- morning_book
-@pytest.mark.skip(reason=SKELETON)
 def test_headroom_known_answer_project2_weights():
     import integration as ig
     import morning_book as mb
@@ -51,7 +49,6 @@ def test_headroom_known_answer_project2_weights():
     assert all(r["passed"] == (r["room"] >= -1e-9) for r in rows.values())
 
 
-@pytest.mark.skip(reason=SKELETON)
 def test_bill_breakeven_puts_m5_exactly_on_the_objective():
     import client_mandate as cm
     import integration as ig
@@ -65,7 +62,6 @@ def test_bill_breakeven_puts_m5_exactly_on_the_objective():
     assert m["return"] == pytest.approx(cm.RULES["objective"], abs=1e-6)
 
 
-@pytest.mark.skip(reason=SKELETON)
 def test_trigger_board_matches_the_memo_at_the_as_of_date():
     import morning_book as mb
     rows = {r["trigger"]: r for r in mb.trigger_board("2026-09-30")}
@@ -73,7 +69,6 @@ def test_trigger_board_matches_the_memo_at_the_as_of_date():
     assert all(r["status"] in mb.STATUS for r in rows.values())
 
 
-@pytest.mark.skip(reason=SKELETON)
 def test_build_runs_offline_and_uses_nothing_after_as_of(monkeypatch):
     import urllib.request
     import morning_book as mb
@@ -87,7 +82,6 @@ def test_build_runs_offline_and_uses_nothing_after_as_of(monkeypatch):
 
 
 # ---------------------------------------------------------------- track_record
-@pytest.mark.skip(reason=SKELETON)
 def test_replay_never_uses_prices_after_the_decision_month():
     import track_record as tr
     run = tr.run_month("2024-06")
@@ -95,14 +89,12 @@ def test_replay_never_uses_prices_after_the_decision_month():
     assert run["months_held"] <= tr.HOLD_MONTHS
 
 
-@pytest.mark.skip(reason=SKELETON)
 def test_replay_last_month_reproduces_project2_as_submitted():
     import track_record as tr
     assert tr.run_month("2026-09")["weights"] == [65, 0, 0, 20, 15]
 
 
 # ---------------------------------------------------------------- ai_filings
-@pytest.mark.skip(reason=SKELETON)
 def test_8k_guard_refuses_item_codes_edgar_did_not_list():
     import ai_filings as af
     filing = {"items": ["5.02"]}
@@ -112,7 +104,6 @@ def test_8k_guard_refuses_item_codes_edgar_did_not_list():
     assert af.guard_8k(out, filing, text) is not None
 
 
-@pytest.mark.skip(reason=SKELETON)
 def test_management_change_is_decided_by_code():
     import ai_filings as af
     reading = {"admitted": True, "items": ["5.02"], "roles": ["chief executive officer"]}
