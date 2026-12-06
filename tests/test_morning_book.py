@@ -109,3 +109,14 @@ def test_management_change_is_decided_by_code():
     reading = {"admitted": True, "items": ["5.02"], "roles": ["chief executive officer"]}
     assert af.management_change(reading) is True
     assert af.management_change({**reading, "admitted": False}) is False
+
+
+def test_vti_holdings_come_from_the_september_nport_filing():
+    import market_data as md
+    with open(md.VTI_HOLDINGS_FILE) as f:
+        source = f.readline()
+    assert md.NPORT["accession"] in source and "period 2026-09-30" in source
+    assert md.NPORT["filed"] > md.NPORT["period"]            # published after the date it describes
+    assert md.nvda_weight_in_vti() == pytest.approx(0.07145, abs=1e-4)
+    w = md.vti_holdings()
+    assert w["GOOGL"] + w["GOOG"] == pytest.approx(0.0495, abs=2e-4)

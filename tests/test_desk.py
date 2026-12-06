@@ -172,3 +172,35 @@ def test_quote_may_end_early_but_not_skip_text():
     flat = ad._quote_form(src)
     assert ad._quote_form("Revenue was $2.9 billion in 2024.").rstrip(".;,:") in flat
     assert ad._quote_form("Revenue was ... in 2024.").rstrip(".;,:") not in flat
+
+
+# ---------------------------------------------------------------- share counts and successor registrants
+def _sh(val, start, end, filed, form="10-Q", accn="a"):
+    return {"val": val, "start": start, "end": end, "filed": filed, "form": form, "accn": accn}
+
+
+def test_latest_shares_prefers_diluted_and_falls_back_to_basic_only_without_it():
+    import desk_data as dd
+    dil = {"WeightedAverageNumberOfDilutedSharesOutstanding": {"units": {"shares": [
+        _sh(100, "2026-04-01", "2026-06-30", "2026-08-01")]}}}
+    basic = {"WeightedAverageNumberOfSharesOutstandingBasic": {"units": {"shares": [
+        _sh(90, "2026-04-01", "2026-06-30", "2026-08-01"),
+        _sh(80, "2026-07-01", "2026-09-30", "2026-11-01")]}}}          # filed after AS_OF: never used
+    both = dd.latest_shares({**dil, **basic})
+    assert both["shares"] == 100 and both["basis"].startswith("diluted")
+    only_basic = dd.latest_shares(basic)
+    assert only_basic["shares"] == 90 and only_basic["basis"].startswith("basic")
+    stale = {"WeightedAverageNumberOfDilutedSharesOutstanding": {"units": {"shares": [
+        _sh(70, "2013-07-01", "2013-09-30", "2013-11-05")]}}}
+    assert dd.latest_shares({**stale, **basic})["shares"] == 90      # a 2013 diluted count is not "latest"
+
+
+def test_xom_uses_predecessor_filings_and_nothing_after_the_as_of_date():
+    import json
+    import desk_data as dd
+    with open(os.path.join(dd.DESK, "facts", "XOM.json")) as f:
+        x = json.load(f)
+    assert x["cik"] == 34088 and x["shares"]["registrant_cik"] == 2115436
+    assert x["shares"]["filed"] <= dd.AS_OF and x["shares"]["basis"].startswith("basic")
+    assert x["years"][-1]["end"] == "2025-12-31"
+    assert "XOM" in dd.POOL and "XOM" in dd.SUCCESSORS
