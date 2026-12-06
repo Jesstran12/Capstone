@@ -16,15 +16,15 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 | # | Claim | Test | Result | Action |
 |---|---|---|---|---|
 | 1 | The hand-off is material | `test_handoff_is_material_it_changes_the_portfolio` | Passes: VTI 20 → 0 under every P1 case | The action changes |
-| 2 | The move depends on the NVDA weight in VTI | Weight sensitivity: 0%, 3%, 6.5%, 10% | 0% no change; 3% → 60/0/0/15/25; 6.5% and 10% → 60/0/0/0/40 | Condition on the action: verify the weight |
+| 2 | The move depends on the NVDA weight in VTI | Weight sensitivity: 0%, 3%, 6.5%, 10% | 0% no change; 3% → 60/0/0/15/25; 6.36% (verified, June N-PORT), 6.5% and 10% → 60/0/0/0/40 | Condition on the action: the weight, now verified |
 | 3 | The integrated base reproduces Project 2 | `test_history_run_reproduces_project2_as_submitted` | 65/0/0/20/15, PASS | The hand-off adds, it does not alter P2 |
 | 4 | Project 1's numbers cross correctly | `test_handoff_as_submitted_reproduces_project1`; `test_handoff_is_aligned_to_the_dgs10_rate_with_checks_passing` | As submitted $80.31 / $123.93 / $186.63; at the DGS10 rate (each ke +26 bp, full reruns, checks pass) $78.39 / $120.43 / $180.47; price $225.51 | The capstone uses the aligned values |
 | 5 | No data after the as-of date | `test_nvda_history_uses_project2_months_and_no_later_data`; `test_shared_rate_is_point_in_time_and_flags_the_gap` | Last NVDA close 2026-09-23; DGS10 value 2026-09-29 | |
 | 6 | The AI's numbers are in the source | Guard tests (5 trigger, 5 desk) | Rejects invented numbers, invented quotes, unit conversions, out-of-bound drivers, a changed persona decision, unparseable output | AI output used only when admitted |
-| 7 | The desk's finding is not NVIDIA alone | `test_look_through_moves_vti_and_keeps_a_passing_portfolio` | 22 stocks, 39.6% of VTI: VTI 12.51% → −1.92% (base, admitted AI drivers); 60/0/0/0/40 PASS | The action rests on the whole top of VTI |
+| 7 | The desk's finding is not NVIDIA alone | `test_look_through_moves_vti_and_keeps_a_passing_portfolio` | 22 stocks, 39.6% of VTI: VTI 12.51% → −1.96% (base, admitted AI drivers); 60/0/0/0/40 PASS | The action rests on the whole top of VTI |
 | 8 | The generic engine is right | Known answer by hand (`test_engine_known_answer_by_hand`); P1 cross-check | Exact to 1e-9; NVDA $110.88 (history-only drivers) vs P1 $120.43 at the same DGS10 rate (−7.9%, inside the 15% tolerance) | P1's full model stays authoritative for NVDA |
 | 9 | The desk uses nothing after the as-of date | `test_no_price_or_share_count_after_the_as_of_date`; fetcher keeps only facts filed by 2026-09-30 | Passes | |
-| 10 | The desk's values reflect each company's future | Live AI batch, 2026-12-04: 17 of 21 driver proposals admitted | **Qualified.** The admitted proposals are generic: nine companies share one of three identical growth paths, and UNH's path accelerates from 5% to 9% (value $305 → $659) with nothing in its quotes supporting acceleration. The guard checks sourcing and bounds, not judgment | The portfolio answer is unchanged with or without AI drivers (VTI −1.74% vs −1.92%), so the action does not rest on them; system rated "revise" |
+| 10 | The desk's values reflect each company's future | Live AI batch, 2026-12-04: 17 of 21 driver proposals admitted | **Qualified.** The admitted proposals are generic: nine companies share one of three identical growth paths, and UNH's path accelerates from 5% to 9% (value $305 → $659) with nothing in its quotes supporting acceleration. The guard checks sourcing and bounds, not judgment | The portfolio answer is unchanged with or without AI drivers (VTI −1.96% with them vs −2.14% on history only), so the action does not rest on them; system rated "revise" |
 
 ## 2. Known answers and reused suites
 
@@ -37,13 +37,13 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 | Implied return at value = price | ke exactly | ke |
 | Implied return at value = half the price, 5 years | ke + 0.5^(1/5) − 1 | match |
 | VTI swap, w = 10%, view 0%, history 50% | VTI − 5.00 points, other funds unchanged | match |
-| VTI′ at the low case, by hand from unrounded inputs: 12.5057 + 0.065 × (−5.7889 − 52.2573) | 8.73% | 8.73% |
+| VTI′ at the low case, by hand from unrounded inputs: 12.5057 + 0.06355 × (−5.7889 − 52.2573) | 8.82% | 8.82% |
 
 ## 3. Cross-component tests
 
 **Test A, contradiction.** Project 1: "Do not initiate at this price; keep on watch." Project 2's
-portfolio holds VTI 20% × 6.5% = 1.30% of the reserve in NVDA. If NVDA fell to the low-case value
-($78.39 at the DGS10 rate, −65.2%), the reserve would lose 0.85%. With the low case as VTI's NVDA view, the mandate
+portfolio holds VTI 20% × 6.36% = 1.27% of the reserve in NVDA. If NVDA fell to the low-case value
+($78.39 at the DGS10 rate, −65.2%), the reserve would lose 0.83%. With the low case as VTI's NVDA view, the mandate
 verdict is PASS at 60/0/0/0/40. Result: contradiction found; it moves the allocation, not the
 mandate verdict.
 
@@ -229,7 +229,7 @@ check failed or which number you corrected by reading the release yourself, and 
 | Tool and model | Date | Task | Disposition | Independent check |
 |---|---|---|---|---|
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | Wrote `integration.py`, `ai_triggers.py`, `app.py`, the capstone tests and drafts of these documents | Accepted after the checks; recommendation and system rating left to the student | Both reused suites pass unchanged; known answers in §2; app renders in a headless test |
-| Claude Code, Claude Opus 5.5 | 2026-12-03 | Proposed a constant 6.5% NVDA weight in VTI | **Qualified:** kept as a labelled judgment; the sensitivity shows the action depends on it | Weight sweep in §1; to be verified against Vanguard's holdings file |
+| Claude Code, Claude Opus 5.5 | 2026-12-03 | Proposed a constant 6.5% NVDA weight in VTI | **Qualified:** kept as a labelled judgment; the sensitivity shows the action depends on it | Weight sweep in §1; **verified 2026-12-05: 6.36%** from VTI's 30 Jun 2026 N-PORT (filed 2026-08-28, before the as-of date) |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | Built the stock desk (`desk_data.py`, `stock_valuation.py`, `ai_desk.py`, desk tab, `tests/test_desk.py`) | Accepted after the checks | Known answer by hand; P1 cross-check on NVDA; persona decisions reproduce the Lab 18–19 memos; 32 tests |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | First desk engine held the latest year's net capital spending (capex − D&A) as a share of revenue for ever | **Corrected:** values were not credible (AMZN $11.66, AMD $12.81, WMT $19.35) because 2025's AI capex was treated as permanent while growth faded to 4%. Reinvestment now follows growth through each company's sales-to-capital ratio, with terminal reinvestment g / RONIC | AMZN $45.73, WMT $37.33; the direction of the finding (prices above values) did not change |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | First fetcher used the cover-page share count | **Corrected:** XBRL companyfacts drops per-class counts, so GOOGL, META and PLTR had none and MA and V had one class only (MA $68bn market cap). Switched to diluted weighted-average shares, P1's basis; Visa still has no total and is marked not covered | MA $487bn |
@@ -243,7 +243,7 @@ check failed or which number you corrected by reading the release yourself, and 
 | Limitation | Effect |
 |---|---|
 | Constant NVDA weight in VTI | Condition on the action; trigger "verified weight below about 1%" |
-| Implied-return conversion is a convention | Three cases bracket it; all three give the same weights at 6.5% |
+| Implied-return conversion is a convention | Three cases bracket it; all three give the same weights at the verified 6.36% |
 | VTI/VXUS split was already unstable in Project 2 | The memo states the result as "less VTI" with a range, not a point |
 | Two risk-free rates | Test B failed; fixed in the integration layer (P1 cases rerun at DGS10). P1 as submitted still states 5.00%, reported by the test |
 | Desk drivers history-only until AI is admitted | Open claim #10; trigger in the memo; system rated "revise" |

@@ -21,8 +21,8 @@ My NVIDIA model said the stock was worth about $124 against a price of $225. My 
 reserve already owned the stock my other model said not to buy.
 
 The bigger problem was the return estimate. The portfolio app estimated each fund's return from its
-own past five years. Over that window NVIDIA returned about 52% a year, and at roughly 6.5% of VTI it
-supplied about 3.4 of VTI's 12.5 points of estimated return. The optimizer was being told that one
+own past five years. Over that window NVIDIA returned about 52% a year, and at roughly 6.4% of VTI it
+supplied about 3.3 of VTI's 12.5 points of estimated return. The optimizer was being told that one
 company would keep compounding at 52% a year.
 
 That raised an obvious question: is NVIDIA a special case, or is the whole top of the index like this?
