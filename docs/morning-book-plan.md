@@ -71,7 +71,7 @@ replayed point-in-time without each month's filings, so the replay tests the inv
 | # | Item | Files | Status |
 |---|---|---|---|
 | 1 | Repairs R1 and R2, with a second Locked Changed-Input Record | `integration.py`, `market_data.py` | not started |
-| 2 | Morning Book data layer: FRED and EDGAR fetch + cache, as-of filter | `market_data.py` | built; R2 data in (N-PORT, NVDA 7.15%), not yet wired into the decision |
+| 2 | Morning Book data layer: FRED and EDGAR fetch + cache, as-of filter | `market_data.py` | built; R2 wired 2026-12-05: decision uses the 30 Jun N-PORT (filed before the as-of); judgment 6.5% until fetched |
 | 3 | Morning Book panels and `build()` | `morning_book.py` | built |
 | 4 | Morning Book tab, first tab in the app, as-of selector, "refresh" button for live data | `app.py` | built |
 | 5 | Track record replay and its table in the memo | `track_record.py` | replay built; the memo table is the student's |
@@ -111,6 +111,10 @@ Not building: more stocks, more investor personas, streaming prices, a chatbot. 
 - R2 source: Vanguard's site offers only the current creation basket (share counts, not weights) and no
   30 Sep download, so the holdings come from the fund's SEC Form NPORT-P for the period ending 2026-09-30
   (accession 0000036405-26-000663). NVDA 7.145%; AAPL 6.64%; MSFT 5.20%; Alphabet A + C 4.95%.
+- **Point-in-time correction (2026-12-05, student decision).** That report was filed 2026-11-27, after the as-of
+  date, so a committee on 2026-09-30 could not have read it. The decision uses the latest N-PORT filed on or before
+  the as-of date, period 2026-06-30 (`market_data.DECISION_PERIOD`, found on EDGAR by `find_nport`); the September
+  report is a cross-check only. `fetch_nport` refuses a decision file filed after the as-of date.
 - The same filing lists "EXXONMOBIL HOLDI" (CUSIP 30233Q108, 0.92%) among VTI's holdings on 2026-09-30:
   evidence on the XOM exclusion, which rested on not knowing which entity traded at the as-of date. XOM was
   added to the desk on 2026-12-05 from the predecessor's filings (see `desk_data.SUCCESSORS`).

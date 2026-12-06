@@ -23,6 +23,7 @@ import statistics
 
 import desk_data as dd
 import integration as ig
+import market_data as md  # noqa: E402  repair R2: VTI holdings
 
 DESK = dd.DESK
 ERP = 0.0442                   # course convention (Week 5), the same ERP Project 1 uses
@@ -237,9 +238,28 @@ def evaluate(ticker, est=None, ai_drivers=None, rf=None, horizon=ig.HORIZON_YEAR
 
 
 # ---------------------------------------------------------------- the desk
-def vti_weights(results, nvda_weight=ig.NVDA_IN_VTI):
-    """Each stock's weight in VTI from market caps, scaled so NVDA carries `nvda_weight` (one judgment
-    sets them all; float adjustment ignored)."""
+def vti_weights(results, nvda_weight=None):
+    """Each stock's weight in VTI.
+
+    nvda_weight=None (the decision): from VTI's N-PORT holdings filed on or before the as-of date (repair R2),
+    Alphabet's two classes summed because the desk values all of Alphabet's shares; any stock the file lacks,
+    and every stock while the file is not committed, falls back to market caps scaled to NVDA's weight.
+    nvda_weight given (the app's sensitivity slider): market caps scaled so NVDA carries that weight."""
+    if nvda_weight is None:
+        try:
+            h = md.vti_holdings()
+        except FileNotFoundError:
+            h = None
+        if h is not None:
+            h = {**h, "GOOGL": h.get("GOOGL", 0.0) + h.get("GOOG", 0.0)}
+            scaled = _cap_weights(results, h["NVDA"])
+            return {r["ticker"]: h.get(r["ticker"], scaled[r["ticker"]]) for r in results if r.get("market_cap")}
+        nvda_weight = ig.NVDA_IN_VTI
+    return _cap_weights(results, nvda_weight)
+
+
+def _cap_weights(results, nvda_weight):
+    """Market caps scaled so NVDA carries `nvda_weight` (float adjustment ignored)."""
     nv = next((r for r in results if r["ticker"] == "NVDA" and r.get("market_cap")), None)
     if nv is None:
         raise ValueError("NVDA must be in the desk to anchor the weights")

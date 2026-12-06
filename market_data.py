@@ -1,8 +1,10 @@
 """Morning Book, data layer: rates from FRED, filing lists from SEC EDGAR, VTI holdings from Vanguard.
 
 Built 2026-12-05. Acceptance tests: tests/test_morning_book.py. Plan: docs/morning-book-plan.md.
-The Vanguard holdings file is saved by hand (repair R2); until it is committed, vti_holdings() raises
-FileNotFoundError and the system keeps the labelled judgment integration.NVDA_IN_VTI.
+VTI's holdings come from Vanguard's Form NPORT-P (repair R2). The decision uses the latest report FILED on or
+before the as-of date (period 2026-06-30); the 2026-09-30 report, filed 2026-11-27, is a cross-check only. Until
+the decision file is committed, vti_holdings() raises FileNotFoundError and the system keeps the labelled
+judgment integration.NVDA_IN_VTI_JUDGMENT.
 
 Rules, the same as desk_data.py:
   * code fetches every number; no model ever supplies a yield, a date or an item code
@@ -43,14 +45,31 @@ WATCH_ITEMS = {
 }
 FORMS = ("8-K", "10-Q", "10-K")
 
-VTI_HOLDINGS_FILE = os.path.join(MARKET, "vti_holdings_2026-09-30.csv")   # parsed from the N-PORT filing below
+# VTI's holdings: Vanguard Index Funds' Form NPORT-P for Vanguard Total Stock Market Index Fund (series
+# S000002848; VTI is one share class, and every class holds the same portfolio). N-PORT reports are made public
+# about 60 days after the quarter, so the report for 2026-09-30 was filed 2026-11-27, AFTER the as-of date: a
+# committee meeting on 2026-09-30 could not have read it. The decision therefore uses the latest report filed on
+# or before the as-of date, period 2026-06-30 (student decision, 2026-12-05); the September report stays as a
+# cross-check of how far NVDA's weight moved over the quarter.
+NPORT_CIK = 36405
+NPORT_SERIES = "S000002848"
+DECISION_PERIOD = "2026-06-30"        # latest N-PORT filed on or before AS_OF
+CROSSCHECK_PERIOD = "2026-09-30"      # filed after AS_OF: cross-check only, never used by the decision
+NPORT_FILINGS = {
+    "2026-09-30": {"cik": NPORT_CIK, "accession": "0000036405-26-000663", "series": NPORT_SERIES,
+                   "period": "2026-09-30", "filed": "2026-11-27",
+                   "url": "https://www.sec.gov/Archives/edgar/data/36405/000003640526000663/primary_doc.xml"},
+    # 2026-06-30: accession found on EDGAR by find_nport() and recorded in the holdings file's first line.
+}
+NPORT = NPORT_FILINGS[CROSSCHECK_PERIOD]   # kept for the September cross-check
 
-# VTI's holdings at the as-of date: Vanguard Index Funds' Form NPORT-P for Vanguard Total Stock Market Index Fund
-# (series S000002848; VTI is one share class, and every class holds the same portfolio), period 2026-09-30,
-# filed 2026-11-27. Point-in-time: the fund's own report of what it held on the as-of date.
-NPORT = {"cik": 36405, "accession": "0000036405-26-000663", "series": "S000002848",
-         "period": "2026-09-30", "filed": "2026-11-27",
-         "url": "https://www.sec.gov/Archives/edgar/data/36405/000003640526000663/primary_doc.xml"}
+
+def holdings_file(period):
+    return os.path.join(MARKET, f"vti_holdings_{period}.csv")
+
+
+VTI_HOLDINGS_FILE = holdings_file(DECISION_PERIOD)
+VTI_HOLDINGS_CROSSCHECK = holdings_file(CROSSCHECK_PERIOD)
 # N-PORT identifies holdings by CUSIP, not ticker. CUSIPs for the desk's companies, each read from this filing
 # and checked against the holding's title (Alphabet's class A is GOOGL, class C GOOG).
 CUSIP_TICKER = {"67066G104": "NVDA", "037833100": "AAPL", "594918104": "MSFT", "02079K305": "GOOGL",
@@ -59,7 +78,8 @@ CUSIP_TICKER = {"67066G104": "NVDA", "037833100": "AAPL", "594918104": "MSFT", "
                 "931142103": "WMT", "68389X105": "ORCL", "57636Q104": "MA", "64110L106": "NFLX",
                 "22160K105": "COST", "478160104": "JNJ", "437076102": "HD", "742718109": "PG",
                 "00287Y109": "ABBV", "91324P102": "UNH", "69608A108": "PLTR", "007903107": "AMD",
-                "060505104": "BAC", "30233Q108": "XOM"}
+                "060505104": "BAC", "30233Q108": "XOM",
+                "30231G102": "XOM"}   # Exxon Mobil Corp, before the 2026-07-01 succession (the June file)
 
 
 # ---------------------------------------------------------------- FRED
@@ -170,12 +190,40 @@ def filing_text(filing, chars=20000, refresh=False):
 
 
 # ---------------------------------------------------------------- Vanguard (SEC Form N-PORT)
-def fetch_nport(refresh=False, path=VTI_HOLDINGS_FILE):
-    """Parse the N-PORT filing into the committed holdings file: one row per holding with its CUSIP, title,
-    asset category, value and percent of net assets; `ticker` filled for the desk's companies only."""
+def find_nport(period, filed_by=None):
+    """The fund's NPORT-P for `period` on EDGAR: {cik, accession, series, period, filed, url}. Lists the
+    registrant's filings, keeps NPORT-P with that report date (filed on or before `filed_by`, if given), and
+    opens each until one names the fund's series. Raises LookupError if none does."""
+    sub = _get_json(dd.SEC_SUBMISSIONS.format(cik=NPORT_CIK))["filings"]["recent"]
+    for form, filed, acc, rep_date, doc in zip(sub["form"], sub["filingDate"], sub["accessionNumber"],
+                                               sub["reportDate"], sub["primaryDocument"]):
+        if form != "NPORT-P" or rep_date != period or (filed_by and filed > filed_by):
+            continue
+        url = dd.SEC_DOC.format(cik=NPORT_CIK, acc=acc.replace("-", ""), doc=doc.split("/")[-1])
+        head = dd._get(url, dd._sec_headers(), raw=True)[:20000].decode("utf-8", "replace")
+        if NPORT_SERIES in head:
+            return {"cik": NPORT_CIK, "accession": acc, "series": NPORT_SERIES, "period": period,
+                    "filed": filed, "url": url}
+    raise LookupError(f"no NPORT-P for series {NPORT_SERIES}, period {period}"
+                      + (f", filed by {filed_by}" if filed_by else "") + " in EDGAR's recent filings")
+
+
+def _get_json(url):
+    return dd._get(url, dd._sec_headers())
+
+
+def fetch_nport(refresh=False, period=DECISION_PERIOD):
+    """Parse one N-PORT filing into data/market/vti_holdings_<period>.csv: one row per holding with its CUSIP,
+    title, asset category, value and percent of net assets; `ticker` filled for the desk's companies only.
+    The decision period must have been filed on or before AS_OF."""
     import html
     import re
+    path = holdings_file(period)
     if refresh:
+        filed_by = AS_OF if period == DECISION_PERIOD else None
+        NPORT = NPORT_FILINGS.get(period) or find_nport(period, filed_by)  # noqa: N806
+        if filed_by:
+            assert NPORT["filed"] <= filed_by, f"{period} N-PORT filed {NPORT['filed']}, after the as-of date"
         raw = dd._get(NPORT["url"], dd._sec_headers(), raw=True).decode("utf-8", "replace")
         head = raw[:raw.find("<invstOrSecs>")]
         assert NPORT["series"] in head and NPORT["period"] in head, "not the expected fund or period"
@@ -196,9 +244,10 @@ def fetch_nport(refresh=False, path=VTI_HOLDINGS_FILE):
     return path
 
 
-def vti_holdings(path=VTI_HOLDINGS_FILE):
+def vti_holdings(path=None):
     """{key: weight as a decimal} from the committed holdings file; key is the ticker for the desk's companies,
     else the CUSIP (or title). Weights are percent of net assets and sum to about 1."""
+    path = path or VTI_HOLDINGS_FILE
     if not os.path.exists(path):
         raise FileNotFoundError(f"{path}: run market_data.fetch_nport(refresh=True) (repair R2)")
     with open(path, newline="", encoding="utf-8-sig") as f:
@@ -211,19 +260,32 @@ def vti_holdings(path=VTI_HOLDINGS_FILE):
     return out
 
 
-def nvda_weight_in_vti(path=VTI_HOLDINGS_FILE):
+def nvda_weight_in_vti(path=None):
     """NVDA's weight in VTI from the holdings file. Replaces the JUDGMENT integration.NVDA_IN_VTI = 0.065
     (repair R2). The decision memo's first reversal trigger fires below about 1%."""
     return vti_holdings(path)["NVDA"]
 
 
+def holdings_source(path=None):
+    """{period, filed, accession} read from the holdings file's first line (written by fetch_nport)."""
+    import re
+    with open(path or VTI_HOLDINGS_FILE, encoding="utf-8-sig") as f:
+        first = f.readline()
+    get = lambda pat: (re.search(pat, first) or [None, None])[1]  # noqa: E731
+    return {"period": get(r"period (\d{4}-\d{2}-\d{2})"), "filed": get(r"filed (\d{4}-\d{2}-\d{2})"),
+            "accession": get(r"accession ([\d-]+)")}
+
+
 def nvda_weight_or_judgment():
-    """(weight, source): the Vanguard file when committed, else the labelled judgment."""
+    """(weight, source): the decision holdings file (filed on or before AS_OF) when committed, else the
+    labelled judgment. The September file is never used here: it was filed after the as-of date."""
     try:
-        return nvda_weight_in_vti(), f"VTI N-PORT, {NPORT['period']}"
+        w = nvda_weight_in_vti()
+        src = holdings_source()
+        return w, f"VTI N-PORT, period {src['period']}, filed {src['filed']}"
     except FileNotFoundError:
         import integration as ig
-        return ig.NVDA_IN_VTI, "judgment (holdings file not yet committed)"
+        return ig.NVDA_IN_VTI_JUDGMENT, f"judgment ({DECISION_PERIOD} holdings file not yet fetched)"
 
 
 FILING_TICKERS = ("NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META")
@@ -231,7 +293,8 @@ FILING_TICKERS = ("NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META")
 
 def main():
     """Refresh every cache: the FRED series, submissions for the Morning Book's tickers, 8-K texts."""
-    fetch_nport(refresh=True)
+    for period in (DECISION_PERIOD, CROSSCHECK_PERIOD):
+        print("VTI holdings", period, fetch_nport(refresh=True, period=period))
     for s in FRED_SERIES:
         print(s, fetch_fred(s, refresh=True)[-1])
     for t in FILING_TICKERS:

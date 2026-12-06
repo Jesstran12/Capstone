@@ -39,9 +39,11 @@ def integrated(weight, horizon):
 with st.sidebar:
     st.header("Hand-off inputs")
     weight = st.slider("NVDA weight inside VTI (%)", 0.0, 12.0, ig.NVDA_IN_VTI * 100, 0.5,
-                       help="Judgment pending verification against Vanguard's holdings file as of 2026-09-30.") / 100
+                       help=f"Source: {ig.NVDA_IN_VTI_SOURCE}. Move it to test sensitivity; at the source value the desk "
+                            "uses every stock's own N-PORT weight.") / 100
     horizon = st.slider("Years for price to converge to value", 3, 10, ig.HORIZON_YEARS)
-    st.caption("Base: 6.5% and 5 years. Every number on every tab is recomputed from the two engines.")
+    st.caption(f"Base: {ig.NVDA_IN_VTI * 100:.2f}% ({ig.NVDA_IN_VTI_SOURCE}) and 5 years. "
+               "Every number on every tab is recomputed from the two engines.")
 
 p1, _ = corporate()
 h, it, con, rate = integrated(weight, horizon)
@@ -56,7 +58,7 @@ def desk_run(use_ai, nvda_w, _cache_version):
     tickers = [t for t in sv.dd.POOL if __import__("os").path.exists(f"{sv.DESK}/facts/{t}.json")]
     admitted = ad.admitted_drivers(tickers, live=False) if use_ai else {}
     rows = sv.desk(ai=admitted)
-    w = sv.vti_weights(rows, nvda_w)
+    w = sv.vti_weights(rows, None if abs(nvda_w - ig.NVDA_IN_VTI) < 1e-9 else nvda_w)   # source value: N-PORT
     for r in rows:
         r["vti_weight"] = w.get(r["ticker"])
     return rows, admitted, {c: sv.look_through(rows, c) for c in ("Low", "Base", "High")}

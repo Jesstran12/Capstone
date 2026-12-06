@@ -31,13 +31,47 @@ def test_no_filing_after_the_as_of_date():
         assert set(f["watched"]) <= set(md.WATCH_ITEMS)
 
 
-@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "data", "market", "vti_holdings_2026-09-30.csv")),
-                    reason="repair R2: save Vanguard's VTI holdings file (by hand) to run this test")
+DECISION_FILE = os.path.join(ROOT, "data", "market", "vti_holdings_2026-06-30.csv")
+NEEDS_DECISION_FILE = pytest.mark.skipif(not os.path.exists(DECISION_FILE),
+                                         reason="repair R2: run python market_data.py to fetch the June N-PORT")
+
+
+@NEEDS_DECISION_FILE
 def test_vti_holdings_sum_to_one_and_nvda_is_plausible():
     import market_data as md
     w = md.vti_holdings()
     assert sum(w.values()) == pytest.approx(1.0, abs=0.02)
     assert 0.01 < md.nvda_weight_in_vti() < 0.12
+
+
+@NEEDS_DECISION_FILE
+def test_decision_holdings_were_filed_on_or_before_the_as_of_date():
+    import integration as ig
+    import market_data as md
+    src = md.holdings_source()
+    assert src["period"] == md.DECISION_PERIOD and src["filed"] <= md.AS_OF
+    assert ig.NVDA_IN_VTI == pytest.approx(md.nvda_weight_in_vti())
+    assert "N-PORT" in ig.NVDA_IN_VTI_SOURCE
+
+
+@NEEDS_DECISION_FILE
+def test_desk_vti_weights_come_from_the_decision_file():
+    import market_data as md
+    import stock_valuation as sv
+    h = md.vti_holdings()
+    rows = [{"ticker": "NVDA", "market_cap": 4e12}, {"ticker": "GOOGL", "market_cap": 3e12}]
+    w = sv.vti_weights(rows)
+    assert w["NVDA"] == pytest.approx(h["NVDA"])
+    assert w["GOOGL"] == pytest.approx(h["GOOGL"] + h.get("GOOG", 0.0))   # the desk values all of Alphabet
+
+
+def test_without_the_decision_file_the_system_keeps_the_labelled_judgment(monkeypatch):
+    import integration as ig
+    import market_data as md
+    monkeypatch.setattr(md, "VTI_HOLDINGS_FILE", os.path.join(ROOT, "data", "market", "missing.csv"))
+    w, src = md.nvda_weight_or_judgment()
+    assert w == ig.NVDA_IN_VTI_JUDGMENT and "judgment" in src
+    assert ig._nvda_in_vti() == (ig.NVDA_IN_VTI_JUDGMENT, src)
 
 
 # ---------------------------------------------------------------- morning_book
@@ -111,12 +145,13 @@ def test_management_change_is_decided_by_code():
     assert af.management_change({**reading, "admitted": False}) is False
 
 
-def test_vti_holdings_come_from_the_september_nport_filing():
+def test_september_nport_is_a_cross_check_filed_after_the_as_of_date():
     import market_data as md
-    with open(md.VTI_HOLDINGS_FILE) as f:
+    with open(md.VTI_HOLDINGS_CROSSCHECK) as f:
         source = f.readline()
     assert md.NPORT["accession"] in source and "period 2026-09-30" in source
-    assert md.NPORT["filed"] > md.NPORT["period"]            # published after the date it describes
-    assert md.nvda_weight_in_vti() == pytest.approx(0.07145, abs=1e-4)
-    w = md.vti_holdings()
+    assert md.NPORT["filed"] > md.AS_OF                      # published after the as-of: never used by the decision
+    assert md.VTI_HOLDINGS_FILE != md.VTI_HOLDINGS_CROSSCHECK
+    assert md.nvda_weight_in_vti(md.VTI_HOLDINGS_CROSSCHECK) == pytest.approx(0.07145, abs=1e-4)
+    w = md.vti_holdings(md.VTI_HOLDINGS_CROSSCHECK)
     assert w["GOOGL"] + w["GOOG"] == pytest.approx(0.0495, abs=2e-4)

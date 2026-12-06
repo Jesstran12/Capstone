@@ -33,14 +33,27 @@ import signal_rule as sr       # noqa: E402
 
 # ---------------------------------------------------------------- editable inputs (the hand-off)
 HORIZON_YEARS = 5              # P1's holding period is three to five years; the gap is assumed to close by the end
-NVDA_IN_VTI = 0.065            # NVDA's weight inside VTI. JUDGMENT, to be verified against Vanguard's VTI
-                               # holdings file as of 2026-09-30 (data card in docs/validation-and-ai-use.md)
+NVDA_IN_VTI_JUDGMENT = 0.065   # the labelled judgment, used only until VTI's holdings file is committed
 NVDA_PRICES = os.path.join(P1, "src", "beta_prices", "NVDA_2021-09-24_2026-09-24_nasdaq_historical_raw.json")
 PRICES_FILE = os.path.join(P2, "prices.csv")
 DGS10_FILE = os.path.join(P2, "data", "dgs10.csv")
 RATE_TOLERANCE = 0.0025        # 25 bp: the most the two components' risk-free rates may differ
 ALIGN_RISK_FREE = True         # the capstone values NVDA at the DGS10 rate P2 holds, not P1's 5.00% convention
 # ---------------------------------------------------------------- end of inputs
+
+import market_data as md       # noqa: E402  repair R2: VTI's holdings from Vanguard's N-PORT
+
+
+def _nvda_in_vti():
+    """NVDA's weight in VTI from the latest N-PORT filed on or before the as-of date (period 2026-06-30), or the
+    labelled judgment while that file is not committed. Never the September report: it was filed after the as-of."""
+    try:
+        return md.nvda_weight_in_vti(), "VTI N-PORT, period {period}, filed {filed}".format(**md.holdings_source())
+    except FileNotFoundError:
+        return NVDA_IN_VTI_JUDGMENT, f"judgment ({md.DECISION_PERIOD} holdings file not yet fetched)"
+
+
+NVDA_IN_VTI, NVDA_IN_VTI_SOURCE = _nvda_in_vti()
 
 
 # ---------------------------------------------------------------- corporate side
@@ -206,7 +219,7 @@ def main():
         print(f"  {c['case']:<5} value ${c['value']:7.2f}  ke {c['cost_of_equity']:.1f}%  implied return {c['implied_return']:+.2f}% a year")
     it = run_integrated(h)
     print(f"\nNVDA history on P2's window: {it['nvda_hist_return']:.2f}% a year (last close {it['nvda_last_close']}); "
-          f"NVDA in VTI {it['nvda_in_vti']:.1f}%; VTI history {it['vti_hist_return']:.2f}%")
+          f"NVDA in VTI {it['nvda_in_vti']:.2f}% ({NVDA_IN_VTI_SOURCE}); VTI history {it['vti_hist_return']:.2f}%")
     for r in it["runs"]:
         w = "no mix passes" if r["weights"] is None else " / ".join(map(str, r["weights"]))
         print(f"  {r['run']:<40} VTI {r['vti_return']:5.2f}%  {w:<22} {r['verdict']}"

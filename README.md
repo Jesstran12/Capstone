@@ -103,7 +103,7 @@ wrong, and what changed?** Plan, build order and status: [docs/morning-book-plan
 | Piece | File | Status |
 |---|---|---|
 | Repair R1: one terminal assumption for NVDA (the Locked run showed the look-through ignores RONIC for NVDA) | `integration.py` | planned |
-| Repair R2: NVDA's weight in VTI from Vanguard's holdings file, replacing the 6.5% judgment | `market_data.nvda_weight_in_vti` | data in: VTI's 30 Sep 2026 holdings from its SEC N-PORT filing; **NVDA 7.15%** (judgment 6.5%). The Morning Book shows it; the decision still uses 6.5% until a Locked prediction is committed and the run is made |
+| Repair R2: NVDA's weight in VTI from Vanguard's holdings file, replacing the 6.5% judgment | `market_data.nvda_weight_in_vti` | wired: the decision uses the latest N-PORT **filed by the as-of date** (period 30 Jun 2026) for NVDA's weight and every desk stock's VTI weight; until that file is fetched it keeps the 6.5% judgment. The 30 Sep report (NVDA 7.15%) was filed 27 Nov 2026, after the as-of date, so it is a cross-check only |
 | Rates (T-bill, 10-year, 2s10s, IG spread) and SEC filing lists with 8-K item codes, cached | [`market_data.py`](market_data.py) | built; caches in `data/market/` (fetched 2026-12-05) |
 | Mandate room per rule, T-bill break-even, trigger board, new filings, calendar, what changed | [`morning_book.py`](morning_book.py), first tab of the app | built; `calendar.csv` has no events yet (entered by hand, one source link per row) |
 | Track record: the search and mandate replayed at every month-end, 2023-11 to 2026-09 | [`track_record.py`](track_record.py) | built: a passing mix in 24 of 35 months (69%); 0 loss-limit breaches in the 12 months with a full 12-month hold; mean one-way turnover 7.0%, largest 20.0% |
@@ -174,7 +174,7 @@ Each project still runs on its own from its folder (`project1-nvda/README.md`,
 | NVDA daily closes (split-adjusted) | Nasdaq historical, cached in `project1-nvda/src/beta_prices/` | to 2026-09-23 |
 | ETF monthly Adj Close | Yahoo Finance, `project2-portfolio/prices.csv` | to 2026-09-30 |
 | 10-year Treasury yield | FRED DGS10, `project2-portfolio/data/dgs10.csv`, one-day publication lag | value known at 2026-09-30 = 5.26% (2026-09-29) |
-| NVDA weight inside VTI | **Judgment, 6.5%**, pending Vanguard's holdings file | 2026-09-30 |
+| VTI holdings (NVDA's weight and each desk stock's) | SEC Form NPORT-P, Vanguard Total Stock Market Index Fund, the latest report filed on or before the as-of date (period 2026-06-30), `data/market/vti_holdings_2026-06-30.csv`; the 6.5% judgment until it is fetched. The 2026-09-30 report, filed 2026-11-27, is a cross-check only | holdings at 2026-06-30, filed before 2026-09-30 |
 | Desk: 10-K lines and diluted shares, 24 companies | SEC XBRL companyfacts, `data/desk/facts/` (only facts filed by the as-of date) | filed to 2026-09-30 |
 | Desk: MD&A excerpts | latest 10-K filed by the as-of date, SEC EDGAR, `data/desk/mdna/` | filed to 2026-09-30 |
 | Desk: daily closes | Nasdaq historical (split-adjusted, not dividend-adjusted), `data/desk/prices/` | to 2026-09-30 |
@@ -192,7 +192,9 @@ educational purposes under their terms. No personal data, keys or `.env` are com
   ExxonMobil is valued from its predecessor registrant's filings (Exxon Mobil Corp, CIK 34088: FY2025 10-K
   filed 2026-02-18) with shares from the jointly filed Q2 2026 10-Q, basic weighted average because it files
   no diluted count; ExxonMobil Holdings Corp became successor issuer on 2026-07-01 (8-K12B).
-- **VTI weights come from market caps**, scaled so NVIDIA is 6.5%; float adjustment is ignored.
+- **VTI weights are three months old.** They come from VTI's 30 Jun 2026 N-PORT, the latest filed by the as-of date;
+  the 30 Sep report shows NVDA at 7.15%. Until the June file is fetched, weights come from market caps scaled to
+  the 6.5% judgment (float adjustment ignored).
 - **VXUS is not valued.** Its history is still its estimate, while VTI's largest holdings are valued, so the
   move from VTI to VXUS is partly a product of that asymmetry.
 - **Prices are not dividend-adjusted** in the desk (the portfolio's ETF prices are); for these companies the
