@@ -39,6 +39,9 @@ PRICES_FILE = os.path.join(P2, "prices.csv")
 DGS10_FILE = os.path.join(P2, "data", "dgs10.csv")
 RATE_TOLERANCE = 0.0025        # 25 bp: the most the two components' risk-free rates may differ
 ALIGN_RISK_FREE = True         # the capstone values NVDA at the DGS10 rate P2 holds, not P1's 5.00% convention
+ALIGN_TERMINAL = True          # repair R1: NVDA's terminal reinvestment = g / RONIC, the desk's rule, not P1's FY2031
+                               # reinvestment (an implied 118% return on retained cash). P1's engine is not edited.
+TERMINAL_RONIC = 0.20          # must equal stock_valuation.RONIC (tests check); return on new capital after FY2031
 # ---------------------------------------------------------------- end of inputs
 
 import market_data as md       # noqa: E402  repair R2: VTI's holdings from Vanguard's N-PORT
@@ -73,12 +76,34 @@ def rate_gap():
     return dgs10_known_at()[1] / 100 - p1e.MARKET["rf"]
 
 
-def nvda_handoff(res=None, aligned=ALIGN_RISK_FREE):
+def terminal_value_per_share(v, ronic=None):
+    """Per-share value of one P1 valuation `v` with its terminal cash flow rebuilt; nothing else changes.
+
+    ronic=None: P1's own rule, FCFF_FY2031 x (1 + g), which reproduces v["per_share"] (a test checks).
+    ronic given (repair R1): NOPAT_FY2031 x (1 + g) x (1 - g / ronic) + SBC add-back_FY2031 x (1 + g), the desk's
+    reinvestment rule with P1's own NOPAT, SBC treatment, WACC, g, discounting and bridge.
+    """
+    d, last = v["dcf"], v["fcff_rows"][-1]
+    g, wacc = v["assumptions"]["terminal_growth"], v["wacc"]["wacc"]
+    if ronic is None:
+        terminal_cf = last["fcff"] * (1 + g)
+    else:
+        terminal_cf = last["nopat"] * (1 + g) * (1 - g / ronic) + last["sbc_addback"] * (1 + g)
+    pv_terminal = terminal_cf / (wacc - g) * d["discount_factors"][-1]
+    ev = d["pv_explicit"] + pv_terminal
+    equity = ev + d["cash"] + d["other_assets"] - d["debt"]
+    return {"per_share": equity / d["shares"], "terminal_share": pv_terminal / ev, "terminal_cf": terminal_cf}
+
+
+def nvda_handoff(res=None, aligned=ALIGN_RISK_FREE, terminal=ALIGN_TERMINAL):
     """The material input: NVDA's value and implied annual return under each P1 case.
 
     aligned=True (the capstone): every case's cost of equity moves by the gap between P1's 5.00% and the
     DGS10 rate P2 holds (CAPM at a fixed ERP: ke moves one-for-one with rf), each case a full P1 rerun with
-    its checks. aligned=False: P1 exactly as submitted. P1's engine and its own record are unchanged.
+    its checks. aligned=False: P1's rate as submitted.
+    terminal=True (repair R1): the terminal value uses reinvestment g / TERMINAL_RONIC, as the desk does for
+    every other stock; terminal=False: P1's own terminal. aligned=False, terminal=False is P1 exactly as
+    submitted. P1's engine and its own record are unchanged; "p1_value" keeps P1's own terminal for comparison.
     """
     res = res or corporate()
     price = res["price"]
@@ -89,12 +114,16 @@ def nvda_handoff(res=None, aligned=ALIGN_RISK_FREE):
         ke = {**p1e.BASE_INPUTS, **inputs}["cost_of_equity"] + gap
         inputs["cost_of_equity"] = ke
         v = p1e.valuation(inputs)
-        out.append({"case": c["name"].split(" ")[0], "value": v["per_share"], "price": price,
-                    "cost_of_equity": ke * 100, "implied_return": implied_return(v["per_share"], price, ke) * 100,
+        r1 = terminal_value_per_share(v, TERMINAL_RONIC if terminal else None)
+        value = r1["per_share"] if terminal else v["per_share"]
+        out.append({"case": c["name"].split(" ")[0], "value": value, "p1_value": v["per_share"], "price": price,
+                    "cost_of_equity": ke * 100, "implied_return": implied_return(value, price, ke) * 100,
+                    "terminal_share": r1["terminal_share"], "p1_terminal_share": v["dcf"]["terminal_share"],
                     "valid": v["valid"]})
     action, _ = p1._committee_action(price, *(c["value"] for c in out))
     return {"price": price, "as_of": res["decision"]["valuation_date"], "action": action,
             "horizon_years": HORIZON_YEARS, "cases": out, "rate_aligned": aligned, "rate_gap_bp": gap * 1e4,
+            "terminal_aligned": terminal, "terminal_ronic": TERMINAL_RONIC if terminal else None,
             "risk_free": (p1e.MARKET["rf"] + gap) * 100}
 
 
@@ -215,8 +244,11 @@ def main():
     h = nvda_handoff()
     print(f"Corporate side: NVDA ${h['price']:.2f} as of {h['as_of']} -> {h['action']} "
           f"(P1 cases rerun at the DGS10 risk-free rate {h['risk_free']:.2f}%, +{h['rate_gap_bp']:.0f} bp on every cost of equity)")
+    if h["terminal_aligned"]:
+        print(f"  (terminal reinvestment g / RONIC at RONIC {h['terminal_ronic']:.2f}, as on the desk: repair R1)")
     for c in h["cases"]:
-        print(f"  {c['case']:<5} value ${c['value']:7.2f}  ke {c['cost_of_equity']:.1f}%  implied return {c['implied_return']:+.2f}% a year")
+        print(f"  {c['case']:<5} value ${c['value']:7.2f}  ke {c['cost_of_equity']:.1f}%  implied return {c['implied_return']:+.2f}% a year"
+              f"  [P1 terminal ${c['p1_value']:.2f}; terminal share {c['p1_terminal_share'] * 100:.1f}% -> {c['terminal_share'] * 100:.1f}%]")
     it = run_integrated(h)
     print(f"\nNVDA history on P2's window: {it['nvda_hist_return']:.2f}% a year (last close {it['nvda_last_close']}); "
           f"NVDA in VTI {it['nvda_in_vti']:.2f}% ({NVDA_IN_VTI_SOURCE}); VTI history {it['vti_hist_return']:.2f}%")

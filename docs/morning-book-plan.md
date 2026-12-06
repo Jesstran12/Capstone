@@ -70,7 +70,7 @@ replayed point-in-time without each month's filings, so the replay tests the inv
 
 | # | Item | Files | Status |
 |---|---|---|---|
-| 1 | Repairs R1 and R2, with a second Locked Changed-Input Record | `integration.py`, `market_data.py` | not started |
+| 1 | Repairs R1 and R2, with a second Locked Changed-Input Record | `integration.py`, `market_data.py` | done: R2 (NVDA 6.36%, June N-PORT) and R1 (Locked record 2); decision unchanged |
 | 2 | Morning Book data layer: FRED and EDGAR fetch + cache, as-of filter | `market_data.py` | built; R2 wired 2026-12-05: decision uses the 30 Jun N-PORT (filed before the as-of); judgment 6.5% until fetched |
 | 3 | Morning Book panels and `build()` | `morning_book.py` | built |
 | 4 | Morning Book tab, first tab in the app, as-of selector, "refresh" button for live data | `app.py` | built |

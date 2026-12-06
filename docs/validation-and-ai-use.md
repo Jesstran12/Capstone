@@ -21,10 +21,10 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 | 4 | Project 1's numbers cross correctly | `test_handoff_as_submitted_reproduces_project1`; `test_handoff_is_aligned_to_the_dgs10_rate_with_checks_passing` | As submitted $80.31 / $123.93 / $186.63; at the DGS10 rate (each ke +26 bp, full reruns, checks pass) $78.39 / $120.43 / $180.47; price $225.51 | The capstone uses the aligned values |
 | 5 | No data after the as-of date | `test_nvda_history_uses_project2_months_and_no_later_data`; `test_shared_rate_is_point_in_time_and_flags_the_gap` | Last NVDA close 2026-09-23; DGS10 value 2026-09-29 | |
 | 6 | The AI's numbers are in the source | Guard tests (5 trigger, 5 desk) | Rejects invented numbers, invented quotes, unit conversions, out-of-bound drivers, a changed persona decision, unparseable output | AI output used only when admitted |
-| 7 | The desk's finding is not NVIDIA alone | `test_look_through_moves_vti_and_keeps_a_passing_portfolio` | 22 stocks, 39.6% of VTI: VTI 12.51% → −1.96% (base, admitted AI drivers); 60/0/0/0/40 PASS | The action rests on the whole top of VTI |
-| 8 | The generic engine is right | Known answer by hand (`test_engine_known_answer_by_hand`); P1 cross-check | Exact to 1e-9; NVDA $110.88 (history-only drivers) vs P1 $120.43 at the same DGS10 rate (−7.9%, inside the 15% tolerance) | P1's full model stays authoritative for NVDA |
+| 7 | The desk's finding is not NVIDIA alone | `test_look_through_moves_vti_and_keeps_a_passing_portfolio` | 22 stocks, 39.6% of VTI: VTI 12.51% → −2.05% (base, admitted AI drivers); 60/0/0/0/40 PASS | The action rests on the whole top of VTI |
+| 8 | The generic engine is right | Known answer by hand (`test_engine_known_answer_by_hand`); P1 cross-check | Exact to 1e-9; NVDA $110.88 (history-only drivers) vs P1 $120.43 at the same DGS10 rate (−7.9%, inside the 15% tolerance); with R1's terminal rule P1 gives $110.85 (gap 0.03%) | P1's full model stays authoritative for NVDA |
 | 9 | The desk uses nothing after the as-of date | `test_no_price_or_share_count_after_the_as_of_date`; fetcher keeps only facts filed by 2026-09-30 | Passes | |
-| 10 | The desk's values reflect each company's future | Live AI batch, 2026-12-04: 17 of 21 driver proposals admitted | **Qualified.** The admitted proposals are generic: nine companies share one of three identical growth paths, and UNH's path accelerates from 5% to 9% (value $305 → $659) with nothing in its quotes supporting acceleration. The guard checks sourcing and bounds, not judgment | The portfolio answer is unchanged with or without AI drivers (VTI −1.96% with them vs −2.14% on history only), so the action does not rest on them; system rated "revise" |
+| 10 | The desk's values reflect each company's future | Live AI batch, 2026-12-04: 17 of 21 driver proposals admitted | **Qualified.** The admitted proposals are generic: nine companies share one of three identical growth paths, and UNH's path accelerates from 5% to 9% (value $305 → $659) with nothing in its quotes supporting acceleration. The guard checks sourcing and bounds, not judgment | The portfolio answer is unchanged with or without AI drivers (VTI −2.05% with them vs −2.24% on history only), so the action does not rest on them; system rated "revise" |
 
 ## 2. Known answers and reused suites
 
@@ -37,13 +37,13 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 | Implied return at value = price | ke exactly | ke |
 | Implied return at value = half the price, 5 years | ke + 0.5^(1/5) − 1 | match |
 | VTI swap, w = 10%, view 0%, history 50% | VTI − 5.00 points, other funds unchanged | match |
-| VTI′ at the low case, by hand from unrounded inputs: 12.5057 + 0.06355 × (−5.7889 − 52.2573) | 8.82% | 8.82% |
+| VTI′ at the low case, by hand from unrounded inputs: 12.5057 + 0.06355 × (−7.2888 − 52.2573) | 8.72% | 8.72% |
 
 ## 3. Cross-component tests
 
 **Test A, contradiction.** Project 1: "Do not initiate at this price; keep on watch." Project 2's
 portfolio holds VTI 20% × 6.36% = 1.27% of the reserve in NVDA. If NVDA fell to the low-case value
-($78.39 at the DGS10 rate, −65.2%), the reserve would lose 0.83%. With the low case as VTI's NVDA view, the mandate
+($71.39 at the DGS10 rate with the desk's terminal rule, −68.3%), the reserve would lose 0.87%. With the low case as VTI's NVDA view, the mandate
 verdict is PASS at 60/0/0/0/40. Result: contradiction found; it moves the allocation, not the
 mandate verdict.
 
@@ -130,9 +130,10 @@ Per-stock comparison (base case, from the two runs):
 
 ### Second Locked Changed-Input Record: repair R1, one terminal assumption for NVDA
 
-> **Note from the build session, not part of the record.** The change below is defined and fixed before the
-> prediction. No code for it exists yet and nothing has been run. The prediction is the student's, written
-> with AI off and committed before the code is written or run.
+> **Note from the build session, not part of the record.** The change below was defined and fixed before the
+> prediction. The prediction was committed (cbcb83e) before any R1 code existed; the code
+> (`integration.terminal_value_per_share`, `nvda_handoff(terminal=...)`, flag `ALIGN_TERMINAL`) and both runs came after.
+> The output rows below are the run's printed lines; "Why it matched" and the result are the student's.
 
 **What changes, exactly.** Project 1's terminal value is `FCFF_FY2031 × (1 + g) / (WACC − g)`, so its
 terminal reinvestment is whatever FY2031 happens to reinvest. Project 1's own assumption card says this is
@@ -158,9 +159,9 @@ _Facts used: the case inputs and the ~11% terminal-multiple step were explained 
 | New value (units) | 20% a year (`stock_valuation.RONIC`) |
 | Expected direction of the output (AI off) | See the prediction above |
 | Expected decision effect (AI off) | See the prediction above |
-| Prediction commit (link and time) | _(after you commit and push)_ |
-| Actual output, before → after | _(after the run)_ |
-| Decision changes? | _(after the run)_ |
+| Prediction commit (link and time) | <https://github.com/Jesstran12/Capstone/commit/cbcb83e691a39fc00383dac0da7e774c336ac854>, 2026-12-05 23:25:53 −0500, pushed before any R1 code was written |
+| Actual output, before → after | **R1 off (before, P1's own terminal):**<br>`Low   value $  78.39  ke 13.3%  implied return -5.79% a year`<br>`Base  value $ 120.43  ke 12.3%  implied return +0.47% a year`<br>`High  value $ 180.47  ke 11.3%  implied return +6.90% a year`<br>`P1 Low / Base / High case: VTI 8.82% / 9.21% / 9.62%; 60 / 0 / 0 / 0 / 40 PASS in each`<br>`Look-through Low / Base / High: VTI 12.51% -> -4.68% / -1.96% / 0.44%; 60 / 0 / 0 / 0 / 40 PASS in each`<br>**R1 on (after, g / RONIC at 0.20):**<br>`Low   value $  71.39  ke 13.3%  implied return -7.29% a year`<br>`Base  value $ 110.85  ke 12.3%  implied return -0.98% a year`<br>`High  value $ 167.96  ke 11.3%  implied return +5.54% a year`<br>`P1 Low / Base / High case: VTI 8.72% / 9.12% / 9.54%; 60 / 0 / 0 / 0 / 40 PASS in each`<br>`Look-through Low / Base / High: VTI 12.51% -> -4.77% / -2.05% / 0.36%; 60 / 0 / 0 / 0 / 40 PASS in each`<br>Terminal cash flow (FY2032, $bn), P1 → R1: low 210 → 178 (−15.4%), base 315 → 277 (−12.1%), high 443 → 400 (−9.6%). P1's FY2031 reinvestment as a share of NOPAT: low −1.5%, base 2.6%, high 5.4%; R1: 15% in every case. Terminal share of EV: low 59.7% → 55.7%, base 66.9% → 64.0%, high 73.1% → 71.0%. Unchanged: NVDA price $225.51, P1's action (do not initiate), NVDA look-through 1.27%, every weight and verdict. Low-case shock −65.2% → −68.3%, costing the reserve −0.83% → −0.87%. Tests: capstone 55, P1 17, P2 35 pass (app tests need Streamlit, run locally). |
+| Decision changes? | No. 60 / 0 / 0 / 0 / 40 (BIL 60 / VXUS 40), PASS, in the NVDA-only hand-off and in all three look-through cases; P1's action unchanged |
 | Why it matched, or not | _(student, after the run)_ |
 
 ### Result (student, written after the run)

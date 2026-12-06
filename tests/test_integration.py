@@ -15,15 +15,32 @@ IT = ig.run_integrated(H)
 
 # ---------------------------------------------------------------- the hand-off
 def test_handoff_as_submitted_reproduces_project1():
-    h = ig.nvda_handoff(aligned=False)
+    h = ig.nvda_handoff(aligned=False, terminal=False)
     assert [round(c["value"], 2) for c in h["cases"]] == [80.31, 123.93, 186.63]
     assert h["price"] == 225.51 and "not initiate" in h["action"].lower()
 
 
 def test_handoff_is_aligned_to_the_dgs10_rate_with_checks_passing():
     assert H["rate_aligned"] and round(H["rate_gap_bp"]) == 26 and abs(H["risk_free"] - 5.26) < 1e-9
-    assert [round(c["value"], 2) for c in H["cases"]] == [78.39, 120.43, 180.47]
-    assert all(c["valid"] for c in H["cases"]) and "not initiate" in H["action"].lower()
+    assert [round(c["p1_value"], 2) for c in H["cases"]] == [78.39, 120.43, 180.47]   # P1's own terminal
+    assert all(c["valid"] for c in H["cases"])
+
+
+def test_r1_terminal_rebuild_reproduces_p1_without_ronic():
+    v = ig.p1e.valuation({})
+    assert abs(ig.terminal_value_per_share(v)["per_share"] - v["per_share"]) < 1e-9
+
+
+def test_r1_uses_the_desk_ronic_and_changes_only_the_terminal():
+    import stock_valuation as sv
+    assert ig.TERMINAL_RONIC == sv.RONIC
+    assert H["terminal_aligned"] and H["terminal_ronic"] == sv.RONIC
+    off = ig.nvda_handoff(terminal=False)
+    assert [round(c["value"], 6) for c in off["cases"]] == [round(c["p1_value"], 6) for c in H["cases"]]
+    v = ig.p1e.valuation({})
+    last, g = v["fcff_rows"][-1], v["assumptions"]["terminal_growth"]
+    by_hand = last["nopat"] * (1 + g) * (1 - g / sv.RONIC) + last["sbc_addback"] * (1 + g)
+    assert abs(ig.terminal_value_per_share(v, sv.RONIC)["terminal_cf"] - by_hand) < 1e-6
 
 
 def test_implied_return_formula_known_answer():

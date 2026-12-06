@@ -31,7 +31,8 @@ Project 1 valued one company with a full three-statement model. The desk applies
 (FCFF DCF, low / base / high cases, reverse DCF, implied return) to the 24 largest US companies it
 could source, using only SEC XBRL facts filed by 2026-09-30, Nasdaq prices to 2026-09-30 and the
 DGS10 rate the portfolio already holds. NVIDIA keeps Project 1's full model; the generic engine
-gives $110.88 against Project 1's $120.43 (at the DGS10 rate), an 8% gap reported as a cross-check.
+gives $110.88 against Project 1's $110.85 at the DGS10 rate with the desk's terminal rule (repair R1); with Project
+1's own terminal it was $120.43, an 8% gap. The gap is reported as a cross-check.
 
 | Layer | File | What it does |
 |---|---|---|
@@ -55,7 +56,7 @@ worth less than its price in the base case. The live AI batch (Purdue GenAI Stud
 quote; MA rounded a filed margin to "55"; COST proposed a 40% margin against filed 3.3%–3.8%). XOM, added
 on 2026-12-05, is on history-only drivers until GenAI Studio answers again. With the admitted drivers,
 XOM (+3.2%), PG (+3.4%), UNH (+20.7%) and NFLX (+0.3%) offer a positive implied return; VTI's
-estimate goes from 12.51% to −1.96% (base; −4.68% low, +0.44% high), and the mandate search holds
+estimate goes from 12.51% to −2.05% (base; −4.77% low, +0.36% high), and the mandate search holds
 60 / 0 / 0 / 0 / 40, PASS, in every case, the same answer the NVDA hand-off alone gave.
 
 ## How the two components are joined
@@ -63,7 +64,7 @@ estimate goes from 12.51% to −1.96% (base; −4.68% low, +0.44% high), and the
 ```mermaid
 flowchart LR
     subgraph P1["Corporate: project1-nvda"]
-      F["10-K / 10-Q facts"] --> PF["Lab 10 three-statement engine"] --> D["FCFF DCF at the DGS10 rate<br/>low $78 / base $120 / high $180"]
+      F["10-K / 10-Q facts"] --> PF["Lab 10 three-statement engine"] --> D["FCFF DCF at the DGS10 rate, terminal g / RONIC<br/>low $71 / base $111 / high $168"]
     end
     subgraph H["Hand-off: integration.py"]
       D --> R["implied NVDA return<br/>ke + (value/price)^(1/5) − 1"]
@@ -85,9 +86,9 @@ for the NVIDIA slice inside VTI. Project 2's search and mandate check then run o
 | Run | VTI estimate | BIL / IEF / LQD / VTI / VXUS | Return | Volatility | Verdict | NVDA look-through |
 |---|---:|---|---:|---:|---|---:|
 | History only (Project 2 as submitted) | 12.51% | 65 / 0 / 0 / 20 / 15 | 6.54% | 5.29% | PASS | 1.27% |
-| P1 low case (−5.79% a year for NVDA) | 8.82% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
-| P1 base case (+0.47%) | 9.21% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
-| P1 high case (+6.90%) | 9.62% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
+| P1 low case (−7.29% a year for NVDA) | 8.72% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
+| P1 base case (−0.98%) | 9.12% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
+| P1 high case (+5.54%) | 9.54% | 60 / 0 / 0 / 0 / 40 | 6.54% | 6.15% | PASS | 0.00% |
 
 NVDA returned 52.26% a year over Project 2's 58-month window, so at its 6.36% weight in VTI (June N-PORT) it
 supplied about 3.3 of VTI's 12.51 points. Any of Project 1's cases removes that, and the search moves all
@@ -102,7 +103,7 @@ wrong, and what changed?** Plan, build order and status: [docs/morning-book-plan
 
 | Piece | File | Status |
 |---|---|---|
-| Repair R1: one terminal assumption for NVDA (the Locked run showed the look-through ignores RONIC for NVDA) | `integration.py` | planned |
+| Repair R1: one terminal assumption for NVDA (the Locked run showed the look-through ignores RONIC for NVDA) | `integration.terminal_value_per_share`, `nvda_handoff(terminal=...)` | done, with a second Locked record: NVDA base $120.43 → $110.85; decision unchanged |
 | Repair R2: NVDA's weight in VTI from Vanguard's holdings file, replacing the 6.5% judgment | `market_data.nvda_weight_in_vti` | done (NVDA **6.36%**; the judgment was 6.5%): the decision uses the latest N-PORT **filed by the as-of date** (period 30 Jun 2026) for NVDA's weight and every desk stock's VTI weight. The 30 Sep report (NVDA 7.15%) was filed 27 Nov 2026, after the as-of date, so it is a cross-check only |
 | Rates (T-bill, 10-year, 2s10s, IG spread) and SEC filing lists with 8-K item codes, cached | [`market_data.py`](market_data.py) | built; caches in `data/market/` (fetched 2026-12-05) |
 | Mandate room per rule, T-bill break-even, trigger board, new filings, calendar, what changed | [`morning_book.py`](morning_book.py), first tab of the app | built; `calendar.csv` has no events yet (entered by hand, one source link per row) |
@@ -164,7 +165,7 @@ Each project still runs on its own from its folder (`project1-nvda/README.md`,
 | Repaired | P2's SEC contact moved out of the code into the `SEC_USER_AGENT` environment variable; one top-level environment instead of two conflicting `requirements.txt` files; P2's file paths passed explicitly so it runs from the repository root |
 | Generalised | P1's valuation method to every stock in the desk; P1's comps-era SEC extraction and P2's Labs 18–19 SEC fetcher into one point-in-time fetcher; the Labs 18–19 investor skills into guarded GenAI calls; Lab 18's number-flagging into the guard for every AI output |
 | Added | The hand-off, two cross-component tests, the stock desk, the AI layer and its guards, the combined app, the capstone tests and documents |
-| Planned (beyond the base) | Repair R1 (one NVDA terminal assumption, with its own Locked prediction); R2's holdings file; the live 8-K readings and morning note; the calendar entries ([plan](docs/morning-book-plan.md)) |
+| Planned (beyond the base) | The live 8-K readings and morning note; the calendar entries ([plan](docs/morning-book-plan.md)) |
 
 ## Data sources and as-of boundary
 
