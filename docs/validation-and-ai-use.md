@@ -55,20 +55,29 @@ change. Fix planned: P1 reads its risk-free rate from P2's DGS10 file.
 
 ## 4. Locked Changed-Input Record
 
-> **Note from the build session, not part of the record.** The prediction must be written by the student
-> with AI off, committed and pushed before the run. No AI session has run the changed value. Suggested
-> inputs (pick one): `NVDA_IN_VTI` in `integration.py` (6.5% → a new value with no published output, e.g. 2%),
-> or `HORIZON_YEARS` (5 → 10). Values already published above: weights 0%, 3%, 6.5%, 10%.
+> **Note from the build session, not part of the record.** The prediction below is the student's text,
+> written with AI off and pasted into this file word for word. No AI session has run `RONIC = 0.10`; the
+> committed code and output are at `RONIC = 0.20`.
+
+### Prediction (student, AI off, committed before the run)
+
+Prediction (written before the run): Lowering RONIC from 0.20 to 0.10 will lower both NVDA's estimated value and VTI's return estimate. NVDA's value will fall by roughly 10–15%. VTI's estimate will fall by only a fraction of a point, because NVDA is about 6.5% of VTI and the other valued stocks each move a little.
+
+Reasoning: The model's terminal cash flow is NOPAT × (1 − g / RONIC), with g = 3%. At RONIC = 0.20, NVDA reinvests 15% of its NOPAT to grow at 3% and keeps 85% as cash flow. At 0.10, it has to reinvest 30% and keeps only 70%. That is about 18% less terminal cash flow. Most of NVDA's value sits in the terminal value, so the per-share value falls by a bit less than 18%.
+
+RONIC is a judgment about NVDA's moat after year 5: how much it earns on each new dollar it invests. NVDA's data center business and strong position in the industry are what justify 0.20. The stock's fall from about $251 to roughly $150 after Jensen Huang's resignation, his return and the ongoing investigation are a reason to test the weaker case. If leadership turmoil wears down that advantage, new investment earns less, growth costs more capital, and the business is worth less. This run puts a number on that risk.
+
+Decision effect: 60/0/0/0/40 (BIL 60 / VXUS 40) holds no VTI, so it holds no NVDA. A lower VTI estimate makes VTI even less attractive, so the weights should not change and PASS stays PASS. The volatility you'd expect from the leadership news doesn't enter this run, because the mandate measures risk from historical prices, not from the DCF.
 
 | Field | Entry |
 |---|---|
-| Input changed | _(student)_ |
-| Old value (units) | _(student)_ |
-| New value (units) | _(student)_ |
-| Expected direction of the output (AI off) | _(student)_ |
-| Expected decision effect (AI off) | _(student)_ |
-| Prediction commit (link and time) | _(commit and push this table before running anything)_ |
-| Actual output, before → after | _(paste `python integration.py` output, both runs)_ |
+| Input changed | `RONIC` in `stock_valuation.py`: return on new invested capital after year 5; sets terminal reinvestment g / RONIC |
+| Old value (units) | 0.20 (20% a year) |
+| New value (units) | 0.10 (10% a year) |
+| Expected direction of the output (AI off) | NVDA's value falls roughly 10–15%; VTI's estimate falls by a fraction of a point (prediction above) |
+| Expected decision effect (AI off) | Weights stay 60 / 0 / 0 / 0 / 40; PASS stays PASS (prediction above) |
+| Prediction commit (link and time) | _(filled in after this commit is pushed)_ |
+| Actual output, before → after | _(student: paste `python integration.py` output at 0.20 and at 0.10)_ |
 | Decision changes? | _(student)_ |
 | Why it matched, or not | _(student)_ |
 
