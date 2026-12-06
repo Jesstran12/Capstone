@@ -54,8 +54,8 @@ t_mb, t_dec, t_desk, t_corp, t_inv, t_cross, t_ai = st.tabs(
 
 
 @st.cache_data(show_spinner="Valuing the desk...")
-def desk_run(use_ai, nvda_w, _cache_version):
-    tickers = [t for t in sv.dd.POOL if __import__("os").path.exists(f"{sv.DESK}/facts/{t}.json")]
+def desk_run(use_ai, nvda_w, _cache_version, desk_key=()):
+    tickers = sv.dd.desk_tickers()
     admitted = ad.admitted_drivers(tickers, live=False) if use_ai else {}
     rows = sv.desk(ai=admitted)
     w = sv.vti_weights(rows, None if abs(nvda_w - ig.NVDA_IN_VTI) < 1e-9 else nvda_w)   # source value: N-PORT
@@ -159,7 +159,7 @@ with t_dec:
 with t_desk:
     st.subheader("VTI's largest holdings, valued with Project 1's method; AI reads each 10-K")
     use_ai = st.toggle("Use AI-proposed drivers where the guard admitted them", value=True)
-    rows, admitted, lt = desk_run(use_ai, weight, cache_version())
+    rows, admitted, lt = desk_run(use_ai, weight, cache_version(), tuple(sv.dd.desk_tickers()))
     st.caption(f"As of {rows[0]['price_date']}. Risk-free {rows[0]['rf'] * 100:.2f}% (DGS10 known {rows[0]['rf_date']}, the same "
                f"source as the portfolio), ERP {sv.ERP:.2%}, terminal growth {sv.TERMINAL_GROWTH:.0%}, RONIC {sv.RONIC:.0%}. "
                f"VTI weights from market caps, scaled so NVDA = {weight:.1%}. AI drivers admitted for {len(admitted)} stocks.")
@@ -184,6 +184,61 @@ with t_desk:
                                 "BIL / IEF / LQD / VTI / VXUS": " / ".join(map(str, x["weights"])) if x["weights"] else "no mix passes",
                                 "Verdict": x["verdict"]} for c, x in lt.items()]), hide_index=True)
     st.caption("Asymmetry: VXUS's history is still used as its estimate; its holdings are not valued.")
+
+    with st.expander("Evaluate another stock (any US-listed SEC registrant; same pipeline as the desk)"):
+        import new_stock as ns
+        st.caption("Fetches 10-K facts filed by 2026-09-30, the latest 10-K's MD&A and prices to 2026-09-30 (needs internet "
+                   "and SEC_USER_AGENT), values it with the desk's engine, and shows what the look-through would do. "
+                   "Optional AI calls go through the same guards (needs GENAI_API_KEY; each call can take a minute). "
+                   "A stock is a what-if until you add it to the desk.")
+        c1, c2 = st.columns([1, 2])
+        new_t = c1.text_input("Ticker", max_chars=10, placeholder="e.g. MU").strip().upper()
+        want_ai = c2.checkbox("Also run its AI calls (drivers, three memos, brief)")
+        if st.button("Evaluate", disabled=not new_t):
+            with st.spinner(f"Fetching and valuing {new_t}..."):
+                try:
+                    st.session_state["new_stock"] = ns.evaluate_new(new_t, ai=want_ai, live=True if want_ai else None)
+                except BaseException as err:     # SystemExit when SEC_USER_AGENT is missing
+                    st.session_state["new_stock"] = {"ticker": new_t, "problems": [str(err)], "result": None}
+        r = st.session_state.get("new_stock")
+        if r:
+            if r["result"] is None:
+                st.warning(f"{r['ticker']}: not evaluated: {'; '.join(r['problems'])}")
+            else:
+                res = r["result"]
+                for p_ in r["problems"]:
+                    st.caption("Note: " + p_)
+                st.markdown(f"**{res['company']} ({r['ticker']})**, price ${res['price']:.2f} on {res['price_date']}")
+                if not res["covered"]:
+                    st.info("Not valued: " + (res.get("reason") or ""))
+                else:
+                    cs = res["cases"]
+                    f_ = lambda v: "n/a" if v is None else f"${v:,.2f}"   # noqa: E731
+                    m1, m2, m3, m4 = st.columns(4)
+                    m1.write(f"Value low / base / high: {f_(cs['Low']['per_share'])} / {f_(cs['Base']['per_share'])} / {f_(cs['High']['per_share'])}")
+                    ir = cs["Base"]["implied_return"]
+                    m2.write(f"Implied return: {'n/a' if ir is None else f'{ir:+.1f}%'} a year (history {res['hist_return']:.1f}%)")
+                    m3.write(f"Weight in VTI: {res['vti_weight'] * 100:.2f}%")
+                    m4.write(f"Drivers: {r['drivers']}")
+                    w, wo = r["what_if"]["with"], r["what_if"]["without"]
+                    if wo:
+                        st.write(f"What-if: VTI estimate {wo['vti_new']:.2f}% → {w['vti_new']:.2f}% with {r['ticker']}; portfolio "
+                                 f"{' / '.join(map(str, wo['weights']))} → {' / '.join(map(str, w['weights']))}, {w['verdict']}.")
+                    if r.get("ai"):
+                        a_ = r["ai"]
+                        st.write(f"AI: drivers {a_['drivers']['status']} "
+                                 f"{'(' + '; '.join(a_['drivers'].get('problems') or []) + ')' if a_['drivers'].get('problems') else ''}; "
+                                 f"memos {', '.join(m['status'] for m in a_['memos'].values())}; brief {a_.get('brief', {}).get('status')}")
+                if r.get("on_desk"):
+                    if r["ticker"] not in sv.dd.POOL and st.button(f"Remove {r['ticker']} from the desk"):
+                        ns.remove(r["ticker"])
+                        st.cache_data.clear()
+                        st.success("Removed; the desk and the decision are back to the committed basket.")
+                elif st.button(f"Add {r['ticker']} to the desk"):
+                    ns.add(r["ticker"], note="added from the app")
+                    st.cache_data.clear()
+                    st.success(f"{r['ticker']} added (data/desk/added.json). The desk, look-through and Morning Book now "
+                               "include it; commit the file and its data to make it part of the record.")
 
     covered = [r["ticker"] for r in rows if r["covered"]]
     pick = st.selectbox("Stock detail", covered)

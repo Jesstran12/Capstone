@@ -19,6 +19,7 @@ import csv
 import datetime as dt
 import json
 import os
+import re
 
 import desk_data as dd
 
@@ -258,6 +259,33 @@ def vti_holdings(path=None):
         if r["% of net assets"]:
             out[k] = out.get(k, 0.0) + float(r["% of net assets"]) / 100
     return out
+
+
+_SUFFIX = re.compile(r"\b(INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|LTD|LIMITED|PLC|HOLDINGS?|GROUP|THE|"
+                     r"CLASS [A-C]|CL [A-C]|NV|N V|SA|AG|LP|L P|/[A-Z]{2}/?)\b")
+
+
+def name_key(name):
+    """Company name reduced for matching SEC's names to N-PORT's ('Micron Technology, Inc.' ~ 'Micron Technology Inc')."""
+    n = re.sub(r"&AMP;|&", " AND ", (name or "").upper())
+    n = re.sub(r"\(.*?\)|/[A-Z]+/?", " ", n)
+    n = re.sub(r"[^A-Z0-9 ]", " ", n)
+    return " ".join(_SUFFIX.sub(" ", n).split())
+
+
+def weight_by_name(company, path=None):
+    """VTI weight (decimal) of the holding whose N-PORT name matches `company`, summing share classes; None when
+    no single company matches. Used for stocks outside the CUSIP map (newly evaluated tickers)."""
+    path = path or VTI_HOLDINGS_FILE
+    if not os.path.exists(path):
+        return None
+    key = name_key(company)
+    if not key:
+        return None
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(line for line in f if not line.startswith("#")))
+    hits = [r for r in rows if r.get("asset_cat") == "EC" and name_key(r["name"]) == key and r["% of net assets"]]
+    return sum(float(r["% of net assets"]) for r in hits) / 100 if hits else None
 
 
 def nvda_weight_in_vti(path=None):

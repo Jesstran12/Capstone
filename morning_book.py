@@ -102,7 +102,7 @@ def _decision():
     if _DECISION is None:
         import ai_desk as ad
         import stock_valuation as sv
-        tickers = [t for t in sv.dd.POOL if os.path.exists(os.path.join(sv.DESK, "facts", f"{t}.json"))]
+        tickers = sv.dd.desk_tickers()
         base = ig.base_estimates()
         lt = sv.look_through(sv.desk(ai=ad.admitted_drivers(tickers, live=False)), "Base", est=base)
         returns = list(base["returns"])

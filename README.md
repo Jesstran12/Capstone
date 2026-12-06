@@ -119,6 +119,19 @@ they say waits for the guarded AI reading.
 Same rule as the desk: **code collects every number; AI reads text; code decides.** The page opens on
 committed data at the as-of date, so the cold run never depends on a live API; live data is a refresh button.
 
+## Evaluate a stock that is not on the desk
+
+An analyst can run any US-listed SEC registrant through the desk's pipeline without editing code: in the app,
+**Stock desk → Evaluate another stock**, or `python new_stock.py MU` (add `--ai` for its AI calls, `--add` to
+put it on the desk, `--remove` to take it off). The same steps as the 25 desk stocks: 10-K facts filed by
+2026-09-30, the latest 10-K's MD&A and prices to 2026-09-30; the same valuation engine; the same guarded,
+cached AI calls; its weight in VTI from VTI's N-PORT, matched by company name; and a what-if showing VTI's
+estimate and the portfolio with and without it. Banks and insurers are flagged by SEC industry code. A stock
+stays a what-if until it is added; added tickers live in `data/desk/added.json` (data, not code), and adding
+one changes the system's numbers, so commit it on purpose. Fetching needs internet and `SEC_USER_AGENT`.
+Example (2026-12-06): Micron (MU, 1.80% of VTI) is valued at $53.98 against $1,065.11 on history-only drivers;
+adding it would move the base-case VTI estimate from −2.03% to −3.90%, and the portfolio stays 60 / 0 / 0 / 0 / 40, PASS.
+
 ## Run it
 
 Python 3.12 or later (tested on 3.15.2, macOS). No credentials are needed except for the optional live AI call.
@@ -155,6 +168,7 @@ Each project still runs on its own from its folder (`project1-nvda/README.md`,
 | [`ai_triggers.py`](ai_triggers.py) | **The AI component.** `extract_trigger_facts` (the GenAI Studio call), `guard` (the output check), `evaluate_triggers` (code decides), `run_manual` (fallback protocol) |
 | [`desk_data.py`](desk_data.py), [`stock_valuation.py`](stock_valuation.py), [`ai_desk.py`](ai_desk.py) | **The stock desk:** data, generic valuation and look-through, the four AI tasks and their guards |
 | [`data/desk/`](data/desk/), [`data/ai_cache/`](data/ai_cache/) | Cached point-in-time facts, prices and MD&A excerpts; every AI call's prompt and raw output |
+| [`new_stock.py`](new_stock.py) | **Evaluate any stock:** fetch, value, AI and what-if look-through for a ticker not on the desk; `add`/`remove` keep the desk list in `data/desk/added.json` |
 | [`market_data.py`](market_data.py), [`morning_book.py`](morning_book.py), [`track_record.py`](track_record.py), [`ai_filings.py`](ai_filings.py) | **Morning Book:** rates and filings, the daily page, the replayed track record, the 8-K reader. Plan: [`docs/morning-book-plan.md`](docs/morning-book-plan.md) |
 | [`data/market/`](data/market/) | Cached FRED series, EDGAR filing lists, the VTI holdings file and the event calendar (filled as each piece is built) |
 | [`app.py`](app.py) | Streamlit app, layout only: Decision, Stock desk, Corporate, Investment + hand-off, Cross-component tests, AI triggers |

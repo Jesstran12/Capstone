@@ -35,7 +35,7 @@ with ThreadPoolExecutor(3) as pool:      # round 1: independent calls
     jobs += [pool.submit(step, f"XOM memo {p}", lambda p=p: ad.investor_memo("XOM", p, live=True)) for p in ad.PERSONAS]
     [j.result() for j in jobs]
 
-tickers = [t for t in sv.dd.POOL if os.path.exists(os.path.join(sv.DESK, "facts", f"{t}.json"))]
+tickers = sv.dd.desk_tickers()
 rows = sv.desk(ai=ad.admitted_drivers(tickers, live=False))   # round 2: needs XOM's drivers
 xom = next(r for r in rows if r["ticker"] == "XOM")
 step("XOM brief", lambda: ad.committee_brief(xom, live=True))

@@ -1,5 +1,6 @@
 """Stock desk tests: point-in-time data, the generic engine, the P1 cross-check, the AI guards."""
 import json
+import pytest
 import os
 import sys
 
@@ -216,3 +217,51 @@ def test_a_fresh_clone_finds_the_cached_ai_answers():
     models = {json.load(open(p)).get("model") for p in glob.glob(os.path.join(ROOT, "data", "ai_cache", "*.json"))}
     assert models == {default}
     assert f'GENAI_MODEL="{default}"' in open(os.path.join(ROOT, ".env.example")).read()
+
+
+# ---------------------------------------------------------------- evaluating a stock not on the desk
+def test_name_matching_finds_vti_weights_for_stocks_outside_the_cusip_map():
+    import market_data as md
+    assert md.name_key("Micron Technology, Inc.") == md.name_key("MICRON TECHNOLOGY INC") == "MICRON TECHNOLOGY"
+    assert md.name_key("Costco Wholesale Corp /NEW") == "COSTCO WHOLESALE"
+    assert md.weight_by_name("Micron Technology, Inc.") > 0.01
+    assert md.weight_by_name("Alphabet Inc.") == pytest.approx(md.vti_holdings()["GOOGL"] + md.vti_holdings()["GOOG"])
+    assert md.weight_by_name("No Such Company Ltd") is None
+
+
+def test_financial_firms_are_flagged_by_sic_code():
+    assert dd.is_financial("JPM") and dd.is_financial("XYZ", {"sic": "6021"}) and dd.is_financial("XYZ", {"sic": "6311"})
+    assert not dd.is_financial("XYZ", {"sic": "3674"}) and not dd.is_financial("XYZ", {})
+
+
+def test_added_tickers_live_in_data_not_code(tmp_path, monkeypatch):
+    import new_stock as ns
+    monkeypatch.setattr(dd, "ADDED_FILE", str(tmp_path / "added.json"))
+    assert dd.added() == []
+    ns.add("XOM")                                   # in POOL already: nothing to add
+    assert dd.added() == []
+    monkeypatch.setattr(dd, "POOL", [t for t in dd.POOL if t != "XOM"])
+    assert "XOM" not in dd.desk_tickers()
+    ns.add("XOM")
+    assert [a["ticker"] for a in dd.added()] == ["XOM"] and "XOM" in dd.desk_tickers()
+    ns.remove("XOM")
+    assert "XOM" not in dd.desk_tickers()
+
+
+def test_a_new_stock_runs_the_desk_pipeline_offline_and_shows_a_what_if(tmp_path, monkeypatch):
+    """A cached stock taken off the desk goes through the same valuation, AI cache and look-through; nothing is
+    fetched when its data is cached, and the committed decision is unchanged until it is added."""
+    import new_stock as ns
+    monkeypatch.setattr(dd, "ADDED_FILE", str(tmp_path / "added.json"))
+    monkeypatch.setattr(dd, "POOL", [t for t in dd.POOL if t != "XOM"])
+    monkeypatch.setattr(ns, "fetch", lambda t: (_ for _ in ()).throw(AssertionError("must not fetch cached data")))
+    r = ns.evaluate_new("XOM")
+    assert r["on_desk"] is False and r["result"]["covered"] and r["drivers"] == "AI (admitted)"
+    w, wo = r["what_if"]["with"], r["what_if"]["without"]
+    assert w["vti_new"] != wo["vti_new"] and w["covered_weight"] > wo["covered_weight"]
+    assert r["result"]["vti_weight"] == pytest.approx(md_weight("XOM"))
+
+
+def md_weight(t):
+    import market_data as md
+    return md.vti_holdings()[t]

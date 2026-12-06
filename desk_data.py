@@ -31,6 +31,7 @@ PRICE_START = "2021-10-01"
 # from its predecessor registrant's filings (SUCCESSORS below).
 POOL = ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "LLY", "JPM", "V", "WMT",
         "ORCL", "MA", "NFLX", "COST", "JNJ", "HD", "PG", "ABBV", "UNH", "PLTR", "AMD", "BAC", "XOM"]
+ADDED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "desk", "added.json")
 FINANCIALS = {"JPM", "BAC"}   # an FCFF DCF does not fit a bank; valued as "method not applicable"
 
 SEC_TICKERS = "https://www.sec.gov/files/company_tickers.json"
@@ -70,6 +71,29 @@ LINES = {
     "liabilities": ("instant", ["Liabilities"]),
 }
 YEARS = 5
+
+
+def added():
+    """Tickers added to the desk from the app or new_stock.py (data, not code): [{ticker, added, note}]."""
+    if not os.path.exists(ADDED_FILE):
+        return []
+    with open(ADDED_FILE) as f:
+        return json.load(f)
+
+
+def desk_tickers():
+    """The desk: POOL plus added tickers, each only if its data is cached."""
+    names = POOL + [a["ticker"] for a in added() if a["ticker"] not in POOL]
+    return [t for t in names if os.path.exists(os.path.join(DESK, "facts", f"{t}.json"))]
+
+
+def is_financial(ticker, facts=None):
+    """Banks, brokers and insurers (SEC SIC 6000-6499): an FCFF DCF does not fit. JPM and BAC are listed by hand;
+    a newly evaluated stock is checked by the SIC code stored with its facts."""
+    if ticker in FINANCIALS:
+        return True
+    sic = (facts or {}).get("sic")
+    return bool(sic) and 6000 <= int(sic) <= 6499
 
 
 def _get(url, headers, raw=False):

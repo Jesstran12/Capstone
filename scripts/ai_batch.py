@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import ai_desk as ad          # noqa: E402
 import stock_valuation as sv  # noqa: E402
 
-tickers = [t for t in sv.dd.POOL if os.path.exists(os.path.join(sv.DESK, "facts", f"{t}.json"))]
+tickers = sv.dd.desk_tickers()
 skip = sv.dd.FINANCIALS | {"V"}
 
 

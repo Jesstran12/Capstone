@@ -300,7 +300,7 @@ def committee_brief(res, live=None):
 
 def run_all(tickers=None, live=None):
     """Every AI task for every covered stock; prints a one-line status each (used for the live batch)."""
-    tickers = tickers or [t for t in dd.POOL if os.path.exists(os.path.join(dd.DESK, "facts", f"{t}.json"))]
+    tickers = tickers or dd.desk_tickers()
     for t in tickers:
         d = propose_drivers(t, live)
         m = [investor_memo(t, p, live)["status"] for p in PERSONAS]

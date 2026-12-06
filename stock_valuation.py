@@ -208,8 +208,8 @@ def evaluate(ticker, est=None, ai_drivers=None, rf=None, horizon=ig.HORIZON_YEAR
     price = closes[price_date]
     out = {"ticker": ticker, "company": facts["company"], "price": price, "price_date": price_date,
            "rf": rf_val, "rf_date": rf_date, "covered": False}
-    if ticker in dd.FINANCIALS:
-        return {**out, "reason": "bank: an FCFF DCF does not fit (deposits are its raw material, not debt)"}
+    if dd.is_financial(ticker, facts):
+        return {**out, "reason": "bank or financial firm: an FCFF DCF does not fit (deposits are its raw material, not debt)"}
     if not facts.get("shares"):
         return {**out, "reason": "no total share count in XBRL (multi-class shares reported only by class)"}
     out["shares"] = facts["shares"]
@@ -253,7 +253,14 @@ def vti_weights(results, nvda_weight=None):
         if h is not None:
             h = {**h, "GOOGL": h.get("GOOGL", 0.0) + h.get("GOOG", 0.0)}
             scaled = _cap_weights(results, h["NVDA"])
-            return {r["ticker"]: h.get(r["ticker"], scaled[r["ticker"]]) for r in results if r.get("market_cap")}
+            out = {}
+            for r in results:
+                if r.get("market_cap"):
+                    w = h.get(r["ticker"])
+                    if w is None:
+                        w = md.weight_by_name(r["company"])
+                    out[r["ticker"]] = scaled[r["ticker"]] if w is None else w
+            return out
         nvda_weight = ig.NVDA_IN_VTI
     return _cap_weights(results, nvda_weight)
 
@@ -271,7 +278,7 @@ def desk(tickers=None, ai=None, est=None):
     """Evaluate every stock. `ai`: {ticker: admissible driver proposal}."""
     est = est or ig.base_estimates()
     rf = risk_free()
-    tickers = tickers or [t for t in dd.POOL if os.path.exists(os.path.join(DESK, "facts", f"{t}.json"))]
+    tickers = tickers or dd.desk_tickers()
     results = [evaluate(t, est, (ai or {}).get(t), rf) for t in tickers]
     w = vti_weights(results)
     for r in results:

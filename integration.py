@@ -267,7 +267,7 @@ def main():
 
     import ai_desk as ad            # the stock desk (imports this module, so loaded here)
     import stock_valuation as sv
-    admitted = ad.admitted_drivers([t for t in sv.dd.POOL if os.path.exists(os.path.join(sv.DESK, "facts", f"{t}.json"))], live=False)
+    admitted = ad.admitted_drivers(sv.dd.desk_tickers(), live=False)
     print(f"\nStock desk: VTI's largest holdings, AI drivers admitted for {len(admitted)} (cached or live runs only)")
     sv.main(ai=admitted)
     rows = sv.desk(ai=admitted)
