@@ -221,12 +221,12 @@ check failed or which number you corrected by reading the release yourself, and 
 
 | Field | Entry |
 |---|---|
-| Date, model, route (API or manual) | |
-| Release used (source link) | |
-| Raw output (or file) | |
-| What was wrong or challenged | |
-| How it was found (guard message or your own check) | |
-| Correction and resulting trigger status | |
+| Date, model, route (API or manual) | 2026-12-06 17:22 −0500, `llama3.3:70b`, Purdue GenAI Studio API (`ai_filings.morning_note`) |
+| Release used (source link) | The Morning Book page for 2026-12-05 vs 2026-09-30 (`python morning_book.py 2026-12-05 2026-09-30`), built by code from NVIDIA's Item 5.02 8-Ks of 2026-11-12 (<https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/>) and 2026-11-23 (accession 0001045810-26-000090), FRED and the mandate measures |
+| Raw output (or file) | [`data/ai_cache/note-bd023c74573a68a4e3ef45e2.json`](../data/ai_cache/note-bd023c74573a68a4e3ef45e2.json): "The mandate room shows that M2 and M3 are close to wrong with measured values of 0.00 and 60.00. What is wrong is not explicitly stated in the report, but areas for concern may be identified. New information includes the 8-K filings from various companies such as NVDA, MSFT, and META, and upcoming events like the FOMC meeting on 2026-12-08 and 2026-12-09." Guard result: admitted |
+| What was wrong or challenged | Two conclusions are false, and the fact a committee member most needs is missing. (1) It calls M2 and M3 "close to wrong." M3 has the most room of any rule: the reserve is 60.00% against a 4.0% minimum, so 56.00 points. M2's +0.00 is structural, because IEF, LQD and VTI sit at 0%, which long-only allows, and the market can't push them below it. The rule that actually is close to wrong is M5: the return estimate is 6.54% against the 6.5% objective, 0.04 points of room, and BIL's return only has to slip from 3.73% to 3.66% to break it. The note never mentions M5. (2) It says "what is wrong is not explicitly stated in the report." The trigger board shows one trigger fired: NVIDIA's Item 5.02 8-Ks (2026-07-02, 2026-11-12, 2026-11-23), two of which name a top officer. The note mentions NVDA only among "various companies" filing 8-Ks. It also skips the two "not known" triggers, even though NVIDIA's earnings 8-K (Item 2.02, 2026-11-17) is on file to read. |
+| How it was found (guard message or your own check) | The guard admitted it. Every number in the note (0.00, 60.00, the FOMC dates) appears on the printed page, and it has no buy/sell wording. The guard checks numbers, not conclusions. I found the errors by reading the note line by line against the page it was written from: the mandate-room table (M3 room +56.00, M5 room +0.04) and the trigger board (one fired, two not known). |
+| Correction and resulting trigger status | Reject the note: it isn't shown to the committee, and the page's panels stand on their own. The code check that would have caught it: require the note to name every fired trigger and the rule with the least room among those the market can move (M3–M7; today M5), and refuse it otherwise. The trigger stays fired. Code decided it from EDGAR's item codes and the guarded 8-K readings. The note only describes the page and can't change a trigger's status. |
 
 ## 6. Named AI uses in building the system
 

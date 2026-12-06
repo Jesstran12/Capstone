@@ -29,7 +29,7 @@ _(create the repository and push before submitting; grant the instructional team
 - [ ] The two statements open the README, memo, each video and the launch post
 - [x] Locked prediction written AI-off, committed and pushed before the run; result filled in
 - [x] Live AI batch (`python ai_desk.py`) run and cached; at least one refused or corrected output recorded
-- [ ] One live (or manual-protocol) AI run on a real release, with the challenge or correction recorded
+- [x] One live AI run on real filings (NVIDIA 8-Ks, morning note), with the challenge recorded (§5)
 - [x] NVDA weight in VTI verified (Vanguard's SEC N-PORT filings: 30 Jun for the decision, 30 Sep as cross-check)
 - [ ] Final two-part recommendation written in the memo
 - [ ] Cold run from a fresh clone recorded (two automated runs recorded in §8; the student's own run still to do)
