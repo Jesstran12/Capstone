@@ -77,9 +77,48 @@ Decision effect: 60/0/0/0/40 (BIL 60 / VXUS 40) holds no VTI, so it holds no NVD
 | Expected direction of the output (AI off) | NVDA's value falls roughly 10–15%; VTI's estimate falls by a fraction of a point (prediction above) |
 | Expected decision effect (AI off) | Weights stay 60 / 0 / 0 / 0 / 40; PASS stays PASS (prediction above) |
 | Prediction commit (link and time) | <https://github.com/Jesstran12/Capstone/commit/a992cd187abf3b94d6b0fc7d7e9da5a278878cf0>, 2026-12-05 21:51:37 −0500, pushed before the run |
-| Actual output, before → after | _(student: paste `python integration.py` output at 0.20 and at 0.10)_ |
-| Decision changes? | _(student)_ |
-| Why it matched, or not | _(student)_ |
+| Actual output, before → after | **RONIC = 0.20 (before):**<br>`NVDA       5546   6.50   228.38    53.53   38.48   73.27  1.78  13.1    52.5   -12.1  +44.0`<br>`Look-through Low : 38.8% of VTI valued; VTI 12.51% -> -4.39%; 60 / 0 / 0 / 0 / 40 PASS`<br>`Look-through Base: 38.8% of VTI valued; VTI 12.51% -> -1.74%; 60 / 0 / 0 / 0 / 40 PASS`<br>`Look-through High: 38.8% of VTI valued; VTI 12.51% -> 0.58%; 60 / 0 / 0 / 0 / 40 PASS`<br>**RONIC = 0.10 (after):**<br>`NVDA       5546   6.50   228.38    47.68   34.65   64.59  1.78  13.1    52.5   -13.8  +49.1`<br>`Look-through Low : 38.8% of VTI valued; VTI 12.51% -> -4.97%; 60 / 0 / 0 / 0 / 40 PASS`<br>`Look-through Base: 38.8% of VTI valued; VTI 12.51% -> -2.45%; 60 / 0 / 0 / 0 / 40 PASS`<br>`Look-through High: 38.8% of VTI valued; VTI 12.51% -> -0.28%; 60 / 0 / 0 / 0 / 40 PASS`<br>Unchanged in both runs: Project 1's NVDA value $123.93 ($120.43 at DGS10); NVDA-only hand-off, P1 base case, VTI 9.16%, 60 / 0 / 0 / 0 / 40 PASS. Full per-stock comparison below. |
+| Decision changes? | No. The weights stayed 60/0/0/0/40 (BIL 60 / VXUS 40) and the verdict stayed PASS in all three cases (see the result below) |
+| Why it matched, or not | See the student's result below |
+
+
+### Result (student, written after the run)
+
+Result: NVDA's desk value fell 10.9%, from $53.53 to $47.68. VTI's estimate fell 0.71 pp in the base case (0.58 low, 0.86 high). The weights stayed 60/0/0/0/40 (BIL 60 / VXUS 40) and the verdict stayed PASS in all three cases. The direction, the size and the decision matched my prediction. The reason I gave for VTI's move did not.
+
+Why NVDA fell about 11%: The terminal cash flow is NOPAT × (1 − g / RONIC), with g = 3%. Cutting RONIC from 0.20 to 0.10 drops the share of NOPAT NVDA keeps from 85% to 70%, a 17.6% cut to terminal cash flow. The year 1–5 cash flows don't change. About two thirds of NVDA's value is terminal, so the value falls by about 62% of 17.6%, which is 10.9%. Stocks with more than 80% of value in the terminal, like WMT, UNH and ABBV, fell 16–18%.
+
+Why VTI fell: Not because of NVDA. The look-through uses Project 1's NVDA value ($123.93, use_p1_for_nvda=True), and Project 1's terminal value has no RONIC term, so NVDA's slice of VTI didn't change. The 0.71 pp came from the other 20 valued stocks, each adding its VTI weight times its change in implied return. AAPL, MSFT and GOOGL contributed about 0.11–0.12 pp each.
+
+Decision effect: The portfolio holds no VTI, so a lower VTI estimate only makes VTI less attractive. The weights and PASS didn't change.
+
+What I'd change: Project 1 and the desk value NVDA with different terminal assumptions. Before using RONIC as a lever on NVDA, the hand-off should add RONIC to Project 1's terminal value or run the look-through with use_p1_for_nvda=False.
+
+Per-stock comparison (base case, from the two runs):
+
+| Stock | Value at 0.20 | Value at 0.10 | Change | Implied return, 0.20 → 0.10 |
+|---|---:|---:|---:|---|
+| NVDA | $53.53 | $47.68 | -10.9% | -12.1% → -13.8% |
+| AAPL | $93.55 | $81.66 | -12.7% | -12.6% → -14.7% |
+| GOOGL | $99.72 | $86.61 | -13.1% | -11.8% → -14.0% |
+| MSFT | $270.07 | $232.76 | -13.8% | -2.4% → -5.0% |
+| AMZN | $53.98 | $46.29 | -14.2% | -15.3% → -17.5% |
+| META | $243.14 | $209.07 | -14.0% | -9.4% → -11.8% |
+| AVGO | $48.99 | $43.46 | -11.3% | -21.7% → -23.3% |
+| TSLA | $22.88 | $20.50 | -10.4% | -30.1% → -31.3% |
+| LLY | $491.02 | $415.40 | -15.4% | -8.0% → -10.7% |
+| AMD | $15.45 | $14.11 | -8.7% | -38.1% → -39.0% |
+| WMT | $37.33 | $31.11 | -16.7% | -10.2% → -13.1% |
+| JNJ | $158.04 | $134.46 | -14.9% | -2.5% → -5.4% |
+| MA | $322.95 | $279.02 | -13.6% | -1.2% → -3.8% |
+| PLTR | $6.61 | $6.10 | -7.7% | -37.2% → -38.0% |
+| ABBV | $144.56 | $118.54 | -18.0% | -3.9% → -7.3% |
+| ORCL | $45.20 | $39.12 | -13.5% | -8.2% → -10.5% |
+| COST | $245.70 | $213.53 | -13.1% | -13.8% → -15.9% |
+| PG | $116.54 | $99.14 | -14.9% | 3.4% → 0.4% |
+| UNH | $659.07 | $555.64 | -15.7% | 20.7% → 17.0% |
+| NFLX | $38.69 | $33.88 | -12.4% | 0.3% → -2.0% |
+| HD | $162.63 | $135.69 | -16.6% | -0.9% → -4.1% |
 
 ## 5. The AI components
 
