@@ -102,12 +102,12 @@ wrong, and what changed?** Plan, build order and status: [docs/morning-book-plan
 | Piece | File | Status |
 |---|---|---|
 | Repair R1: one terminal assumption for NVDA (the Locked run showed the look-through ignores RONIC for NVDA) | `integration.py` | planned |
-| Repair R2: NVDA's weight in VTI from Vanguard's holdings file, replacing the 6.5% judgment | `market_data.nvda_weight_in_vti` | built; **waits for the holdings file** (saved by hand); until then the page shows the judgment, labelled |
+| Repair R2: NVDA's weight in VTI from Vanguard's holdings file, replacing the 6.5% judgment | `market_data.nvda_weight_in_vti` | data in: VTI's 30 Sep 2026 holdings from its SEC N-PORT filing; **NVDA 7.15%** (judgment 6.5%). The Morning Book shows it; the decision still uses 6.5% until a Locked prediction is committed and the run is made |
 | Rates (T-bill, 10-year, 2s10s, IG spread) and SEC filing lists with 8-K item codes, cached | [`market_data.py`](market_data.py) | built; caches in `data/market/` (fetched 2026-12-05) |
 | Mandate room per rule, T-bill break-even, trigger board, new filings, calendar, what changed | [`morning_book.py`](morning_book.py), first tab of the app | built; `calendar.csv` has no events yet (entered by hand, one source link per row) |
 | Track record: the search and mandate replayed at every month-end, 2023-11 to 2026-09 | [`track_record.py`](track_record.py) | built: a passing mix in 24 of 35 months (69%); 0 loss-limit breaches in the 12 months with a full 12-month hold; mean one-way turnover 7.0%, largest 20.0% |
 | 8-K reader and morning note (GenAI Studio, guarded, cached) | [`ai_filings.py`](ai_filings.py) | built and tested; **not yet run live** (GenAI Studio timed out on 2026-12-05), so the page shows item codes only and "not known" for the Item 5.02 trigger |
-| Acceptance tests, written before the code | [`tests/test_morning_book.py`](tests/test_morning_book.py) | 10 pass; 1 skipped until the Vanguard file is committed |
+| Acceptance tests, written before the code | [`tests/test_morning_book.py`](tests/test_morning_book.py) | 11 pass |
 
 Run it: `python morning_book.py 2026-12-05 2026-09-30` (as-of, previous) or `python track_record.py`.
 On 2026-12-05 the page lists NVIDIA's Item 5.02 8-Ks of 2026-11-12 and 2026-11-23 from EDGAR's index; what

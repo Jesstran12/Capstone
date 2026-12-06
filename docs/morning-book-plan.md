@@ -71,7 +71,7 @@ replayed point-in-time without each month's filings, so the replay tests the inv
 | # | Item | Files | Status |
 |---|---|---|---|
 | 1 | Repairs R1 and R2, with a second Locked Changed-Input Record | `integration.py`, `market_data.py` | not started |
-| 2 | Morning Book data layer: FRED and EDGAR fetch + cache, as-of filter | `market_data.py` | built; R2 waits for the holdings file |
+| 2 | Morning Book data layer: FRED and EDGAR fetch + cache, as-of filter | `market_data.py` | built; R2 data in (N-PORT, NVDA 7.15%), not yet wired into the decision |
 | 3 | Morning Book panels and `build()` | `morning_book.py` | built |
 | 4 | Morning Book tab, first tab in the app, as-of selector, "refresh" button for live data | `app.py` | built |
 | 5 | Track record replay and its table in the memo | `track_record.py` | replay built; the memo table is the student's |
@@ -108,3 +108,8 @@ Not building: more stocks, more investor personas, streaming prices, a chatbot. 
   Run them with a key: `python -c "import ai_filings, market_data as md; ..."` or the app's live run, once
   GenAI Studio answers.
 - FRED rejected the browser-style header `desk_data` uses; `market_data` sends a plain client header.
+- R2 source: Vanguard's site offers only the current creation basket (share counts, not weights) and no
+  30 Sep download, so the holdings come from the fund's SEC Form NPORT-P for the period ending 2026-09-30
+  (accession 0000036405-26-000663). NVDA 7.145%; AAPL 6.64%; MSFT 5.20%; Alphabet A + C 4.95%.
+- The same filing lists "EXXONMOBIL HOLDI" (CUSIP 30233Q108, 0.92%) among VTI's holdings on 2026-09-30:
+  evidence on the XOM exclusion, which rested on not knowing which entity traded at the as-of date.

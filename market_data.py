@@ -43,7 +43,23 @@ WATCH_ITEMS = {
 }
 FORMS = ("8-K", "10-Q", "10-K")
 
-VTI_HOLDINGS_FILE = os.path.join(MARKET, "vti_holdings_2026-09-30.csv")   # saved by hand from Vanguard, with link
+VTI_HOLDINGS_FILE = os.path.join(MARKET, "vti_holdings_2026-09-30.csv")   # parsed from the N-PORT filing below
+
+# VTI's holdings at the as-of date: Vanguard Index Funds' Form NPORT-P for Vanguard Total Stock Market Index Fund
+# (series S000002848; VTI is one share class, and every class holds the same portfolio), period 2026-09-30,
+# filed 2026-11-27. Point-in-time: the fund's own report of what it held on the as-of date.
+NPORT = {"cik": 36405, "accession": "0000036405-26-000663", "series": "S000002848",
+         "period": "2026-09-30", "filed": "2026-11-27",
+         "url": "https://www.sec.gov/Archives/edgar/data/36405/000003640526000663/primary_doc.xml"}
+# N-PORT identifies holdings by CUSIP, not ticker. CUSIPs for the desk's companies, each read from this filing
+# and checked against the holding's title (Alphabet's class A is GOOGL, class C GOOG).
+CUSIP_TICKER = {"67066G104": "NVDA", "037833100": "AAPL", "594918104": "MSFT", "02079K305": "GOOGL",
+                "02079K107": "GOOG", "023135106": "AMZN", "30303M102": "META", "11135F101": "AVGO",
+                "88160R101": "TSLA", "532457108": "LLY", "46625H100": "JPM", "92826C839": "V",
+                "931142103": "WMT", "68389X105": "ORCL", "57636Q104": "MA", "64110L106": "NFLX",
+                "22160K105": "COST", "478160104": "JNJ", "437076102": "HD", "742718109": "PG",
+                "00287Y109": "ABBV", "91324P102": "UNH", "69608A108": "PLTR", "007903107": "AMD",
+                "060505104": "BAC", "30233Q108": "XOM"}
 
 
 # ---------------------------------------------------------------- FRED
@@ -153,21 +169,45 @@ def filing_text(filing, chars=20000, refresh=False):
         return f.read()
 
 
-# ---------------------------------------------------------------- Vanguard
+# ---------------------------------------------------------------- Vanguard (SEC Form N-PORT)
+def fetch_nport(refresh=False, path=VTI_HOLDINGS_FILE):
+    """Parse the N-PORT filing into the committed holdings file: one row per holding with its CUSIP, title,
+    asset category, value and percent of net assets; `ticker` filled for the desk's companies only."""
+    import html
+    import re
+    if refresh:
+        raw = dd._get(NPORT["url"], dd._sec_headers(), raw=True).decode("utf-8", "replace")
+        head = raw[:raw.find("<invstOrSecs>")]
+        assert NPORT["series"] in head and NPORT["period"] in head, "not the expected fund or period"
+        rows = []
+        for blk in re.findall(r"<invstOrSec>(.*?)</invstOrSec>", raw, re.S):
+            g = lambda t: html.unescape((re.search(rf"<{t}>(.*?)</{t}>", blk) or [None, ""])[1]).strip()  # noqa: E731
+            isin = re.search(r'<isin value="([^"]+)"', blk)
+            rows.append({"ticker": CUSIP_TICKER.get(g("cusip"), ""), "cusip": g("cusip"),
+                         "isin": isin.group(1) if isin else "", "name": g("name"), "title": g("title"),
+                         "asset_cat": g("assetCat"), "value_usd": g("valUSD"), "% of net assets": g("pctVal")})
+        os.makedirs(MARKET, exist_ok=True)
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            f.write(f"# Source: {NPORT['url']} (Form NPORT-P, accession {NPORT['accession']}, series "
+                    f"{NPORT['series']}, period {NPORT['period']}, filed {NPORT['filed']})\n")
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+    return path
+
+
 def vti_holdings(path=VTI_HOLDINGS_FILE):
-    """{ticker: weight as a decimal} from the committed Vanguard holdings file (columns: ticker and a
-    weight in percent, e.g. 'Ticker' and '% of funds'). Weights must sum to about 1."""
+    """{key: weight as a decimal} from the committed holdings file; key is the ticker for the desk's companies,
+    else the CUSIP (or title). Weights are percent of net assets and sum to about 1."""
     if not os.path.exists(path):
-        raise FileNotFoundError(f"{path}: save Vanguard's VTI holdings as of 2026-09-30 here (repair R2)")
+        raise FileNotFoundError(f"{path}: run market_data.fetch_nport(refresh=True) (repair R2)")
     with open(path, newline="", encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
-    tcol = next(c for c in rows[0] if c.strip().lower() in ("ticker", "symbol"))
-    wcol = next(c for c in rows[0] if "%" in c or "weight" in c.lower())
+        rows = list(csv.DictReader(line for line in f if not line.startswith("#")))
     out = {}
     for r in rows:
-        t, w = (r[tcol] or "").strip().upper(), (r[wcol] or "").replace("%", "").strip()
-        if t and w:
-            out[t] = out.get(t, 0.0) + float(w) / 100
+        k = r["ticker"] or (r["cusip"] if r["cusip"] not in ("", "N/A") else r["title"])
+        if r["% of net assets"]:
+            out[k] = out.get(k, 0.0) + float(r["% of net assets"]) / 100
     return out
 
 
@@ -180,7 +220,7 @@ def nvda_weight_in_vti(path=VTI_HOLDINGS_FILE):
 def nvda_weight_or_judgment():
     """(weight, source): the Vanguard file when committed, else the labelled judgment."""
     try:
-        return nvda_weight_in_vti(), "Vanguard holdings file"
+        return nvda_weight_in_vti(), f"VTI N-PORT, {NPORT['period']}"
     except FileNotFoundError:
         import integration as ig
         return ig.NVDA_IN_VTI, "judgment (holdings file not yet committed)"
@@ -191,6 +231,7 @@ FILING_TICKERS = ("NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META")
 
 def main():
     """Refresh every cache: the FRED series, submissions for the Morning Book's tickers, 8-K texts."""
+    fetch_nport(refresh=True)
     for s in FRED_SERIES:
         print(s, fetch_fred(s, refresh=True)[-1])
     for t in FILING_TICKERS:

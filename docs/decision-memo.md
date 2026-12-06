@@ -75,7 +75,7 @@ until the AI driver proposals have run and passed the guard (§4).
 
 | Trigger | Now | Reverses to |
 |---|---|---|
-| Verified NVDA weight in VTI below about 1% (NVDA hand-off alone) | 6.5% assumed | Project 2's original 65 / 0 / 0 / 20 / 15 |
+| Verified NVDA weight in VTI below about 1% (NVDA hand-off alone) | 7.15% verified (VTI N-PORT, 30 Sep 2026); the numbers above still use the 6.5% judgment | Project 2's original 65 / 0 / 0 / 20 / 15 |
 | Admitted AI drivers lift the desk's look-through VTI estimate to 10.5% or more (VTI re-enters at 10 points; at 12.5% the original weights return) | 17 of 21 admitted; −1.75% (base) | the VTI cut is reduced; rerun the search |
 | NVDA price falls below the base value ($120 at the DGS10 rate) with P1's checks passing | $225.51 | P1 re-opens initiation; the VTI cut is unwound |
 | Data Center revenue falls quarter on quarter (AI component, guarded) | not yet read | P1 rebuilds as the low case; the VTI cut stands |
