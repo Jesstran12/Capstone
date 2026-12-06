@@ -147,17 +147,17 @@ Same g (3%), WACC, NOPAT, SBC treatment, bridge and cases as Project 1 at the DG
 
 ### Prediction (student, AI off, committed before the code is written or run)
 
-_(student: what happens to Project 1's NVDA value in each case (low / base / high) and roughly by how much;
-what happens to the NVDA implied return and to VTI's estimate in the NVDA-only hand-off and in the desk
-look-through; whether 60/0/0/0/40 and PASS change; and why, in your own words.)_
+The cot of equity move the terminal multiple by about 11% which I think the price of NVDIA would go down in near future while VTI would drastically drop to as AI contributes big impact onto overall market and this friday, market did not do well. What project 1 misses is it did not anticipate the real life event (Jensen Huan affair, nvidia stock drastically jumped, market crashed). NVDIA would still pass the 60/0/0/0/40
+
+_Facts used: the case inputs and the ~11% terminal-multiple step were explained to me before I wrote this; the prediction and reasoning are mine.
 
 | Field | Entry |
 |---|---|
 | Input changed | NVDA's terminal reinvestment in the hand-off: P1's FY2031 reinvestment (implied 118% return on retained cash) → g / RONIC with RONIC = 0.20, as on the desk |
 | Old value (units) | implied return on new capital ≈ 118% a year (P1 assumption card) |
 | New value (units) | 20% a year (`stock_valuation.RONIC`) |
-| Expected direction of the output (AI off) | _(student)_ |
-| Expected decision effect (AI off) | _(student)_ |
+| Expected direction of the output (AI off) | See the prediction above |
+| Expected decision effect (AI off) | See the prediction above |
 | Prediction commit (link and time) | _(after you commit and push)_ |
 | Actual output, before → after | _(after the run)_ |
 | Decision changes? | _(after the run)_ |
