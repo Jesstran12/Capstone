@@ -17,7 +17,7 @@
 
 **Part 1, the action (proposed):** keep the Riverbend pilot, but **cut US equity (VTI) toward the low
 end of its range and hold the difference in international equity (VXUS)**, with total equity unchanged
-at 35% to 40%. Do not add any direct NVIDIA position.
+at 35% to 40%. Don't add any direct NVIDIA position.
 
 - **Condition:** the cut depends on NVDA's weight inside VTI, now verified at 6.36% (VTI's 30 Jun 2026 N-PORT,
   the latest filed by the as-of date); at that weight the system moves all equity to VXUS, at 3% it would hold VTI 15 / VXUS 25.
