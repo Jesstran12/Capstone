@@ -27,3 +27,14 @@ def test_trade_ticket_balances_and_costs_ten_bp():
 def test_driver_support_flags_quotes_that_never_discuss_the_driver():
     assert ad.driver_support({"quotes": ["Revenue grew 20% on demand."]}) == {"growth": True, "margin": False}
     assert ad.driver_support({"quotes": ["Operating margin expanded."]})["margin"]
+
+
+def test_implied_erp_makes_value_equal_price():
+    import scenario as scn
+    import stock_valuation as sv
+    e = scn.implied_erp("PG")
+    assert e is not None and 0 < e < sv.ERP
+    with scn._assumptions(e, sv.TERMINAL_GROWTH, sv.RONIC):
+        r = sv.evaluate("PG")
+    assert abs(r["cases"]["Base"]["per_share"] / r["price"] - 1) < 1e-3
+    assert sv.ERP == 0.0442

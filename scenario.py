@@ -32,7 +32,7 @@ def _assumptions(erp, terminal_growth, ronic, cases=None):
 
 
 def run(ai=None, rf_shift_bp=0, erp=sv.ERP, terminal_growth=sv.TERMINAL_GROWTH, ronic=sv.RONIC,
-        horizon=ig.HORIZON_YEARS, stock_shifts=None, tickers=None, vxus_return=None):
+        horizon=ig.HORIZON_YEARS, stock_shifts=None, tickers=None, vxus_return=None, include_financials=False):
     """The desk, its look-through per case and the estimate set the mandate search used, under the assumptions.
     stock_shifts: {ticker: (growth_pp, margin_pp)}."""
     est = ig.base_estimates()
@@ -58,7 +58,8 @@ def run(ai=None, rf_shift_bp=0, erp=sv.ERP, terminal_growth=sv.TERMINAL_GROWTH, 
     for r in rows:
         r["vti_weight"] = w.get(r["ticker"])
     rows.sort(key=lambda r: -(r.get("market_cap") or 0))
-    lt = {c: sv.look_through(rows, c, use_p1_for_nvda=False, est=est) for c in ("Low", "Base", "High")}
+    lt = {c: sv.look_through(rows, c, use_p1_for_nvda=False, est=est, include_financials=include_financials)
+          for c in ("Low", "Base", "High")}
     return rows, lt
 
 
@@ -75,3 +76,27 @@ def estimates_with_vti(vti_return, vxus_return=None):
 def judge_mix(weights_pct, vti_return, vxus_return=None):
     """Every mandate rule for a mix the investor sets, with VTI (and VXUS) valued as in the scenario."""
     return pr.judge([w / 100 for w in weights_pct], estimates_with_vti(vti_return, vxus_return))
+
+
+def implied_erp(ticker, ai=None, lo=0.0, hi=0.15):
+    """The equity risk premium at which the desk's base value equals the price (the market's ERP for that stock,
+    given every other assumption). None if not reachable in [lo, hi]."""
+    est = ig.base_estimates()
+    rf = sv.risk_free()
+    drivers = (ai or {}).get(ticker)
+
+    def gap(erp):
+        with _LOCK, _assumptions(erp, sv.TERMINAL_GROWTH, sv.RONIC):
+            r = sv.evaluate(ticker, est, drivers, rf)
+        v = r.get("cases", {}).get("Base", {}).get("per_share") if r.get("covered") else None
+        return None if v is None else v - r["price"]
+    a, b = gap(lo), gap(hi)
+    if a is None or b is None or a * b > 0:
+        return None
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        m = gap(mid)
+        if m is None:
+            return None
+        lo, hi, a = (mid, hi, m) if a * m > 0 else (lo, mid, a)
+    return (lo + hi) / 2

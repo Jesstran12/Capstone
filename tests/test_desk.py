@@ -32,8 +32,18 @@ def test_desk_uses_the_portfolio_risk_free_rate_not_the_course_convention():
 
 
 def test_uncovered_stocks_say_why():
-    for t in ("JPM", "BAC", "V"):
-        assert not BY[t]["covered"] and BY[t]["reason"]
+    assert not BY["V"]["covered"] and BY["V"]["reason"]
+
+
+def test_banks_valued_by_excess_return_and_kept_out_of_the_decision_until_rebaselined():
+    import stock_valuation as sv
+    for t in ("JPM", "BAC"):
+        r = BY[t]
+        assert r["covered"] and r["model"] == "excess return (bank)"
+        lo, base, hi = (r["cases"][c]["per_share"] for c in ("Low", "Base", "High"))
+        assert lo < base < hi
+    rows = list(BY.values())
+    assert sv.look_through(rows)["covered_weight"] < sv.look_through(rows, include_financials=True)["covered_weight"]
 
 
 # ---------------------------------------------------------------- engine

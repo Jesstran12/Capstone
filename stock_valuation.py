@@ -181,6 +181,59 @@ def value(facts, price, drivers, h, b, rf, shift=None):
             "bridge_ok": abs(ev + cash - debt - equity) < 1e-6}
 
 
+FIN_CASES = {"Low": dict(roe=-0.02, ke=0.01), "Base": dict(roe=0.0, ke=0.0), "High": dict(roe=0.015, ke=-0.01)}
+
+
+def value_financial(facts, price, b, rf, shift=None, roe=None):
+    """Excess-return model for a bank (Damodaran): equity = book value + PV of (ROE - cost of equity) x book
+    value. Book grows at the terminal rate; ROE = average of the last three years (net income / equity), held
+    for five years and after. Book value includes preferred equity (small for the banks covered)."""
+    shift = shift or FIN_CASES["Base"]
+    ys = [y for y in facts["years"] if y.get("net_income") is not None and y.get("equity")]
+    roe = (sum(y["net_income"] / y["equity"] for y in ys[-3:]) / len(ys[-3:]) if roe is None else roe) + shift["roe"]
+    ke = rf + b["blume"] * ERP + shift["ke"]
+    g, bv = TERMINAL_GROWTH, ys[-1]["equity"]
+    if g >= ke:
+        return {"per_share": None, "ke": ke, "refused": "terminal growth at or above the cost of equity", "roe": roe}
+    pv, book = 0.0, bv
+    for t in range(1, 6):
+        pv += (roe - ke) * book / (1 + ke) ** t
+        book *= 1 + g
+    tv = (roe - ke) * book / (ke - g) / (1 + ke) ** 5
+    equity = bv + pv + tv
+    return {"per_share": equity / facts["shares"]["shares"], "ke": ke, "wacc": ke, "roe": roe, "book": bv,
+            "excess_pv": pv + tv, "refused": None if equity > 0 else "equity value not positive"}
+
+
+def evaluate_financial(out, facts, closes, est, rf_val, horizon):
+    price = out["price"]
+    b = beta(closes, est)
+    if b is None:
+        return {**out, "reason": "36 months of prices not available"}
+    cases = {}
+    for name, shift in FIN_CASES.items():
+        v = value_financial(facts, price, b, rf_val, shift)
+        cases[name] = {**v, "implied_return": None if not v["per_share"] or v["per_share"] <= 0
+                       else ig.implied_return(v["per_share"], price, v["ke"], horizon) * 100}
+    base = cases["Base"]
+    # ROE the price needs (reverse model), by bisection
+    lo, hi = -0.10, 0.60
+    f = lambda r: (value_financial(facts, price, b, rf_val, None, r)["per_share"] or -1e18) - price   # noqa: E731
+    need = None
+    if f(lo) * f(hi) < 0:
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if f(lo) * f(mid) > 0 else (lo, mid)
+        need = (lo + hi) / 2
+    h = {"margins": [], "s2c": None, "sbc": 0.0, "tax": 0.0, "margin_last": None}
+    return {**out, "covered": base["per_share"] is not None and base["per_share"] > 0, "reason": base["refused"],
+            "model": "excess return (bank)", "history": h, "beta": b, "cases": cases, "ai_problems": None,
+            "drivers": {"source": f"excess-return model: ROE {base['roe']:.1%} (3-year average) vs cost of equity "
+                                  f"{base['ke']:.1%}", "growth": [TERMINAL_GROWTH] * 5, "margin": base["roe"]},
+            "reverse_growth_shift": None, "roe_needed": need,
+            "upside": None if not base["per_share"] else base["per_share"] / price - 1}
+
+
 def reverse_growth(facts, price, drivers, h, b, rf, lo=-0.30, hi=0.60):
     """Growth shift (added to every year) at which value = price; None if not reachable in [lo, hi]."""
     def f(s):
@@ -209,7 +262,12 @@ def evaluate(ticker, est=None, ai_drivers=None, rf=None, horizon=ig.HORIZON_YEAR
     out = {"ticker": ticker, "company": facts["company"], "price": price, "price_date": price_date,
            "rf": rf_val, "rf_date": rf_date, "covered": False}
     if dd.is_financial(ticker, facts):
-        return {**out, "reason": "bank or financial firm: an FCFF DCF does not fit (deposits are its raw material, not debt)"}
+        if not facts.get("shares"):
+            return {**out, "reason": "bank: no total share count in XBRL"}
+        out["shares"] = facts["shares"]
+        out["market_cap"] = price * facts["shares"]["shares"]
+        out["hist_return"] = historical_return(closes, est["months"])
+        return evaluate_financial(out, facts, closes, est, rf_val, horizon)
     if not facts.get("shares"):
         return {**out, "reason": "no total share count in XBRL (multi-class shares reported only by class)"}
     out["shares"] = facts["shares"]
@@ -305,7 +363,7 @@ if __name__ == "__main__":
 
 
 # ---------------------------------------------------------------- the hand-off to the portfolio
-def look_through(results, case="Base", use_p1_for_nvda=True, est=None):
+def look_through(results, case="Base", use_p1_for_nvda=True, est=None, include_financials=False):
     """VTI's estimate with every covered stock's history swapped for its implied return, then the
     mandate search. NVDA uses Project 1's full model unless `use_p1_for_nvda` is False."""
     import process as pr
@@ -314,6 +372,8 @@ def look_through(results, case="Base", use_p1_for_nvda=True, est=None):
     swaps, covered_w = [], 0.0
     for r in results:
         if not r.get("covered") or r.get("vti_weight") is None:
+            continue
+        if r.get("model") and not include_financials:      # banks: valued and shown, not yet in the decision
             continue
         impl = p1[case]["implied_return"] if r["ticker"] == "NVDA" and p1 else r["cases"][case]["implied_return"]
         if impl is None:
