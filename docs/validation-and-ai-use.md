@@ -8,7 +8,7 @@
 >
 > **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client.
 
-Written for a reader who wants to challenge the system. Reproduce with `python integration.py` and
+Written for a reader who wants to challenge the system. Reproduce with `python src/integration.py` and
 `python -m pytest -q tests` from the repository root.
 
 ## 1. Claims most likely to reverse the decision
@@ -30,8 +30,8 @@ Written for a reader who wants to challenge the system. Reproduce with `python i
 
 | Check | Expected | Got |
 |---|---|---|
-| Project 1 suite (`project1-nvda/tests`) | 17 pass | 17 pass |
-| Project 2 suite (`project2-portfolio/tests`) | 37 pass | 37 pass |
+| Project 1 suite (`corporate/tests`) | 17 pass | 17 pass |
+| Project 2 suite (`investment/tests`) | 37 pass | 37 pass |
 | Capstone suite (`tests/`) | 32 pass | 32 pass |
 | Persona decisions on NVDA vs the Lab 18–19 memos | Own the business / Pass / Own it; owner earnings 8,132 → 96,676; growth 68.30% | match |
 | Implied return at value = price | ke exactly | ke |
@@ -219,7 +219,7 @@ still fail. Known gap: numbers written in words ("Ten point Sixty-six percent") 
 | Field | Entry |
 |---|---|
 | Date, model, route (API or manual) | 2026-12-06 17:22 −0500, `llama3.3:70b`, Purdue GenAI Studio API (`ai_filings.morning_note`) |
-| Release used (source link) | The Morning Book page for 2026-12-05 vs 2026-09-30 (`python morning_book.py 2026-12-05 2026-09-30`), built by code from NVIDIA's Item 5.02 8-Ks of 2026-11-12 (<https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/>) and 2026-11-23 (accession 0001045810-26-000090), FRED and the mandate measures |
+| Release used (source link) | The Morning Book page for 2026-12-05 vs 2026-09-30 (`python src/morning_book.py 2026-12-05 2026-09-30`), built by code from NVIDIA's Item 5.02 8-Ks of 2026-11-12 (<https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/>) and 2026-11-23 (accession 0001045810-26-000090), FRED and the mandate measures |
 | Raw output (or file) | [`data/ai_cache/note-bd023c74573a68a4e3ef45e2.json`](../data/ai_cache/note-bd023c74573a68a4e3ef45e2.json): "The mandate room shows that M2 and M3 are close to wrong with measured values of 0.00 and 60.00. What is wrong is not explicitly stated in the report, but areas for concern may be identified. New information includes the 8-K filings from various companies such as NVDA, MSFT, and META, and upcoming events like the FOMC meeting on 2026-12-08 and 2026-12-09." Guard result: admitted |
 | What was wrong or challenged | Two conclusions are false, and the fact a committee member most needs is missing. (1) It calls M2 and M3 "close to wrong." M3 has the most room of any rule: the reserve is 60.00% against a 4.0% minimum, so 56.00 points. M2's +0.00 is structural, because IEF, LQD and VTI sit at 0%, which long-only allows, and the market can't push them below it. The rule that actually is close to wrong is M5: the return estimate is 6.54% against the 6.5% objective, 0.04 points of room, and BIL's return only has to slip from 3.73% to 3.66% to break it. The note never mentions M5. (2) It says "what is wrong is not explicitly stated in the report." The trigger board shows one trigger fired: NVIDIA's Item 5.02 8-Ks (2026-07-02, 2026-11-12, 2026-11-23), two of which name a top officer. The note mentions NVDA only among "various companies" filing 8-Ks. It also skips the two "not known" triggers, even though NVIDIA's earnings 8-K (Item 2.02, 2026-11-17) is on file to read. |
 | How it was found (guard message or your own check) | The guard admitted it. Every number in the note (0.00, 60.00, the FOMC dates) appears on the printed page, and it has no buy/sell wording. The guard checks numbers, not conclusions. I found the errors by reading the note line by line against the page it was written from: the mandate-room table (M3 room +56.00, M5 room +0.04) and the trigger board (one fired, two not known). |
@@ -285,7 +285,7 @@ returns, and the VXUS growth rate is a judgment, not a sourced figure.
 
 | Field | Run 1 (`ba20be8`…`ac737cb` state, before the fix) | Run 2 (`141c2e5`) |
 |---|---|---|
-| Command | `git clone …; python3 -m venv .venv && source .venv/bin/activate; pip install -r requirements.txt; python integration.py; python -m pytest -q tests; streamlit run app.py` | same |
+| Command | `git clone …; python3 -m venv .venv && source .venv/bin/activate; pip install -r requirements.txt; python src/integration.py; python -m pytest -q tests; streamlit run app.py` | same |
 | First failure | No crash, but a **silent wrong result**: "AI drivers admitted for 0". The cache key includes the model name; with no `.env` the code defaulted to `llama3.1:latest`, while every cached answer was made with `llama3.3:70b`, so a stranger saw history-only values (look-through base −2.24% instead of −2.05%; TSLA's low case `nan`). Also found: the README's trailing `# comments` break the commands in an interactive zsh (the student hit this with pytest) | none: output identical to the developer machine, line for line |
 | Elapsed time | 52 s (clone to app serving) | 50 s |
 | Where the result is | terminal output; app at localhost (HTTP 200) | same; 57 tests passed |

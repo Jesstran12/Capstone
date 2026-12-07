@@ -12,7 +12,7 @@ Rules, the same as desk_data.py:
   * nothing published or filed after the as-of date is returned
   * standard library only
 
-Refresh: SEC_USER_AGENT="Name email" python market_data.py
+Refresh: SEC_USER_AGENT="Name email" python src/market_data.py
 Education, not investment advice.
 """
 import csv
@@ -23,7 +23,7 @@ import re
 
 import desk_data as dd
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the repository root (this file is in src/)
 MARKET = os.path.join(ROOT, "data", "market")
 AS_OF = dd.AS_OF                      # "2026-09-30", the system's as-of boundary
 PUBLICATION_LAG_DAYS = 1              # FRED daily series: the value for day t is known on day t + 1 (as in P2)

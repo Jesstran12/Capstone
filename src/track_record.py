@@ -12,7 +12,7 @@ Scope: the replay tests the investment component only. Project 1 and the desk ca
 without each month's filings; the memo says so.
 Education, not investment advice.
 """
-import integration as ig      # noqa: F401  puts project2-portfolio on the import path
+import integration as ig      # noqa: F401  puts investment on the import path
 import process as pr          # noqa: E402  Project 2 engine, unchanged
 
 START = "2023-11"             # first month with 24 months of returns behind it (P2 prices start 2021-11)

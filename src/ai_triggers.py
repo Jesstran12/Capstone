@@ -20,7 +20,7 @@ import re
 import urllib.request
 
 
-def load_dotenv(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")):
+def load_dotenv(path=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")):
     """Read KEY=value lines from .env (git-ignored) into the environment; never overrides a value already set."""
     if not os.path.exists(path):
         return
@@ -175,7 +175,7 @@ def run_manual(text, pasted_output=None, prompt_path=None):
 if __name__ == "__main__":
     import sys
     if len(sys.argv) < 2:
-        raise SystemExit("usage: python ai_triggers.py RELEASE.txt [PASTED_OUTPUT.txt]")
+        raise SystemExit("usage: python src/ai_triggers.py RELEASE.txt [PASTED_OUTPUT.txt]")
     src = open(sys.argv[1], encoding="utf-8").read()
     if len(sys.argv) > 2:
         r = run_manual(src, open(sys.argv[2], encoding="utf-8").read())

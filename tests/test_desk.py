@@ -5,7 +5,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "src"))
 
 import ai_desk as ad          # noqa: E402
 import desk_data as dd        # noqa: E402
@@ -222,7 +222,7 @@ def test_a_fresh_clone_finds_the_cached_ai_answers():
     different model than the cached answers used, so a fresh clone admitted 0 AI drivers instead of 17."""
     import glob
     import re
-    src = open(os.path.join(ROOT, "ai_triggers.py")).read()
+    src = open(os.path.join(ROOT, "src", "ai_triggers.py")).read()
     default = re.search(r'GENAI_MODEL = os.environ.get\("GENAI_MODEL", "([^"]+)"\)', src).group(1)
     models = {json.load(open(p)).get("model") for p in glob.glob(os.path.join(ROOT, "data", "ai_cache", "*.json"))}
     assert models == {default}

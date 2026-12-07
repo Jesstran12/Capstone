@@ -15,17 +15,17 @@ jobs:
       - name: Install the pinned requirements (README step)
         run: pip install -r requirements.txt
       - name: The one command (README step)
-        run: python integration.py
+        run: python src/integration.py
       - name: Capstone tests
         run: python -m pytest -q tests
       - name: Project 1 tests (reused)
-        working-directory: project1-nvda
+        working-directory: corporate
         run: python -m pytest -q
       - name: Project 2 tests (reused)
-        working-directory: project2-portfolio
+        working-directory: investment
         run: python -m pytest -q
       - name: Project 2 committed output must be what the code produces
-        working-directory: project2-portfolio
+        working-directory: investment
         run: |
           python make_output.py
           git diff --exit-code output/

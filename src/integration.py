@@ -1,7 +1,7 @@
 """Capstone integration layer: the corporate component (Project 1, NVDA valuation) hands a
 material input to the investment component (Project 2, Riverbend mandate).
 
-    corporate side   project1-nvda/analysis.py  -> NVDA value per share, low / base / high, cost of equity
+    corporate side   corporate/analysis.py  -> NVDA value per share, low / base / high, cost of equity
     hand-off         nvda_handoff()              -> implied NVDA return over the horizon, by case
     investment side  vti_with_nvda_view()        -> VTI return estimate with its NVDA slice replaced
                      run_integrated()            -> constrained search + mandate verdict under each case
@@ -10,16 +10,16 @@ material input to the investment component (Project 2, Riverbend mandate).
 
 Every number is computed by the two projects' own engines; this file only connects them.
 Standard library only. Education, not investment advice.
-Run: python3 integration.py
+Run: python3 src/integration.py
 """
 import datetime as dt
 import json
 import os
 import sys
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-P1 = os.path.join(ROOT, "project1-nvda")
-P2 = os.path.join(ROOT, "project2-portfolio")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the repository root (this file is in src/)
+P1 = os.path.join(ROOT, "corporate")
+P2 = os.path.join(ROOT, "investment")
 # Project 2 first: both folders hold a lab file named portfolio.py, and only Project 2's engine imports it.
 for path in (P1, P2):
     if path not in sys.path:

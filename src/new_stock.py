@@ -1,9 +1,9 @@
 """Evaluate any US stock with the desk's pipeline, without editing code: fetch, value, AI, look-through.
 
-    python new_stock.py MU              fetch (if not cached) and value; show the what-if look-through
-    python new_stock.py MU --ai         also run its AI calls (drivers, three memos, brief), guarded and cached
-    python new_stock.py MU --add        add it to the desk (data/desk/added.json); the decision then includes it
-    python new_stock.py MU --remove     take it off the desk again
+    python src/new_stock.py MU              fetch (if not cached) and value; show the what-if look-through
+    python src/new_stock.py MU --ai         also run its AI calls (drivers, three memos, brief), guarded and cached
+    python src/new_stock.py MU --add        add it to the desk (data/desk/added.json); the decision then includes it
+    python src/new_stock.py MU --remove     take it off the desk again
 
 The same mechanism as the 25 stocks in desk_data.POOL:
   1. data: SEC XBRL facts from 10-Ks filed on or before the as-of date, the latest 10-K's MD&A, Nasdaq prices to

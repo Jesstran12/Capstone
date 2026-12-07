@@ -12,8 +12,8 @@ import os
 
 import stock_valuation as sv
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-PRICES = os.path.join(ROOT, "project2-portfolio", "prices.csv")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the repository root (this file is in src/)
+PRICES = os.path.join(ROOT, "investment", "prices.csv")
 AS_OF, YEAR_AGO = "2026-09-30", "2025-09-30"
 ADJ_ROWS = ("2026-09-01", "2025-09-01")      # Project 2's monthly rows hold each month's last adjusted close
 

@@ -5,11 +5,11 @@ Fetches once and caches under data/desk/ (committed), so the app and tests run o
   data/desk/prices/TICKER.json   daily closes from Nasdaq (split-adjusted), to AS_OF
   data/desk/mdna/TICKER.txt      an excerpt of MD&A from the latest 10-K filed on or before AS_OF
 
-Reuses the SEC approach of project2-portfolio/.claude/skills/buffett/buffett.py (10-K only, one-year
-flows, latest filing wins) and the Nasdaq source of project1-nvda/beta.py, with one change both lacked:
+Reuses the SEC approach of investment/.claude/skills/buffett/buffett.py (10-K only, one-year
+flows, latest filing wins) and the Nasdaq source of corporate/beta.py, with one change both lacked:
 nothing filed or priced after AS_OF is kept.
 
-Refresh: SEC_USER_AGENT="Name email" python desk_data.py [TICKER ...]
+Refresh: SEC_USER_AGENT="Name email" python src/desk_data.py [TICKER ...]
 Standard library only. Education, not investment advice.
 """
 import datetime as dt
@@ -21,7 +21,7 @@ import sys
 import time
 import urllib.request
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the repository root (this file is in src/)
 DESK = os.path.join(ROOT, "data", "desk")
 AS_OF = "2026-09-30"
 PRICE_START = "2021-10-01"
@@ -31,7 +31,7 @@ PRICE_START = "2021-10-01"
 # from its predecessor registrant's filings (SUCCESSORS below).
 POOL = ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "LLY", "JPM", "V", "WMT",
         "ORCL", "MA", "NFLX", "COST", "JNJ", "HD", "PG", "ABBV", "UNH", "PLTR", "AMD", "BAC", "XOM"]
-ADDED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "desk", "added.json")
+ADDED_FILE = os.path.join(ROOT, "data", "desk", "added.json")
 FINANCIALS = {"JPM", "BAC"}   # an FCFF DCF does not fit a bank; valued as "method not applicable"
 
 SEC_TICKERS = "https://www.sec.gov/files/company_tickers.json"

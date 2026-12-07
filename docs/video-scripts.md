@@ -1,7 +1,7 @@
 # Video scripts: Capstone
 
 Written with Claude Code from the repository and the student's own decisions (memo Parts 1–2, the §5 challenge,
-the two Locked records). Every number was checked against `python integration.py` on 2026-12-06. Speaking rate
+the two Locked records). Every number was checked against `python src/integration.py` on 2026-12-06. Speaking rate
 assumed: about 140 words a minute; each script stays under its limit with a margin, because graders stop at the
 limit. Face on camera in every video; YouTube Unlisted or Public; transcripts on.
 
@@ -46,7 +46,7 @@ history open in a browser tab.
 |---|---|---|
 | 0:00 | Camera | The two statements. |
 | 0:20 | README Mermaid diagram | "Three layers. The corporate component is Project 1's NVIDIA engine, unchanged. The investment component is Project 2's mandate engine, unchanged. Between them is my integration layer, the stock desk and the Morning Book." |
-| 0:50 | Terminal: clone, venv, `pip install -r requirements.txt`, `python integration.py` | "A stranger runs it with the README's commands; a cold run from a fresh clone takes about 50 seconds. `integration.py` is the one command that prints every decision number. Everything is cached, so it runs offline and point-in-time: nothing filed or priced after September 30, 2026." |
+| 0:50 | Terminal: clone, venv, `pip install -r requirements.txt`, `python src/integration.py` | "A stranger runs it with the README's commands; a cold run from a fresh clone takes about 50 seconds. `integration.py` is the one command that prints every decision number. Everything is cached, so it runs offline and point-in-time: nothing filed or priced after September 30, 2026." |
 | 1:30 | `integration.py`: `nvda_handoff`, `shared_rate_test` | "The material input is NVIDIA's value, turned into an implied return: the cost of equity plus the price converging to value over five years. Two repairs make it consistent with the rest of the system. The risk-free rate is the 10-year Treasury the portfolio holds, 5.26%, not Project 1's 5% convention. And the terminal value uses the desk's reinvestment rule, growth over return on new capital at 20%. The base value is now $110.85 against a $225.51 price." |
 | 2:30 | `market_data.py`, `NPORT_FILINGS` | "NVIDIA's weight inside VTI comes from data, not judgment: Vanguard's N-PORT filing for June 30, the latest filed by the as-of date, puts it at 6.36%. The September report was filed after the as-of date, so it's only a cross-check." |
 | 3:00 | `stock_valuation.py`: `value`, `evaluate`, `look_through` | "The desk values 22 of VTI's largest companies, about 40% of the fund. Free cash flow to the firm: revenue times margin after tax, minus stock compensation, minus the capital needed to grow, set by each company's own sales-to-capital ratio. Beta against VTI, CAPM, low, base and high cases, a reverse DCF. `look_through` swaps each stock's past return inside VTI for its implied return, weighted by its VTI weight, and reruns Project 2's constrained search." |

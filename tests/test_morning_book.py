@@ -10,7 +10,7 @@ import sys
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "src"))
 
 SKELETON = "skeleton: build the function, then delete this marker"
 
@@ -33,7 +33,7 @@ def test_no_filing_after_the_as_of_date():
 
 DECISION_FILE = os.path.join(ROOT, "data", "market", "vti_holdings_2026-06-30.csv")
 NEEDS_DECISION_FILE = pytest.mark.skipif(not os.path.exists(DECISION_FILE),
-                                         reason="repair R2: run python market_data.py to fetch the June N-PORT")
+                                         reason="repair R2: run python src/market_data.py to fetch the June N-PORT")
 
 
 @NEEDS_DECISION_FILE

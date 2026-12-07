@@ -1,13 +1,18 @@
 """Capstone: Integrated Financial Analysis System. One app over both projects.
 
 Layout only: every number comes from integration.py, which calls Project 1's engine
-(project1-nvda/analysis.py, engine.py) and Project 2's engine (project2-portfolio/process.py,
+(corporate/analysis.py, engine.py) and Project 2's engine (investment/process.py,
 client_mandate.py, signal_rule.py), and from ai_triggers.py for the AI component.
 Run: streamlit run app.py
 """
+import os
+import sys
+
 import altair as alt
 import pandas as pd
 import streamlit as st
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
 
 import ai_desk as ad
 import ai_triggers as ai
