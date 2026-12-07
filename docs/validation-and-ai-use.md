@@ -225,6 +225,12 @@ still fail. Known gap: numbers written in words ("Ten point Sixty-six percent") 
 | How it was found (guard message or your own check) | The guard admitted it. Every number in the note (0.00, 60.00, the FOMC dates) appears on the printed page, and it has no buy/sell wording. The guard checks numbers, not conclusions. I found the errors by reading the note line by line against the page it was written from: the mandate-room table (M3 room +56.00, M5 room +0.04) and the trigger board (one fired, two not known). |
 | Correction and resulting trigger status | Reject the note: it isn't shown to the committee, and the page's panels stand on their own. The code check that would have caught it: require the note to name every fired trigger and the rule with the least room among those the market can move (M3–M7; today M5), and refuse it otherwise. The trigger stays fired. Code decided it from EDGAR's item codes and the guarded 8-K readings. The note only describes the page and can't change a trigger's status. |
 
+Correction implemented (2026-12-06): `ai_filings.morning_note` now also refuses a note that omits any fired trigger
+or the rule with the least room among M3–M7 (`note_must_name`); the documented note is refused ("omits the fired
+trigger …; omits M5"), the 2026-09-30 note is still admitted, and three tests cover it
+(`tests/test_morning_book.py`). Record note: this code entered the repository inside commit `73f404e`, whose
+message mentions only the §5 placeholder, because that commit used `git commit -a`.
+
 ## 6. Named AI uses in building the system
 
 | Tool and model | Date | Task | Disposition | Independent check |

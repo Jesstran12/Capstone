@@ -10,8 +10,8 @@
 >
 > **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client.
 
-> **Draft status.** Part 1 is my call (2026-12-06). Part 2 and the sections marked _(student)_ are still
-> mine to write.
+> **Draft status.** Parts 1 and 2 are my call (2026-12-06). The sections marked _(student)_ are still mine
+> to write.
 
 ## 1. Recommendation
 
@@ -37,10 +37,9 @@ rises from 35% to 40%. No direct NVIDIA position.
   4. The reserve would hold no US equity. That adds currency and concentration risk the mandate does not
      measure; the committee should accept it knowingly or set a US-equity floor, which the rules can meet only at 5% and only with less BIL and more VXUS.
 
-**Part 2, the system (proposed): revise, then approve.** It runs, its engines reproduce both projects'
-known answers, and its cross-component tests found a real disagreement. Two items block approval:
-the NVDA-in-VTI weight is a judgment, and no AI output has yet passed a live run (driver
-proposals, memos, release triggers), so the desk values every stock on history alone. _(student: approve / revise / defer / reject, and why)_
+**Part 2, the system: revise.** The system works: it runs from a fresh clone, reproduces both projects' known answers, and its cross-component checks caught three real problems. Those were Project 1's 26 bp risk-free gap, a VTI holdings file filed after the as-of date, and a Project 1 terminal value that implied a 118% return on new capital. It is not yet ready to approve, for three reasons. First, the guards check facts, not judgment. The 5 December morning note passed with only printed numbers while missing the fired CEO trigger and M5. A code check added on 6 December now refuses it, but other judgment gaps may remain. Second, the earnings-release triggers are still "not known," although NVIDIA's Q3 earnings 8-K is on file. Third, the recommended mix passes M5 by 0.04 points, partly because VXUS is valued on its own past returns while VTI's largest holdings are valued forward.
+
+What would change the rating. It moves to approve once NVIDIA's earnings release has been read through the guarded AI component, VXUS is valued forward and the search re-run, and the corporate side has a track record as the investment side does. It moves to defer if, after VXUS is valued, no mix passes M5, or if a guarded release reading reverses a trigger.
 
 ## 2. Why: what joining the two projects changed
 
