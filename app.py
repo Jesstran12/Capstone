@@ -45,6 +45,7 @@ FUND_NAME = {"BIL": "T-bills (BIL)", "IEF": "Treasuries 7-10y (IEF)", "LQD": "Co
              "VTI": "US stocks (VTI)", "VXUS": "International stocks (VXUS)"}
 COLORS = alt.Scale(domain=list(FUND_NAME.values()), range=["#4C78A8", "#72B7B2", "#54A24B", "#E45756", "#F58518"])
 P2_MIX = [65, 0, 0, 20, 15]
+FONT = "Source Sans Pro, sans-serif"   # Streamlit's own font, so chart labels match the page
 
 
 @st.cache_data
@@ -64,7 +65,7 @@ def donut(mix, title):
                                              color=alt.Color("Fund:N", scale=COLORS, legend=None),
                                              tooltip=["Fund", "Weight"])
     return (base.mark_arc(innerRadius=55, outerRadius=105) +
-            base.mark_text(radius=128, size=13).encode(text=alt.Text("label:N"))
+            base.mark_text(radius=128, fontSize=13, fontWeight=600, color="#E6E6E6", font=FONT).encode(text=alt.Text("label:N"))
             .transform_calculate(label="split(datum.Fund, ' (')[1] == null ? datum.Fund : "
                                        "replace(split(datum.Fund, '(')[1], ')', '') + ' ' + datum.Weight + '%'")
             ).properties(height=280)
@@ -295,7 +296,7 @@ with t_int:
         x=alt.X("Case:N", sort=None, title=None), y=alt.Y("Value:Q", title="$ per share"), tooltip=["Case", "Value"]) +
         alt.Chart(pd.DataFrame({"y": [p1["price"]]})).mark_rule(color="#E45756", strokeDash=[6, 3], size=2).encode(y="y:Q") +
         alt.Chart(pd.DataFrame({"y": [p1["price"]], "t": [f"price ${p1['price']:.2f}"]})).mark_text(
-            align="left", dx=5, dy=-8, color="#E45756").encode(y="y:Q", text="t:N", x=alt.value(0))
+            align="left", dx=5, dy=-8, color="#E45756", fontSize=12, fontWeight=600, font=FONT).encode(y="y:Q", text="t:N", x=alt.value(0))
         ).properties(height=240, title="NVIDIA: DCF value by case vs price"), width='stretch')
     st.caption("Implied return = cost of equity + (value / price)^(1/years) − 1: what a holder earns if the price "
                "converges to the case value over the horizon. This is the input handed to the investment side.")
@@ -367,7 +368,7 @@ with t_desk:
         tooltip=list(sc.columns))
     e2.altair_chart((pts.mark_circle(opacity=.75).encode(size=alt.Size("VTI weight %:Q", legend=None),
                                                        color=alt.Color("Drivers:N", legend=alt.Legend(orient="bottom", title=None))) +
-                     pts.mark_text(dy=-10, size=10).encode(text="Ticker:N") +
+                     pts.mark_text(dy=-11, fontSize=12, fontWeight=600, color="#E6E6E6", font=FONT).encode(text="Ticker:N") +
                      alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="gray").encode(y="y:Q")
                      ).properties(height=420, title="What history assumed vs what the valuation implies"), width='stretch')
     st.markdown("**Full table**")
