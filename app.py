@@ -53,6 +53,25 @@ def est_base():
     return ig.base_estimates()
 
 
+@st.cache_data(show_spinner="Resampling 300 histories...")
+def pass_prob(mix, fixed):
+    import portfolio_tools as pt
+    return pt.pass_probability(list(mix), dict(fixed))
+
+
+@st.cache_data
+def vxus_search(vxus, vti):
+    import process as pr
+    e = scn_est(vti, vxus)
+    w = pr.constrained_portfolio(e)
+    return None if w is None else [round(x * 100) for x in w]
+
+
+def scn_est(vti, vxus):
+    import scenario as scn
+    return scn.estimates_with_vti(vti, vxus)
+
+
 def judged(mix):
     import process as pr
     return pr.judge([w / 100 for w in mix], est_base())
@@ -265,6 +284,40 @@ with t_dec:
                      hide_index=True, width='stretch')
         st.caption("Project 2's expected return uses VTI's history (12.51%); valued forward, its mix fails M5.")
 
+    import fund_forward as ff
+    import portfolio_tools as pt
+    vti_fwd = -2.03     # the desk's base look-through (Stock desk tab)
+    st.markdown("#### How sure is this? Robustness and equal treatment")
+    r1, r2 = st.columns(2)
+    with r1.container(border=True):
+        st.markdown("**How often does the mix pass?** (300 resampled histories, Project 2's bootstrap)")
+        ph = pass_prob((60, 0, 0, 0, 40), (("VTI", vti_fwd),))
+        q1, q2 = st.columns(2)
+        q1.metric("Passes M5 (VXUS on history)", f"{ph['p_m5']:.0%}")
+        q2.metric("Expected return, 5th–95th pct", f"{ph['return_p05']:.1f}–{ph['return_p95']:.1f}%")
+        st.caption("A 0.04-point margin is close to a coin flip: in about half the resampled histories the mix "
+                   "misses the 6.5% objective.")
+    with r2.container(border=True):
+        st.markdown("**Equal treatment: value VXUS forward like VTI**")
+        dy = ff.dividend_yield("VXUS")
+        g = st.slider("VXUS long-run dividend growth (%)", 0.0, 8.0, 3.0, 0.25,
+                      help="Judgment. 3% = the terminal growth every US stock's DCF uses.") / 100
+        vx = (dy["yield"] + g) * 100
+        mix_fwd = vxus_search(vx, vti_fwd)
+        q1, q2 = st.columns(2)
+        q1.metric("VXUS expected return", f"{vx:.2f}%", f"history {ig.base_estimates()['returns'][4]:.2f}%", delta_color="off")
+        q2.metric("Mandate search result", " / ".join(map(str, mix_fwd)) if mix_fwd else "no mix passes")
+        st.caption(f"Dividend yield {dy['yield']:.2%} (trailing 12 months: total return {dy['total_return']:.2%} "
+                   f"minus price return {dy['price_return']:.2%}) + growth. Any mix needs VXUS at about 8% or more.")
+    with st.expander("Trade ticket: from Project 2's mix to the recommended mix"):
+        res_ = st.number_input("Reserve size ($)", 10_000, 1_000_000_000, 1_000_000, 50_000)
+        tt = pt.trade_ticket(P2_MIX, [60, 0, 0, 0, 40], res_)
+        tdf = pd.DataFrame(tt["rows"])
+        st.dataframe(tdf.style.format({"Trade $": "{:,.0f}"}), hide_index=True, width='stretch')
+        st.write(f"One-way turnover **{tt['turnover_pct']}%** · traded **${tt['traded']:,.0f}** · cost at "
+                 f"0.10% **${tt['cost']:,.0f}**")
+        st.download_button("Download trades (CSV)", tdf.to_csv(index=False), "riverbend_trades.csv", "text/csv")
+
     st.markdown("**Part 1, the action:** adopt the system's answer as a pilot, BIL 60 / IEF 0 / LQD 0 / VTI 0 / VXUS 40. "
                 f"No direct NVIDIA position: {h['action'].lower()}. It passes M5 by 0.04 points.  \n"
                 "**Part 2, the system:** revise. It works from a fresh clone and its checks caught three real problems, "
@@ -471,7 +524,21 @@ with t_desk:
         for p in d["problems"]:
             st.warning(p)
         if d.get("proposal"):
-            st.json(d["proposal"])
+            pp = d["proposal"]
+            sup = ad.driver_support(pp)
+            st.dataframe(pd.DataFrame([
+                {"Driver": "Revenue growth, years 1-5", "AI proposes": " / ".join(f"{x:.0%}" for x in pp["growth"]),
+                 "Code default": " / ".join(f"{x:.0%}" for x in sv.default_drivers(hist_)["growth"]),
+                 "Quotes speak to it": "✅ yes" if sup["growth"] else "⚠️ no"},
+                {"Driver": "Operating margin", "AI proposes": f"{pp['margin']:.0%}",
+                 "Code default": f"{sv.default_drivers(hist_)['margin']:.0%}",
+                 "Quotes speak to it": "✅ yes" if sup["margin"] else "⚠️ no"}]), hide_index=True, width='stretch')
+            if not all(sup.values()):
+                st.warning("Admitted by the guard (quotes verbatim, numbers sourced), but the quotes do not discuss "
+                           + " or ".join(k for k, v in sup.items() if not v) + ". Treat that driver as the model's judgment.")
+            st.markdown(f"**Model's rationale:** {pp.get('rationale', '')}")
+            for q in pp.get("quotes") or []:
+                st.markdown(f"> {q}")
     with c2:
         for persona in ad.PERSONAS:
             m = ad.investor_memo(pick, persona, live=False)
@@ -508,6 +575,13 @@ with t_lab:
         tg = st.slider("Terminal growth (%)", 1.0, 4.0, sv.TERMINAL_GROWTH * 100, 0.25) / 100
         ronic = st.slider("Return on new capital after year 5 (%)", 8, 40, int(sv.RONIC * 100), 1) / 100
         hz = st.slider("Years for price to converge to value", 3, 10, ig.HORIZON_YEARS)
+        import fund_forward as ff
+        vx_mode = st.radio("VXUS expected return", ["History (Project 2)", "Forward: yield + growth"], horizontal=False)
+        vx_ret = None
+        if vx_mode.startswith("Forward"):
+            vg = st.slider("VXUS dividend growth (%)", 0.0, 8.0, 3.0, 0.25) / 100
+            vx_ret = (ff.dividend_yield("VXUS")["yield"] + vg) * 100
+            st.caption(f"VXUS = {vx_ret:.2f}%")
         st.markdown("**One stock**")
         stk = st.selectbox("Stock", sv.dd.desk_tickers(), key="lab_stock")
         g0, m0 = ss.shifts.get(stk, (0.0, 0.0))
@@ -528,7 +602,7 @@ with t_lab:
     adm = ad.admitted_drivers(sv.dd.desk_tickers(), live=False)
     b_rows, b_lt = scn.run(ai=adm)
     s_rows, s_lt = scn.run(ai=adm, rf_shift_bp=rf_bp, erp=erp, terminal_growth=tg, ronic=ronic, horizon=hz,
-                           stock_shifts=dict(ss.shifts))
+                           stock_shifts=dict(ss.shifts), vxus_return=vx_ret)
     with out:
         bb, sb = b_lt["Base"], s_lt["Base"]
         mix = lambda x: " / ".join(map(str, x["weights"])) if x["weights"] else "no mix passes"   # noqa: E731
@@ -576,7 +650,7 @@ with t_lab:
     if tot != 100:
         st.warning(f"Weights add to {tot}%; set them to 100% to test the mix.")
     else:
-        jm = scn.judge_mix(my, s_lt["Base"]["vti_new"])
+        jm = scn.judge_mix(my, s_lt["Base"]["vti_new"], vx_ret)
         x1, x2 = st.columns([1, 1.6])
         x1.altair_chart(donut(my, f"Your mix · {jm['verdict'].split(':')[0]}"), width='stretch')
         with x2:

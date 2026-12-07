@@ -310,3 +310,14 @@ def run_all(tickers=None, live=None):
 if __name__ == "__main__":
     import sys
     run_all([a.upper() for a in sys.argv[1:]] or None)
+
+
+GROWTH_WORDS = ("revenue", "sales", "growth", "grew", "increase", "demand", "customers", "volume")
+MARGIN_WORDS = ("margin", "operating income", "profitab", "cost", "expense", "efficien")
+
+
+def driver_support(proposal):
+    """Which proposed drivers the model's own quotes speak to. The guard checks that quotes are verbatim and
+    numbers sourced; this checks that the quotes are about the driver at all (a judgment gap the guard leaves)."""
+    quotes = " ".join(proposal.get("quotes") or []).lower()
+    return {"growth": any(w in quotes for w in GROWTH_WORDS), "margin": any(w in quotes for w in MARGIN_WORDS)}

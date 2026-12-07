@@ -32,10 +32,14 @@ def _assumptions(erp, terminal_growth, ronic, cases=None):
 
 
 def run(ai=None, rf_shift_bp=0, erp=sv.ERP, terminal_growth=sv.TERMINAL_GROWTH, ronic=sv.RONIC,
-        horizon=ig.HORIZON_YEARS, stock_shifts=None, tickers=None):
+        horizon=ig.HORIZON_YEARS, stock_shifts=None, tickers=None, vxus_return=None):
     """The desk, its look-through per case and the estimate set the mandate search used, under the assumptions.
     stock_shifts: {ticker: (growth_pp, margin_pp)}."""
     est = ig.base_estimates()
+    if vxus_return is not None:
+        r_ = list(est["returns"])
+        r_[est["tickers"].index("VXUS")] = vxus_return
+        est = pr.with_returns(est, r_)
     rf_date, rf_val = sv.risk_free()
     rf = (rf_date, rf_val + rf_shift_bp / 10000)
     tickers = tickers or sv.dd.desk_tickers()
@@ -58,14 +62,16 @@ def run(ai=None, rf_shift_bp=0, erp=sv.ERP, terminal_growth=sv.TERMINAL_GROWTH, 
     return rows, lt
 
 
-def estimates_with_vti(vti_return):
-    """Project 2's estimate set with VTI's expected return replaced (for judging any mix the investor builds)."""
+def estimates_with_vti(vti_return, vxus_return=None):
+    """Project 2's estimate set with VTI's (and optionally VXUS's) expected return replaced."""
     est = ig.base_estimates()
     returns = list(est["returns"])
     returns[est["tickers"].index("VTI")] = vti_return
+    if vxus_return is not None:
+        returns[est["tickers"].index("VXUS")] = vxus_return
     return pr.with_returns(est, returns)
 
 
-def judge_mix(weights_pct, vti_return):
-    """Every mandate rule for a mix the investor sets, with VTI valued as in the scenario."""
-    return pr.judge([w / 100 for w in weights_pct], estimates_with_vti(vti_return))
+def judge_mix(weights_pct, vti_return, vxus_return=None):
+    """Every mandate rule for a mix the investor sets, with VTI (and VXUS) valued as in the scenario."""
+    return pr.judge([w / 100 for w in weights_pct], estimates_with_vti(vti_return, vxus_return))
