@@ -32,7 +32,7 @@ _(create the repository and push before submitting; grant the instructional team
 - [x] Live AI batch (`python ai_desk.py`) run and cached; at least one refused or corrected output recorded
 - [x] One live AI run on real filings (NVIDIA 8-Ks, morning note), with the challenge recorded (§5)
 - [x] NVDA weight in VTI verified (Vanguard's SEC N-PORT filings: 30 Jun for the decision, 30 Sep as cross-check)
-- [ ] Final two-part recommendation written in the memo
+- [x] Final two-part recommendation written in the memo
 - [ ] Cold run from a fresh clone recorded (two automated runs recorded in §8; the student's own run still to do)
 - [ ] Videos Unlisted or Public, face on camera, transcripts enabled
 - [x] Repair R1 (one NVDA terminal assumption) done, with a second Locked prediction committed before its run; result written

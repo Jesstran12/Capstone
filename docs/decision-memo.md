@@ -10,9 +10,6 @@
 >
 > **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client.
 
-> **Draft status.** Parts 1 and 2 are my call (2026-12-06). The sections marked _(student)_ are still mine
-> to write.
-
 ## 1. Recommendation
 
 **Part 1, the action: adopt the system's answer as a pilot, BIL 60 / IEF 0 / LQD 0 / VTI 0 / VXUS 40.**
@@ -114,11 +111,11 @@ be replayed point-in-time without each month's filings, so this does not test th
 
 ## 6. Locked Changed-Input Record
 
-_(student)_ One-line result and pointer to `docs/validation-and-ai-use.md` §4.
+Two Locked runs, each predicted with AI off and committed before the run, got the direction of NVIDIA's value and the decision right. Cutting RONIC from 0.20 to 0.10 lowered the desk's NVIDIA value 10.9% and VTI's estimate 0.71 points, as predicted, but for a different reason: the look-through used Project 1's NVIDIA value, so the move came from the other 20 stocks. Giving Project 1 the desk's terminal rule (R1) lowered NVIDIA's value 8% ($120.43 to $110.85), but VTI moved only 0.09 points, not drastically as predicted, because NVIDIA is 6.36% of VTI. The portfolio stayed 60 / 0 / 0 / 0 / 40, PASS, both times. Details: [`validation-and-ai-use.md`](validation-and-ai-use.md) §4.
 
 ## 7. Committee ask
 
-1. _(student)_ Approve the action in Part 1, or keep Project 2's weights until the NVDA-in-VTI weight is verified.
+1. Approve the action in Part 1 as a pilot: move the reserve from 65 / 0 / 0 / 20 / 15 to BIL 60 / VXUS 40, with its four conditions, and accept knowingly that the reserve would hold no US equity, or set a US-equity floor (possible only at 5%, with less BIL and more VXUS).
 2. Rule on the system: revise, with re-review after the Q3 FY2027 release has been run through the AI component.
 3. Answer Project 2's open question on the loss limit.
 
