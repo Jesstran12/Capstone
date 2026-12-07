@@ -291,8 +291,8 @@ returns, and the VXUS growth rate is a judgment, not a sourced figure.
 
 | Field | Entry |
 |---|---|
-| Command | |
-| First failure | |
-| Elapsed time | |
-| Where the result is | |
-| Fix pushed, or clean | |
+| Command | 2026-12-06, the student's Mac (macOS, Python 3.15.2), new folder `~/Desktop/capstone-coldrun`, no `.env`: `git clone https://github.com/Jesstran12/Capstone.git`, `python3 -m venv .venv`, `pip install -r requirements.txt`, `python src/integration.py`, `python -m pytest -q tests`, `streamlit run app.py` |
+| First failure | None. (A first attempt ran in a leftover folder from an earlier clone, so the clone was refused and old code ran: 65 tests, no `src/`. It was discarded; the folder was deleted and the run repeated from a fresh clone.) |
+| Elapsed time | Under 2 minutes from clone to app (packages installed from pip's local cache); tests 17.17 s; app server up at 20:49:54 |
+| Where the result is | Terminal: the NVDA hand-off, both cross-component tests, the 25-stock desk and the look-through (base VTI 12.51% → −2.03%; 60 / 0 / 0 / 0 / 40 PASS in every case); `76 passed`; app at http://localhost:8501 |
+| Fix pushed, or clean | Clean |
