@@ -1,11 +1,8 @@
 # I valued the top of the stock market one company at a time. None of them cleared their price.
 
-> **AI announcement.** I used Claude Code (Anthropic) to write most of the code and to draft this post.
-> Inside the system, Purdue GenAI Studio reads each company's 10-K and proposes valuation drivers, writes
-> investor-style memos and reads earnings releases; code checks every output and makes every decision.
-> The analysis and the decision are mine.
+> **AI announcement.** I built this with Claude Code (Anthropic), which wrote most of the code and drafted this post with me. Inside the system, Purdue GenAI Studio reads company filings and proposes inputs, and my code checks everything it says before using it. The analysis and the decision are mine.
 >
-> **Education, not investment advice.** This is a course project on a hypothetical client.
+> **Education, not investment advice.** This is a course project on a hypothetical client, not a recommendation to buy or sell anything.
 
 _Draft, about 800 words. Rewrite in your own voice before publishing._
 

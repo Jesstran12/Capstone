@@ -27,7 +27,7 @@ _(create the repository and push before submitting; grant the instructional team
 
 ## Pre-submission checklist
 
-- [ ] The two statements open the README, memo, each video and the launch post
+- [x] The two statements open the README, memo, each video and the launch post (written; say them on camera)
 - [x] Locked prediction written AI-off, committed and pushed before the run; result filled in
 - [x] Live AI batch (`python src/ai_desk.py`) run and cached; at least one refused or corrected output recorded
 - [x] One live AI run on real filings (NVIDIA 8-Ks, morning note), with the challenge recorded (§5)

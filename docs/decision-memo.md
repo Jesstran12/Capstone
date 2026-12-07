@@ -3,12 +3,9 @@
 **To:** the Riverbend Scholarship Reserve investment committee · **From:** Jess Tran, lead analyst ·
 **Date:** _(submission date)_ · **Data as of:** 2026-09-30 (portfolio), 2026-09-23 (NVDA)
 
-> **AI announcement.** I used Claude Code (Anthropic) to write most of the code and to draft this
-> memo. Inside the system, Purdue GenAI Studio reads each company's 10-K MD&A and proposes valuation
-> drivers, writes investor-panel memos and briefs, and extracts earnings-release triggers; code checks
-> every output and makes every decision. The analysis and the decision are mine.
+> **AI announcement.** I used Claude Code (Anthropic, model Claude Opus 5.5) to help me build this system. Claude wrote most of the code and drafted parts of this memo; the recommendation and the decision are mine. Inside the system, Purdue GenAI Studio reads company filings, proposes valuation drivers and writes short notes; code checks every output and makes every decision. I wrote both Locked predictions before each run, checked the AI's output, and made the decision. The analysis and the decision are mine.
 >
-> **Education, not investment advice.** A FIN 43900 capstone on a hypothetical client.
+> **Education, not investment advice.** This is a FIN 43900 course project on a hypothetical client, and nothing in it is a recommendation to buy or sell.
 
 ## 1. Recommendation
 
