@@ -25,10 +25,9 @@ st.markdown("Project 1's company valuation (NVIDIA, then VTI's largest holdings)
             "search. **As of 30 Sep 2026.** Tabs run in the order an analyst works: check today, decide, show why, dig in.")
 st.info("**Point-in-time record.** Prices, filings and estimates are frozen at 30 Sep 2026 so every number can be "
         "reproduced. Moving the Morning Book's date updates rates, filings and triggers, not prices or values.", icon="📌")
-st.caption("**AI use.** Built with Claude Code (Anthropic). Inside the system, Purdue GenAI Studio reads company "
-           "filings and writes memos and notes; code checks everything it returns before it is used. The analysis "
-           "and the decision are the student's. **Education, not investment advice.** A FIN 43900 capstone on a "
-           "hypothetical client.")
+st.caption("**AI use.** Built with Claude Code (Anthropic). Inside the app, Purdue GenAI Studio reads filings and "
+           "proposes inputs; code checks every output and makes every decision. The analysis and the decision are mine. "
+           "**Education, not investment advice:** a FIN 43900 course project on a hypothetical client.")
 
 
 @st.cache_data(show_spinner="Running Project 1's valuation (cases, reverse DCF)...")
