@@ -153,7 +153,7 @@ the cross-component tests, the AI guards and the app rendering. The app opens at
 
 Optional, for live AI calls: export `GENAI_API_KEY` from Purdue GenAI Studio (see `.env.example`), then
 `python ai_desk.py` runs every AI task for every stock and caches the answers in `data/ai_cache/`. Without
-a key the system runs on cached answers and code defaults; the app's AI triggers tab also offers the
+a key the system runs on cached answers and code defaults; the app's What-if lab tab lets an investor change the assumptions and build a mix; its AI triggers tab also offers the
 manual protocol (it shows the exact prompt, you paste the model's answer, the same guard checks it).
 Refreshing the desk's data needs `SEC_USER_AGENT` (`python desk_data.py`); the committed cache is enough to run.
 

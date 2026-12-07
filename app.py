@@ -85,9 +85,6 @@ def growth_lines(mixes):
 with st.sidebar:
     import os as _os
     import re as _re
-    st.header("What-if inputs")
-    _wi = st.container()
-    st.divider()
     _cx = st.expander("Connections (only for live data and AI)")
     _cx.caption("Needed only to refresh data, evaluate a new stock or make live AI calls. Everything else runs "
                 "offline on the committed caches. Kept for this session only, never saved.")
@@ -106,19 +103,14 @@ with st.sidebar:
         _os.environ["GENAI_API_KEY"] = key.strip()
     _cx.write(f"SEC: {'ready' if _os.environ.get('SEC_USER_AGENT') else 'not set'} · "
              f"GenAI: {'ready' if _os.environ.get('GENAI_API_KEY') else 'not set'}")
-    weight = _wi.slider("NVDA weight inside VTI (%)", 0.0, 12.0, ig.NVDA_IN_VTI * 100, 0.5,
-                       help=f"Source: {ig.NVDA_IN_VTI_SOURCE}. Move it to test sensitivity; at the source value the desk "
-                            "uses every stock's own N-PORT weight.") / 100
-    horizon = _wi.slider("Years for price to converge to value", 3, 10, ig.HORIZON_YEARS)
-    _wi.caption(f"Stress-test the hand-off from Project 1 to Project 2. Base: NVDA {ig.NVDA_IN_VTI * 100:.2f}% of VTI "
-                f"({ig.NVDA_IN_VTI_SOURCE}) and 5 years. Changes the Integrated analysis and Stock desk tabs; the "
-                "Decision tab always shows the base case.")
 
 p1, _ = corporate()
-h, it, con, rate = integrated(weight, horizon)
+h, it, con, rate = integrated(ig.NVDA_IN_VTI, ig.HORIZON_YEARS)     # the committed base case
+weight = ig.NVDA_IN_VTI
 
-t_mb, t_dec, t_int, t_desk, t_ai = st.tabs(
-    ["Morning Book", "Decision", "Integrated analysis: NVDA → Riverbend", "Stock desk (AI-assisted)", "AI triggers"])
+t_mb, t_dec, t_int, t_desk, t_lab, t_ai = st.tabs(
+    ["Morning Book", "Decision", "Integrated analysis: NVDA → Riverbend", "Stock desk (AI-assisted)", "What-if lab",
+     "AI triggers"])
 
 
 @st.cache_data(show_spinner="Valuing the desk...")
@@ -285,6 +277,11 @@ with t_dec:
                     "- Live status of every trigger: Morning Book tab.")
 
 with t_int:
+    s1, s2 = st.columns(2)
+    weight_i = s1.slider("NVDA weight inside VTI (%)", 0.0, 12.0, ig.NVDA_IN_VTI * 100, 0.5,
+                         help=f"Source: {ig.NVDA_IN_VTI_SOURCE}") / 100
+    horizon = s2.slider("Years for NVIDIA's price to converge to value", 3, 10, ig.HORIZON_YEARS)
+    h, it, con, rate = integrated(weight_i, horizon)
     st.caption("One flow through both projects: Project 1 values NVIDIA, the value becomes an expected return, "
                "Project 2's mandate search uses it, and the checks test the two against each other.")
     st.subheader("Step 1 · Corporate (Project 1): NVIDIA's value and implied return")
@@ -494,6 +491,106 @@ with t_desk:
                     "the sidebar and press Write memos and brief" if not live_ok else "not yet written; press Write memos and brief")))
         for p in b["problems"]:
             st.warning(p)
+
+with t_lab:
+    import scenario as scn
+    st.subheader("What-if lab: change the assumptions, watch the basket and the portfolio respond")
+    st.caption("Every stock in the basket goes through the same engine here (NVIDIA included), and the baseline is "
+               "computed the same way, so the comparison is like for like. Nothing is saved; the decision is unchanged.")
+    ss = st.session_state
+    ss.setdefault("shifts", {})
+    ctl, out = st.columns([1, 2.4], gap="large")
+    with ctl.container(border=True):
+        st.markdown("**Market assumptions**")
+        rf_bp = st.slider("Risk-free rate shift (bp)", -150, 150, 0, 25,
+                          help=f"Base: 10-year Treasury {sv.risk_free()[1] * 100:.2f}%")
+        erp = st.slider("Equity risk premium (%)", 3.0, 7.0, sv.ERP * 100, 0.1) / 100
+        tg = st.slider("Terminal growth (%)", 1.0, 4.0, sv.TERMINAL_GROWTH * 100, 0.25) / 100
+        ronic = st.slider("Return on new capital after year 5 (%)", 8, 40, int(sv.RONIC * 100), 1) / 100
+        hz = st.slider("Years for price to converge to value", 3, 10, ig.HORIZON_YEARS)
+        st.markdown("**One stock**")
+        stk = st.selectbox("Stock", sv.dd.desk_tickers(), key="lab_stock")
+        g0, m0 = ss.shifts.get(stk, (0.0, 0.0))
+        g_ = st.slider("Revenue growth shift, every year (pp)", -10.0, 10.0, float(g0), 0.5, key=f"g_{stk}")
+        m_ = st.slider("Operating margin shift (pp)", -10.0, 10.0, float(m0), 0.5, key=f"m_{stk}")
+        if g_ or m_:
+            ss.shifts[stk] = (g_, m_)
+        else:
+            ss.shifts.pop(stk, None)
+        if ss.shifts:
+            st.caption("Stock changes in effect: " + ", ".join(f"{t} ({g:+g} / {m:+g} pp)" for t, (g, m) in ss.shifts.items()))
+        if st.button("Reset all"):
+            for k_ in [k_ for k_ in ss if str(k_).startswith(("g_", "m_"))]:
+                del ss[k_]
+            ss.shifts = {}
+            st.rerun()
+
+    adm = ad.admitted_drivers(sv.dd.desk_tickers(), live=False)
+    b_rows, b_lt = scn.run(ai=adm)
+    s_rows, s_lt = scn.run(ai=adm, rf_shift_bp=rf_bp, erp=erp, terminal_growth=tg, ronic=ronic, horizon=hz,
+                           stock_shifts=dict(ss.shifts))
+    with out:
+        bb, sb = b_lt["Base"], s_lt["Base"]
+        mix = lambda x: " / ".join(map(str, x["weights"])) if x["weights"] else "no mix passes"   # noqa: E731
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("VTI expected return", f"{sb['vti_new']:.2f}%", f"{sb['vti_new'] - bb['vti_new']:+.2f} pp vs base")
+        k2.metric("Portfolio (BIL/IEF/LQD/VTI/VXUS)", mix(sb), "unchanged" if sb["weights"] == bb["weights"] else
+                  f"was {mix(bb)}", delta_color="off")
+        k3.metric("Mandate verdict", sb["verdict"])
+        k4.metric("Portfolio expected return", "n/a" if sb["return"] is None else f"{sb['return']:.2f}%",
+                  None if sb["return"] is None or bb["return"] is None else f"{sb['return'] - bb['return']:+.2f} pp",
+                  delta_color="normal")
+        ir = []
+        for name, rs in (("Base assumptions", b_rows), ("Your scenario", s_rows)):
+            for r in rs:
+                if r["covered"] and r["cases"]["Base"]["implied_return"] is not None:
+                    ir.append({"Ticker": r["ticker"], "Run": name, "Implied return %": round(r["cases"]["Base"]["implied_return"], 2),
+                               "Value / price": round(r["cases"]["Base"]["per_share"] / r["price"], 2)})
+        ir = pd.DataFrame(ir)
+        order = list(ir[ir.Run == "Your scenario"].sort_values("Implied return %", ascending=False).Ticker)
+        st.altair_chart(alt.Chart(ir).mark_bar().encode(
+            y=alt.Y("Ticker:N", sort=order, title=None), x=alt.X("Implied return %:Q", title="forward implied return, % a year"),
+            yOffset="Run:N", color=alt.Color("Run:N", scale=alt.Scale(range=["#6B7B8C", "#F58518"]),
+                                             legend=alt.Legend(orient="top", title=None)),
+            tooltip=["Ticker", "Run", "Implied return %", "Value / price"]).properties(
+            height=560, title="Each stock's implied return: base vs your scenario"), width='stretch')
+        d1, d2 = st.columns(2)
+        if bb["weights"]:
+            d1.altair_chart(donut(bb["weights"], "Portfolio, base assumptions"), width='stretch')
+        if sb["weights"]:
+            d2.altair_chart(donut(sb["weights"], "Portfolio, your scenario"), width='stretch')
+        else:
+            d2.warning("Under your scenario no mix passes all seven rules.")
+        st.dataframe(pd.DataFrame([{"Case": c, "VTI base %": round(b_lt[c]["vti_new"], 2), "VTI scenario %": round(s_lt[c]["vti_new"], 2),
+                                    "Portfolio, scenario": mix(s_lt[c]), "Verdict": s_lt[c]["verdict"]} for c in b_lt]),
+                     hide_index=True, width='stretch')
+
+    st.divider()
+    st.subheader("Build your own mix and test it against the mandate")
+    st.caption(f"VTI's expected return is taken from your scenario above ({s_lt['Base']['vti_new']:.2f}%); the other "
+               "funds use Project 2's estimates.")
+    cols = st.columns(5)
+    my = [cols[i].number_input(f"{FUND_NAME[t]} %", 0, 100, [60, 0, 0, 0, 40][i], 5, key=f"mix_{t}")
+          for i, t in enumerate(FUNDS)]
+    tot = sum(my)
+    if tot != 100:
+        st.warning(f"Weights add to {tot}%; set them to 100% to test the mix.")
+    else:
+        jm = scn.judge_mix(my, s_lt["Base"]["vti_new"])
+        x1, x2 = st.columns([1, 1.6])
+        x1.altair_chart(donut(my, f"Your mix · {jm['verdict'].split(':')[0]}"), width='stretch')
+        with x2:
+            st.dataframe(pd.DataFrame([{"Rule": c[0], "Test": c[1], "Measured": round(c[2], 2),
+                                        "Result": "✅ pass" if c[3] else "❌ fail"} for c in jm["checks"]]),
+                         hide_index=True, width='stretch')
+            st.write(f"Expected return **{jm['measures']['return']:.2f}%** · volatility **{jm['measures']['volatility']:.2f}%** "
+                     f"· 1-yr 95% loss **{jm['measures']['loss_95']:.2f}%** · worst 12 months **{jm['measures']['worst_12m']:.2f}%**")
+        gl = pd.DataFrame(growth_lines({"Your mix": my, "Recommended (60/0/0/0/40)": [60, 0, 0, 0, 40]}))
+        st.altair_chart(alt.Chart(gl).mark_line().encode(
+            x=alt.X("Month:T", title=None), y=alt.Y("Value of $100:Q", scale=alt.Scale(zero=False)),
+            color=alt.Color("Mix:N", legend=alt.Legend(orient="bottom", title=None)),
+            tooltip=["Month", "Mix", "Value of $100"]).properties(height=240, title="$100 over Project 2's window (history)"),
+            width='stretch')
 
 with t_ai:
     st.subheader("AI component: read an earnings release, extract the trigger figures, guard the output")

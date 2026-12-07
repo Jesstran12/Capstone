@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nMastercard Inc (MA), price 551.47 on 2026-09-30\nValue per share: low 211.75, base 322.95, high 490.44\nImplied return a year at base: -1.2%; history on the portfolio window: 13.7%\nCost of equity 9.0%; beta 0.84; weight in VTI 0.56%\nGrowth shift the price needs on every year: +13.5 pp\nDrivers: code default: 3-year revenue CAGR fading to 4% by year 5; last fiscal year's operating margin",
+ "raw": "The valuation of Mastercard Inc shows a base value per share of 322.95, with a range of 211.75 to 490.44, compared to the current price of 551.47. This implies a potential return of -1.2% in a year at the base value.",
+ "key": "6956aff6ce6f1e17b37a72c7",
+ "called": "2026-12-06T19:53:29-05:00",
+ "route": "Purdue GenAI Studio API"
+}

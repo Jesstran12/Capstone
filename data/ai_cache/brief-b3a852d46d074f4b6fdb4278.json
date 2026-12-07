@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nJOHNSON & JOHNSON (JNJ), price 264.74 on 2026-09-30\nValue per share: low 87.81, base 158.04, high 273.76\nImplied return a year at base: -2.5%; history on the portfolio window: 12.5%\nCost of equity 7.3%; beta 0.46; weight in VTI 0.84%\nGrowth shift the price needs on every year: +12.1 pp\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation of JOHNSON & JOHNSON shows a base value per share of 158.04, with a low of 87.81 and a high of 273.76, compared to its current price of 264.74. This implies a return of -2.5% at the base value over the next year.",
+ "key": "b3a852d46d074f4b6fdb4278",
+ "called": "2026-12-06T19:53:31-05:00",
+ "route": "Purdue GenAI Studio API"
+}

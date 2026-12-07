@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nBroadcom Inc. (AVGO), price 351.19 on 2026-09-30\nValue per share: low 33.26, base 48.99, high 70.29\nImplied return a year at base: -21.7%; history on the portfolio window: 47.0%\nCost of equity 10.9%; beta 1.28; weight in VTI 2.47%\nGrowth shift the price needs on every year: not reachable\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation of Broadcom Inc. (AVGO) at $351.19 indicates a potential implied return of -21.7% in a year based on its base value per share of $48.99. This contrasts with its historical return of 47.0%.",
+ "key": "b16294c5d2968a43303ad3a2",
+ "called": "2026-12-06T19:48:55-05:00",
+ "route": "Purdue GenAI Studio API"
+}

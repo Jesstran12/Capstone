@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nADVANCED MICRO DEVICES INC (AMD), price 611.76 on 2026-09-30\nValue per share: low 8.41, base 15.45, high 22.75\nImplied return a year at base: -38.1%; history on the portfolio window: 48.8%\nCost of equity 14.0%; beta 1.97; weight in VTI 1.31%\nGrowth shift the price needs on every year: not reachable\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation of AMD shows a base value per share of 15.45, compared to its current price of 611.76, implying a potential return of -38.1% in a year at this base value.",
+ "key": "399683979d8b78f1023c3d21",
+ "called": "2026-12-06T19:51:17-05:00",
+ "route": "Purdue GenAI Studio API"
+}

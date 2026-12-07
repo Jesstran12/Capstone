@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nPalantir Technologies Inc. (PLTR), price 187.05 on 2026-09-30\nValue per share: low 4.90, base 6.61, high 8.67\nImplied return a year at base: -37.2%; history on the portfolio window: 70.9%\nCost of equity 11.5%; beta 1.42; weight in VTI 0.35%\nGrowth shift the price needs on every year: not reachable\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation of Palantir Technologies Inc. shows a value per share ranging from 4.90 to 8.67, compared to its price of 187.05. This implies a potential return of -37.2% at the base value. The company has a cost of equity of 11.5% and a beta of 1.42.",
+ "key": "95aceadb0524502b42fa22b9",
+ "called": "2026-12-06T19:55:21-05:00",
+ "route": "Purdue GenAI Studio API"
+}

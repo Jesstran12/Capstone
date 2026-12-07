@@ -1,0 +1,10 @@
+{
+ "task": "brief",
+ "model": "llama3.3:70b",
+ "system": "You brief a non-specialist investment committee in plain English, at most 90 words. Use only numbers from FACTS, exactly as written. No arithmetic. No buy or sell advice; describe what the valuation says.",
+ "prompt": "FACTS:\nPROCTER & GAMBLE Co (PG), price 145.28 on 2026-09-30\nValue per share: low 65.81, base 116.54, high 195.36\nImplied return a year at base: 3.4%; history on the portfolio window: 1.8%\nCost of equity 7.8%; beta 0.56; weight in VTI 0.47%\nGrowth shift the price needs on every year: +5.5 pp\nDrivers: AI proposal, admitted by the guard",
+ "raw": "The valuation of PROCTER & GAMBLE Co shows a base value per share of 116.54, with a range of 65.81 to 195.36. The implied return at this base value is 3.4% per year, compared to its historical return of 1.8%.",
+ "key": "719a0c6497bf0d5bf29751a8",
+ "called": "2026-12-06T19:56:01-05:00",
+ "route": "Purdue GenAI Studio API"
+}
