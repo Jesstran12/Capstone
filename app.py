@@ -15,9 +15,10 @@ import stock_valuation as sv
 
 st.set_page_config(page_title="Capstone: NVDA valuation x Riverbend mandate", layout="wide")
 st.title("Integrated financial analysis: NVDA valuation × Riverbend Reserve mandate")
-st.caption("**AI use.** Built with Claude Code (Anthropic); the running system calls Purdue GenAI Studio to "
-           "read earnings releases (AI triggers tab). The analysis and the decision are the student's. "
-           "**Education, not investment advice.** A FIN 43900 capstone on a hypothetical client.")
+st.caption("**AI use.** Built with Claude Code (Anthropic). Inside the system, Purdue GenAI Studio reads company "
+           "filings and writes memos and notes; code checks everything it returns before it is used. The analysis "
+           "and the decision are the student's. **Education, not investment advice.** A FIN 43900 capstone on a "
+           "hypothetical client.")
 
 
 @st.cache_data(show_spinner="Running Project 1's valuation (cases, reverse DCF)...")
@@ -37,6 +38,27 @@ def integrated(weight, horizon):
 
 
 with st.sidebar:
+    import os as _os
+    import re as _re
+    st.header("Connections")
+    st.caption("Needed only for live actions: refreshing data, evaluating a new stock, live AI calls. Everything "
+               "else runs offline on the committed caches. Kept for this session only, never saved.")
+    _ua = _os.environ.get("SEC_USER_AGENT", "").strip()
+    _name0, _, _mail0 = _ua.rpartition(" ") if "@" in _ua else ("", "", "")
+    sec_name = st.text_input("Your name (SEC contact)", value=_name0)
+    sec_mail = st.text_input("Your email (SEC contact)", value=_mail0,
+                             help="The SEC asks every automated client to identify itself with a contact email.")
+    if sec_mail and not _re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", sec_mail):
+        st.warning("Enter a valid email address.")
+    elif sec_name and sec_mail:
+        _os.environ["SEC_USER_AGENT"] = f"{sec_name.strip()} {sec_mail.strip()}"
+    key = st.text_input("Purdue GenAI Studio API key", type="password",
+                        placeholder="loaded from .env" if _os.environ.get("GENAI_API_KEY") else "")
+    if key:
+        _os.environ["GENAI_API_KEY"] = key.strip()
+    st.write(f"SEC: {'ready' if _os.environ.get('SEC_USER_AGENT') else 'not set'} · "
+             f"GenAI: {'ready' if _os.environ.get('GENAI_API_KEY') else 'not set'}")
+    st.divider()
     st.header("Hand-off inputs")
     weight = st.slider("NVDA weight inside VTI (%)", 0.0, 12.0, ig.NVDA_IN_VTI * 100, 0.5,
                        help=f"Source: {ig.NVDA_IN_VTI_SOURCE}. Move it to test sensitivity; at the source value the desk "
@@ -48,9 +70,8 @@ with st.sidebar:
 p1, _ = corporate()
 h, it, con, rate = integrated(weight, horizon)
 
-t_mb, t_dec, t_desk, t_corp, t_inv, t_cross, t_ai = st.tabs(
-    ["Morning Book", "Decision", "Stock desk (AI-assisted)", "Corporate: NVDA", "Investment: Riverbend + hand-off",
-     "Cross-component tests", "AI triggers"])
+t_mb, t_dec, t_int, t_desk, t_ai = st.tabs(
+    ["Morning Book", "Decision", "Integrated analysis: NVDA → Riverbend", "Stock desk (AI-assisted)", "AI triggers"])
 
 
 @st.cache_data(show_spinner="Valuing the desk...")
@@ -94,19 +115,19 @@ with t_mb:
             st.cache_data.clear()
             st.success("Refreshed; caches rewritten.")
         except BaseException as err:   # SystemExit when SEC_USER_AGENT is missing
-            st.warning(f"Not refreshed ({err}); the cached view stays.")
+            st.warning("Not refreshed: " + ("enter your name and email under Connections in the sidebar (the SEC requires a contact)" if "SEC_USER_AGENT" in str(err) else str(err)) + "; the cached view stays.")
     book = morning(as_of, prev)
     st.markdown(f"**Portfolio** " + " / ".join(f"{t} {w:g}" for t, w in zip(book["tickers"], book["weights"]))
                 + f" · **{book['verdict']}**")
     st.markdown("**Trigger board**")
     st.dataframe(pd.DataFrame([{k: t[k] for k in ("status", "trigger", "now", "reverses_to", "source")}
-                               for t in book["triggers"]]), hide_index=True, use_container_width=True)
+                               for t in book["triggers"]]), hide_index=True, width='stretch')
     a, b = st.columns(2)
     with a:
         st.markdown("**Mandate room** (positive = room left, in the rule's units)")
         st.dataframe(pd.DataFrame([{"rule": r["rule"], "text": r["text"], "measured": round(r["measured"], 2),
                                     "room": round(r["room"], 2)} for r in book["headroom"]]),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width='stretch')
         be = book["bill_breakeven"]
         if be is not None:
             st.write(f"BIL return at which M5 just holds: **{be:.2f}%**. BIL's estimate (its past return): "
@@ -115,7 +136,7 @@ with t_mb:
         st.markdown("**Rates, known at the as-of date**")
         st.dataframe(pd.DataFrame([{"series": k, "value": r["value"], "change": r["change"], "observed": r["observed"],
                                     "label": r["label"]} for k, r in book["rates"].items()]),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width='stretch')
     st.markdown(f"**Filings since {prev or '7 days before'}** (item codes read by code from EDGAR)")
     if book["filings"]:
         rows_f = []
@@ -126,7 +147,7 @@ with t_mb:
                            "what it says (AI, guarded)": (r["summary"] if r and r["admitted"] else
                                                           (f"not shown: {r['reason']}" if r else "")),
                            "link": f["url"]})
-        st.dataframe(pd.DataFrame(rows_f), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(rows_f), hide_index=True, width='stretch')
     else:
         st.write("None.")
     st.markdown("**Calendar** (next 10 trading days)")
@@ -141,20 +162,65 @@ with t_mb:
     st.write(note["note"] if note["admitted"] else f"No note: {note['reason']}.")
 
 with t_dec:
-    st.subheader("Two-part recommendation (draft: the student writes the final call)")
+    st.subheader("Two-part recommendation (docs/decision-memo.md)")
     c1, c2, c3 = st.columns(3)
     c1.metric("NVDA price, 23 Sep 2026", f"${p1['price']:.2f}")
-    c2.metric("DCF value, base (low to high)", f"${p1['per_share']:.0f}",
-              f"${p1['cases'][0]['per_share']:.0f} to ${p1['cases'][2]['per_share']:.0f}", delta_color="off")
-    c3.metric("NVDA held through VTI", f"{con['p2_nvda_look_through_pct']:.2f}% of the reserve")
-    st.markdown(f"**Corporate call:** {p1['recommendation']['action']}.  \n"
-                f"**Investment call (Project 2):** pilot BIL 65 / IEF 0 / LQD 0 / VTI 20 / VXUS 15; reject the DGS10 signal.")
-    st.markdown("**What the integration adds:** " +
-                ("the P1 view of NVDA changes the P2 answer: " +
-                 "; ".join(f"{r['run']} → {' / '.join(map(str, r['weights'])) if r['weights'] else 'no mix'} ({r['verdict']})"
-                           for r in it["runs"])))
-    st.info("System status for decision use, and the action with its conditions, are set in docs/decision-memo.md "
-            "after the Locked Changed-Input run.")
+    c2.metric("System's NVDA value, base (low to high)", f"${h['cases'][1]['value']:.2f}",
+              f"${h['cases'][0]['value']:.2f} to ${h['cases'][2]['value']:.2f}", delta_color="off")
+    c3.metric("NVDA held through VTI (Project 2 as submitted)", f"{con['p2_nvda_look_through_pct']:.2f}% of the reserve")
+    st.markdown("**Part 1, the action:** adopt the system's answer as a pilot, BIL 60 / IEF 0 / LQD 0 / VTI 0 / VXUS 40, "
+                "from Project 2's 65 / 0 / 0 / 20 / 15. No direct NVIDIA position: "
+                f"{h['action'].lower()}. It passes M5 by 0.04 points.  \n"
+                "**Part 2, the system:** revise. It works from a fresh clone and its checks caught three real problems, "
+                "but the guards check facts, not judgment; the earnings-release triggers are still not known; and the "
+                "recommended mix passes M5 by 0.04 points.")
+    st.markdown("**How the two projects combine:** Project 1's view of NVIDIA, and the desk's view of VTI's other large "
+                "holdings, replace their past returns inside Project 2's search: " +
+                "; ".join(f"{r['run']} → {' / '.join(map(str, r['weights'])) if r['weights'] else 'no mix'} ({r['verdict']})"
+                          for r in it["runs"]))
+
+with t_int:
+    st.caption("One flow through both projects: Project 1 values NVIDIA, the value becomes an expected return, "
+               "Project 2's mandate search uses it, and the checks test the two against each other.")
+    st.subheader("Step 1 · Corporate (Project 1): NVIDIA's value and implied return")
+    st.write(f"Checks: {'all pass' if p1['valid'] else 'FAILED: ' + ', '.join(p1['checks_failed'])} · "
+             f"WACC {p1['wacc']['wacc']:.2%}")
+    st.dataframe(pd.DataFrame([{"Case": c["case"], "Value $/share": round(c["value"], 2), "Cost of equity %": c["cost_of_equity"],
+                                f"Implied return % a year ({horizon}y)": round(c["implied_return"], 2)} for c in h["cases"]]),
+                 hide_index=True)
+    st.caption("Implied return = cost of equity + (value / price)^(1/years) − 1: what a holder earns if the price "
+               "converges to the case value over the horizon. This is the input handed to the investment side.")
+
+    st.subheader("Step 2 · Investment (Project 2): the mandate search with VTI's NVIDIA slice at the Project 1 view")
+    st.write(f"NVDA's own return on P2's 58-month window: **{it['nvda_hist_return']:.2f}% a year** "
+             f"(last close {it['nvda_last_close']}). VTI history: {it['vti_hist_return']:.2f}%. "
+             f"VTI′ = VTI + w × (NVDA view − NVDA history), w = {it['nvda_in_vti']:.1f}%.")
+    st.dataframe(pd.DataFrame([{
+        "Run": r["run"], "NVDA return %": round(r["nvda_return"], 2), "VTI estimate %": round(r["vti_return"], 2),
+        "BIL / IEF / LQD / VTI / VXUS": " / ".join(map(str, r["weights"])) if r["weights"] else "no mix passes",
+        "Return %": None if r["return"] is None else round(r["return"], 2),
+        "Volatility %": None if r["volatility"] is None else round(r["volatility"], 2),
+        "Verdict": r["verdict"], "NVDA look-through %": None if r["nvda_look_through"] is None else round(r["nvda_look_through"], 2),
+    } for r in it["runs"]]), hide_index=True)
+    st.caption("Limitation: NVDA's weight in VTI was smaller early in the window, so a constant weight overstates "
+               "NVDA's historical contribution and the size of the swap.")
+
+    st.subheader("Step 3 · Cross-component checks")
+    st.markdown("**Test 1: contradiction between the components**")
+    st.write(f"Project 1 says **{h['action']}**. Project 2's portfolio holds **{con['p2_nvda_look_through_pct']:.2f}%** "
+             f"of the reserve in NVDA through VTI.")
+    st.write(f"Contradiction: **{'YES' if con['contradiction'] else 'no'}**. If NVDA fell to the P1 low-case value "
+             f"({con['low_case_shock_pct']:.1f}%), the reserve would lose **{con['portfolio_loss_from_shock_pct']:.2f}%** "
+             f"against a {con['loss_limit_pct']:.0f}% loss limit. Verdict with the low case as VTI's NVDA view: "
+             f"**{con['verdict_under_low_case']}** ({' / '.join(map(str, con['weights_under_low_case'] or []))}).")
+    st.markdown("**Test 2: failure of a shared input (risk-free rate)**")
+    st.write(f"Project 1 as submitted uses **{rate['p1_rf']:.2f}%** (course convention). Project 2's DGS10 data, as known at "
+             f"the September close ({rate['dgs10_date']}), says **{rate['dgs10']:.2f}%**: a {rate['gap_bp']:.0f} bp gap, "
+             f"**{'FAIL' if rate['fails_as_submitted'] else 'pass'}** at a 25 bp tolerance. Aligning moves P1's base value "
+             f"${rate['value_at_p1_rf']:.2f} → ${rate['value_at_dgs10']:.2f}; the action does not change.")
+    st.write(f"**Fixed:** the integrated system now reruns every P1 case at {rate['system_rf']:.2f}% (each cost of equity "
+             f"+{rate['gap_bp']:.0f} bp), the same rate the desk and the portfolio use. System test: "
+             f"**{'FAIL' if rate['fails'] else 'PASS'}** (gap {rate['system_gap_bp']:.0f} bp). P1's engine and its own record are unchanged.")
 
 with t_desk:
     st.subheader("VTI's largest holdings, valued with Project 1's method; AI reads each 10-K")
@@ -162,7 +228,7 @@ with t_desk:
     rows, admitted, lt = desk_run(use_ai, weight, cache_version(), tuple(sv.dd.desk_tickers()))
     st.caption(f"As of {rows[0]['price_date']}. Risk-free {rows[0]['rf'] * 100:.2f}% (DGS10 known {rows[0]['rf_date']}, the same "
                f"source as the portfolio), ERP {sv.ERP:.2%}, terminal growth {sv.TERMINAL_GROWTH:.0%}, RONIC {sv.RONIC:.0%}. "
-               f"VTI weights from market caps, scaled so NVDA = {weight:.1%}. AI drivers admitted for {len(admitted)} stocks.")
+               f"VTI weights from Vanguard's N-PORT holdings (NVDA {weight:.2%}). AI drivers admitted for {len(admitted)} stocks.")
     table = []
     for r in rows:
         if not r["covered"]:
@@ -188,8 +254,8 @@ with t_desk:
     with st.expander("Evaluate another stock (any US-listed SEC registrant; same pipeline as the desk)"):
         import new_stock as ns
         st.caption("Fetches 10-K facts filed by 2026-09-30, the latest 10-K's MD&A and prices to 2026-09-30 (needs internet "
-                   "and SEC_USER_AGENT), values it with the desk's engine, and shows what the look-through would do. "
-                   "Optional AI calls go through the same guards (needs GENAI_API_KEY; each call can take a minute). "
+                   "and your SEC contact in the sidebar), values it with the desk's engine, and shows what the look-through would do. "
+                   "Optional AI calls go through the same guards (needs the GenAI key in the sidebar; each call can take a minute). "
                    "A stock is a what-if until you add it to the desk.")
         c1, c2 = st.columns([1, 2])
         new_t = c1.text_input("Ticker", max_chars=10, placeholder="e.g. MU").strip().upper()
@@ -199,7 +265,9 @@ with t_desk:
                 try:
                     st.session_state["new_stock"] = ns.evaluate_new(new_t, ai=want_ai, live=True if want_ai else None)
                 except BaseException as err:     # SystemExit when SEC_USER_AGENT is missing
-                    st.session_state["new_stock"] = {"ticker": new_t, "problems": [str(err)], "result": None}
+                    st.session_state["new_stock"] = {"ticker": new_t, "result": None, "problems": [
+                        "enter your name and email under Connections in the sidebar (the SEC requires a contact)"
+                        if "SEC_USER_AGENT" in str(err) else str(err)]}
         r = st.session_state.get("new_stock")
         if r:
             if r["result"] is None:
@@ -244,6 +312,8 @@ with t_desk:
     pick = st.selectbox("Stock detail", covered)
     r = next(x for x in rows if x["ticker"] == pick)
     live_ok = bool(__import__("os").environ.get("GENAI_API_KEY"))
+    if not live_ok:
+        st.caption("Live AI buttons need the GenAI Studio key (sidebar, Connections).")
     c1, c2 = st.columns(2)
     with c1:
         st.markdown(f"**{r['company']}** · drivers: {r['drivers']['source']}")
@@ -275,51 +345,10 @@ with t_desk:
             ad.committee_brief(r, live=True)
             st.rerun()
         b = ad.committee_brief(r, live=False)
-        st.markdown(f"**Committee brief:** {b['brief'] or b['status']}")
+        st.markdown(f"**Committee brief:** " + (b["brief"] or ("not yet written for these numbers; add the GenAI key in "
+                    "the sidebar and press Write memos and brief" if not live_ok else "not yet written; press Write memos and brief")))
         for p in b["problems"]:
             st.warning(p)
-
-with t_corp:
-    st.subheader("Project 1: NVDA FCFF DCF (engine unchanged)")
-    st.write(f"Checks: {'all pass' if p1['valid'] else 'FAILED: ' + ', '.join(p1['checks_failed'])} · "
-             f"WACC {p1['wacc']['wacc']:.2%}")
-    st.dataframe(pd.DataFrame([{"Case": c["case"], "Value $/share": round(c["value"], 2), "Cost of equity %": c["cost_of_equity"],
-                                f"Implied return % a year ({horizon}y)": round(c["implied_return"], 2)} for c in h["cases"]]),
-                 hide_index=True)
-    st.caption("Implied return = cost of equity + (value / price)^(1/years) − 1: what a holder earns if the price "
-               "converges to the case value over the horizon. This is the input handed to the investment side.")
-
-with t_inv:
-    st.subheader("Project 2: the mandate search, with VTI's NVDA slice swapped to the P1 view")
-    st.write(f"NVDA's own return on P2's 58-month window: **{it['nvda_hist_return']:.2f}% a year** "
-             f"(last close {it['nvda_last_close']}). VTI history: {it['vti_hist_return']:.2f}%. "
-             f"VTI′ = VTI + w × (NVDA view − NVDA history), w = {it['nvda_in_vti']:.1f}%.")
-    st.dataframe(pd.DataFrame([{
-        "Run": r["run"], "NVDA return %": round(r["nvda_return"], 2), "VTI estimate %": round(r["vti_return"], 2),
-        "BIL / IEF / LQD / VTI / VXUS": " / ".join(map(str, r["weights"])) if r["weights"] else "no mix passes",
-        "Return %": None if r["return"] is None else round(r["return"], 2),
-        "Volatility %": None if r["volatility"] is None else round(r["volatility"], 2),
-        "Verdict": r["verdict"], "NVDA look-through %": None if r["nvda_look_through"] is None else round(r["nvda_look_through"], 2),
-    } for r in it["runs"]]), hide_index=True)
-    st.caption("Limitation: NVDA's weight in VTI was smaller early in the window, so a constant weight overstates "
-               "NVDA's historical contribution and the size of the swap.")
-
-with t_cross:
-    st.subheader("Test 1: contradiction between the components")
-    st.write(f"Project 1 says **{h['action']}**. Project 2's portfolio holds **{con['p2_nvda_look_through_pct']:.2f}%** "
-             f"of the reserve in NVDA through VTI.")
-    st.write(f"Contradiction: **{'YES' if con['contradiction'] else 'no'}**. If NVDA fell to the P1 low-case value "
-             f"({con['low_case_shock_pct']:.1f}%), the reserve would lose **{con['portfolio_loss_from_shock_pct']:.2f}%** "
-             f"against a {con['loss_limit_pct']:.0f}% loss limit. Verdict with the low case as VTI's NVDA view: "
-             f"**{con['verdict_under_low_case']}** ({' / '.join(map(str, con['weights_under_low_case'] or []))}).")
-    st.subheader("Test 2: failure of a shared input (risk-free rate)")
-    st.write(f"Project 1 as submitted uses **{rate['p1_rf']:.2f}%** (course convention). Project 2's DGS10 data, as known at "
-             f"the September close ({rate['dgs10_date']}), says **{rate['dgs10']:.2f}%**: a {rate['gap_bp']:.0f} bp gap, "
-             f"**{'FAIL' if rate['fails_as_submitted'] else 'pass'}** at a 25 bp tolerance. Aligning moves P1's base value "
-             f"${rate['value_at_p1_rf']:.2f} → ${rate['value_at_dgs10']:.2f}; the action does not change.")
-    st.write(f"**Fixed:** the integrated system now reruns every P1 case at {rate['system_rf']:.2f}% (each cost of equity "
-             f"+{rate['gap_bp']:.0f} bp), the same rate the desk and the portfolio use. System test: "
-             f"**{'FAIL' if rate['fails'] else 'PASS'}** (gap {rate['system_gap_bp']:.0f} bp). P1's engine and its own record are unchanged.")
 
 with t_ai:
     st.subheader("AI component: read an earnings release, extract the trigger figures, guard the output")
