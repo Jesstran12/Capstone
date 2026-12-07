@@ -85,32 +85,34 @@ def growth_lines(mixes):
 with st.sidebar:
     import os as _os
     import re as _re
-    st.header("Connections")
-    st.caption("Needed only for live actions: refreshing data, evaluating a new stock, live AI calls. Everything "
-               "else runs offline on the committed caches. Kept for this session only, never saved.")
+    st.header("What-if inputs")
+    _wi = st.container()
+    st.divider()
+    _cx = st.expander("Connections (only for live data and AI)")
+    _cx.caption("Needed only to refresh data, evaluate a new stock or make live AI calls. Everything else runs "
+                "offline on the committed caches. Kept for this session only, never saved.")
     _ua = _os.environ.get("SEC_USER_AGENT", "").strip()
     _name0, _, _mail0 = _ua.rpartition(" ") if "@" in _ua else ("", "", "")
-    sec_name = st.text_input("Your name (SEC contact)", value=_name0)
-    sec_mail = st.text_input("Your email (SEC contact)", value=_mail0,
+    sec_name = _cx.text_input("Your name (SEC contact)", value=_name0)
+    sec_mail = _cx.text_input("Your email (SEC contact)", value=_mail0,
                              help="The SEC asks every automated client to identify itself with a contact email.")
     if sec_mail and not _re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", sec_mail):
-        st.warning("Enter a valid email address.")
+        _cx.warning("Enter a valid email address.")
     elif sec_name and sec_mail:
         _os.environ["SEC_USER_AGENT"] = f"{sec_name.strip()} {sec_mail.strip()}"
-    key = st.text_input("Purdue GenAI Studio API key", type="password",
+    key = _cx.text_input("Purdue GenAI Studio API key", type="password",
                         placeholder="loaded from .env" if _os.environ.get("GENAI_API_KEY") else "")
     if key:
         _os.environ["GENAI_API_KEY"] = key.strip()
-    st.write(f"SEC: {'ready' if _os.environ.get('SEC_USER_AGENT') else 'not set'} · "
+    _cx.write(f"SEC: {'ready' if _os.environ.get('SEC_USER_AGENT') else 'not set'} · "
              f"GenAI: {'ready' if _os.environ.get('GENAI_API_KEY') else 'not set'}")
-    st.divider()
-    st.header("Hand-off inputs")
-    weight = st.slider("NVDA weight inside VTI (%)", 0.0, 12.0, ig.NVDA_IN_VTI * 100, 0.5,
+    weight = _wi.slider("NVDA weight inside VTI (%)", 0.0, 12.0, ig.NVDA_IN_VTI * 100, 0.5,
                        help=f"Source: {ig.NVDA_IN_VTI_SOURCE}. Move it to test sensitivity; at the source value the desk "
                             "uses every stock's own N-PORT weight.") / 100
-    horizon = st.slider("Years for price to converge to value", 3, 10, ig.HORIZON_YEARS)
-    st.caption(f"Base: {ig.NVDA_IN_VTI * 100:.2f}% ({ig.NVDA_IN_VTI_SOURCE}) and 5 years. "
-               "Every number on every tab is recomputed from the two engines.")
+    horizon = _wi.slider("Years for price to converge to value", 3, 10, ig.HORIZON_YEARS)
+    _wi.caption(f"Stress-test the hand-off from Project 1 to Project 2. Base: NVDA {ig.NVDA_IN_VTI * 100:.2f}% of VTI "
+                f"({ig.NVDA_IN_VTI_SOURCE}) and 5 years. Changes the Integrated analysis and Stock desk tabs; the "
+                "Decision tab always shows the base case.")
 
 p1, _ = corporate()
 h, it, con, rate = integrated(weight, horizon)
