@@ -131,7 +131,7 @@ Per-stock comparison (base case, from the two runs):
 ### Second Locked Changed-Input Record: repair R1, one terminal assumption for NVDA
 
 > **Note from the build session, not part of the record.** The change below was defined and fixed before the
-> prediction. The prediction was committed (cbcb83e) before any R1 code existed; the code
+> prediction. The prediction was committed (9fe6251) before any R1 code existed; the code
 > (`integration.terminal_value_per_share`, `nvda_handoff(terminal=...)`, flag `ALIGN_TERMINAL`) and both runs came after.
 > The output rows below are the run's printed lines; "Why it matched" and the result are the student's.
 
@@ -159,7 +159,7 @@ _Facts used: the case inputs and the ~11% terminal-multiple step were explained 
 | New value (units) | 20% a year (`stock_valuation.RONIC`) |
 | Expected direction of the output (AI off) | See the prediction above |
 | Expected decision effect (AI off) | See the prediction above |
-| Prediction commit (link and time) | <https://github.com/Jesstran12/Capstone/commit/cbcb83e691a39fc00383dac0da7e774c336ac854>, 2026-12-05 23:25:53 −0500, pushed before any R1 code was written |
+| Prediction commit (link and time) | <https://github.com/Jesstran12/Capstone/commit/9fe62513515abe45ba40bd687812669daf82f82a>, 2026-12-05 23:25:53 −0500, pushed before any R1 code was written |
 | Actual output, before → after | **R1 off (before, P1's own terminal):**<br>`Low   value $  78.39  ke 13.3%  implied return -5.79% a year`<br>`Base  value $ 120.43  ke 12.3%  implied return +0.47% a year`<br>`High  value $ 180.47  ke 11.3%  implied return +6.90% a year`<br>`P1 Low / Base / High case: VTI 8.82% / 9.21% / 9.62%; 60 / 0 / 0 / 0 / 40 PASS in each`<br>`Look-through Low / Base / High: VTI 12.51% -> -4.68% / -1.96% / 0.44%; 60 / 0 / 0 / 0 / 40 PASS in each`<br>**R1 on (after, g / RONIC at 0.20):**<br>`Low   value $  71.39  ke 13.3%  implied return -7.29% a year`<br>`Base  value $ 110.85  ke 12.3%  implied return -0.98% a year`<br>`High  value $ 167.96  ke 11.3%  implied return +5.54% a year`<br>`P1 Low / Base / High case: VTI 8.72% / 9.12% / 9.54%; 60 / 0 / 0 / 0 / 40 PASS in each`<br>`Look-through Low / Base / High: VTI 12.51% -> -4.77% / -2.05% / 0.36%; 60 / 0 / 0 / 0 / 40 PASS in each`<br>Terminal cash flow (FY2032, $bn), P1 → R1: low 210 → 178 (−15.4%), base 315 → 277 (−12.1%), high 443 → 400 (−9.6%). P1's FY2031 reinvestment as a share of NOPAT: low −1.5%, base 2.6%, high 5.4%; R1: 15% in every case. Terminal share of EV: low 59.7% → 55.7%, base 66.9% → 64.0%, high 73.1% → 71.0%. Unchanged: NVDA price $225.51, P1's action (do not initiate), NVDA look-through 1.27%, every weight and verdict. Low-case shock −65.2% → −68.3%, costing the reserve −0.83% → −0.87%. Tests: capstone 55, P1 17, P2 35 pass (app tests need Streamlit, run locally). |
 | Decision changes? | No. 60 / 0 / 0 / 0 / 40 (BIL 60 / VXUS 40), PASS, in the NVDA-only hand-off and in all three look-through cases; P1's action unchanged |
 | Why it matched, or not | Value fell as predicted (−8%) and the decision held; VTI moved 0.09 points, not drastically, because NVIDIA is only 6.36% of VTI. Price was never tested: R1 changes an assumption, not the market. |
@@ -228,7 +228,7 @@ still fail. Known gap: numbers written in words ("Ten point Sixty-six percent") 
 Correction implemented (2026-12-06): `ai_filings.morning_note` now also refuses a note that omits any fired trigger
 or the rule with the least room among M3–M7 (`note_must_name`); the documented note is refused ("omits the fired
 trigger …; omits M5"), the 2026-09-30 note is still admitted, and three tests cover it
-(`tests/test_morning_book.py`). Record note: this code entered the repository inside commit `73f404e`, whose
+(`tests/test_morning_book.py`). Record note: this code entered the repository inside commit `ac271bb`, whose
 message mentions only the §5 placeholder, because that commit used `git commit -a`.
 
 ## 5b. Analyst review and fixes (2026-12-06)
