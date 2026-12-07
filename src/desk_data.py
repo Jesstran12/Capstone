@@ -5,8 +5,8 @@ Fetches once and caches under data/desk/ (committed), so the app and tests run o
   data/desk/prices/TICKER.json   daily closes from Nasdaq (split-adjusted), to AS_OF
   data/desk/mdna/TICKER.txt      an excerpt of MD&A from the latest 10-K filed on or before AS_OF
 
-Reuses the SEC approach of investment/.claude/skills/buffett/buffett.py (10-K only, one-year
-flows, latest filing wins) and the Nasdaq source of corporate/beta.py, with one change both lacked:
+Reuses the SEC approach of Project 2's Buffett skill (buffett.py) (10-K only, one-year
+flows, latest filing wins) and the Nasdaq source of Project 1's beta.py (archive/project1-nvda/beta.py), with one change both lacked:
 nothing filed or priced after AS_OF is kept.
 
 Refresh: SEC_USER_AGENT="Name email" python src/desk_data.py [TICKER ...]

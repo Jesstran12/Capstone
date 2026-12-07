@@ -169,8 +169,9 @@ Each project still runs on its own from its folder (`corporate/README.md`,
 Capstone/
 ├── app.py                 Streamlit app (streamlit run app.py)
 ├── src/                   the capstone's own code: integration layer, stock desk, Morning Book, AI, what-if
-├── corporate/             Project 1, reused: NVIDIA pro-forma and FCFF DCF (engine unchanged)
-├── investment/            Project 2, reused: Riverbend mandate, constrained search (engine unchanged)
+├── corporate/             Project 1, the files the capstone uses: NVIDIA pro-forma and FCFF DCF (unchanged)
+├── investment/            Project 2, the files the capstone uses: Riverbend mandate and search (unchanged)
+├── archive/               the rest of Projects 1 and 2 (labs, reports, old apps), kept for the record
 ├── data/                  committed point-in-time caches: desk facts and prices, market data, AI answers
 ├── docs/                  decision memo, validation and AI use, launch post, video scripts, manifest
 ├── scripts/               batch runners for the live AI calls
