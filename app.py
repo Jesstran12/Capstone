@@ -513,6 +513,8 @@ with t_desk:
         c1, c2 = st.columns([1, 2])
         new_t = c1.text_input("Ticker", max_chars=10, placeholder="e.g. MU").strip().upper()
         want_ai = c2.checkbox("Also run its AI calls (drivers, three memos, brief)")
+        if c2.button("Try the example: MU (Micron, cached, works offline)"):
+            st.session_state["new_stock"] = ns.evaluate_new("MU")
         if st.button("Evaluate", disabled=not new_t):
             with st.spinner(f"Fetching and valuing {new_t}..."):
                 try:

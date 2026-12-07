@@ -123,6 +123,13 @@ committed data at the as-of date, so the cold run never depends on a live API; l
 
 ## Evaluate a stock that is not on the desk
 
+**Worked example: MU (Micron).** Its data is committed (`data/desk/*/MU.*`) so the example runs offline, but MU is
+not in `data/desk/added.json`, so it is a what-if, not part of the basket or the decision: price $1,065.11, value
+$39.46 / $53.98 / $71.52 (low / base / high), implied return −31.3% a year, 1.80% of VTI; adding it would move
+VTI's estimate from −2.03% to −3.90% and leave the portfolio at 60 / 0 / 0 / 0 / 40. Run
+`python src/new_stock.py MU`, or press "Try the example" in the app.
+
+
 An analyst can run any US-listed SEC registrant through the desk's pipeline without editing code: in the app,
 **Stock desk → Evaluate another stock**, or `python src/new_stock.py MU` (add `--ai` for its AI calls, `--add` to
 put it on the desk, `--remove` to take it off). The same steps as the 25 desk stocks: 10-K facts filed by

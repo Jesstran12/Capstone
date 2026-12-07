@@ -38,3 +38,11 @@ def test_implied_erp_makes_value_equal_price():
         r = sv.evaluate("PG")
     assert abs(r["cases"]["Base"]["per_share"] / r["price"] - 1) < 1e-3
     assert sv.ERP == 0.0442
+
+
+def test_mu_is_an_offline_example_not_part_of_the_basket():
+    import desk_data as dd
+    import new_stock as ns
+    assert ns.cached("MU") and "MU" not in dd.desk_tickers()
+    r = ns.evaluate_new("MU")
+    assert r["result"]["covered"] and not r["on_desk"] and r["what_if"]["with"]["weights"] == [60, 0, 0, 0, 40]
