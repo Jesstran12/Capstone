@@ -19,7 +19,7 @@
 From Project 2's 65 / 0 / 0 / 20 / 15: sell all VTI (−20), add VXUS (+25), trim BIL (−5); total equity
 rises from 35% to 40%. No direct NVIDIA position.
 
-- **Why this mix and no other.** It is the lowest-risk mix that passes all seven rules under every estimate the
+- **Why this mix.** It is the lowest-risk mix that passes all seven rules under every estimate the
   system makes: VTI on its past return, the NVDA hand-off (low, base, high) and the desk look-through (low, base, high).
   Once VTI is valued forward, adding VTI while BIL stays at 60% fails M5: 60 / 0 / 0 / 5 / 35 returns 6.43% to 6.48% on the hand-off
   and 5.76% to 6.02% on the desk; Project 2's 65 / 0 / 0 / 20 / 15 returns 5.78% to 5.94% and 3.08% to 4.11%,
