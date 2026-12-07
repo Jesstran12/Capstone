@@ -59,8 +59,15 @@ The model never gets the last word. Before anything is used, code checks it:
 
 The same rule covers the other AI tasks. The desk revives the Warren Buffett, Michael Burry and Cathie
 Wood memos I wrote in earlier labs, but code computes each investor's checks and decision; the model only
-writes the prose, and any number it didn't get from code gets the memo rejected. _(Add your documented
-case: the output the guard refused, or the number you corrected, and what changed.)_
+writes the prose, and any number it didn't get from code gets the memo rejected.
+
+The 5 December morning note passed with only printed numbers while missing the fired CEO trigger and M5.
+Two conclusions are false, and the fact a committee member most needs is missing. It calls M2 and M3 "close
+to wrong." M3 has the most room of any rule: the reserve is 60.00% against a 4.0% minimum, so 56.00 points.
+The rule that actually is close to wrong is M5: the return estimate is 6.54% against the 6.5% objective, 0.04
+points of room. The guard admitted it. Every number in the note (0.00, 60.00, the FOMC dates) appears on the
+printed page, and it has no buy/sell wording. The guard checks numbers, not conclusions. A code check added
+on 6 December now refuses it, but other judgment gaps may remain.
 
 ## Mistakes worth sharing
 
@@ -80,8 +87,12 @@ valued VTI's biggest holdings while still taking VXUS's past as its future. It c
 company's filings until the AI proposals have run and passed the guard. And the result leans on
 judgments I've labelled as judgments, such as how much of VTI each company makes up.
 
-My recommendation to the committee: _(your final two-part call: the action with its conditions, and
-approve / revise / defer / reject for the system)_.
+My recommendation to the committee: adopt the system's answer as a pilot, BIL 60 / IEF 0 / LQD 0 / VTI 0 /
+VXUS 40. No direct NVIDIA position. It passes M5 by 0.04 points (6.54% against 6.5%), and partly because VXUS
+is still valued on its own past returns while VTI's largest holdings are valued forward. The system: revise.
+It is not yet ready to approve. It moves to approve once NVIDIA's earnings release has been read through the
+guarded AI component, VXUS is valued forward and the search re-run, and the corporate side has a track record
+as the investment side does.
 
 The lesson I'll keep: the most useful thing a model did all semester was disagree with another model,
 and the most useful thing I did was build something that made the disagreement visible.
