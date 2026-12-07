@@ -12,40 +12,37 @@
 
 ## 1. Recommendation
 
-**Part 1, the action: adopt the system's answer as a pilot, BIL 60 / IEF 0 / LQD 0 / VTI 0 / VXUS 40.**
-From Project 2's 65 / 0 / 0 / 20 / 15: sell all VTI (−20), add VXUS (+25), trim BIL (−5); total equity
-rises from 35% to 40%. No direct NVIDIA position.
+**Part 1, the action: defer. Hold Project 2's weights, BIL 65 / IEF 0 / LQD 0 / VTI 20 / VXUS 15, and ask the
+committee whether the 6.5% objective is still achievable.** No direct NVIDIA position.
 
-- **Why this mix.** It is the lowest-risk mix that passes all seven rules under every estimate the
-  system makes: VTI on its past return, the NVDA hand-off (low, base, high) and the desk look-through (low, base, high).
-  Once VTI is valued forward, adding VTI while BIL stays at 60% fails M5: 60 / 0 / 0 / 5 / 35 returns 6.43% to 6.48% on the hand-off
-  and 5.76% to 6.02% on the desk; Project 2's 65 / 0 / 0 / 20 / 15 returns 5.78% to 5.94% and 3.08% to 4.11%,
-  against the 6.5% objective. A partial move is therefore not a cautious middle: keeping VTI at 5% passes only with less BIL and more VXUS
-  (for example 40 / 0 / 0 / 5 / 55), which carries more risk. Losses
-  stay well inside the limits: one-year 95% loss estimate 3.59%, worst 12 months −5.49%, both against 10%.
-- **Biggest risk.** It passes M5 by 0.04 points (6.54% against 6.5%), and partly because VXUS is still valued on its
-  own past returns while VTI's largest holdings are valued forward.
-- **Conditions.**
-  1. M5 is watched daily on the Morning Book: if BIL's return estimate falls below 3.66%, M5 fails; re-run the search.
-  2. Re-run when VXUS's holdings are valued forward, as VTI's are; until then the VTI-to-VXUS move is partly a
-     product of that asymmetry.
-  3. The reversal triggers in §5 apply. One has already fired after the as-of date (NVIDIA's Item 5.02 filings
-     naming a top officer): the committee reviews Project 1's low case before the next decision.
-  4. The reserve would hold no US equity. That adds currency and concentration risk the mandate does not
-     measure; the committee should accept it knowingly or set a US-equity floor, which the rules can meet only at 5% and only with less BIL and more VXUS.
+- **Why defer.** The system's earlier answer, BIL 60 / VXUS 40, passed M5 by only 0.04 points, in only 51% of
+  300 resampled histories, and only because VXUS was valued on its past 10.75%. Valued forward like VTI (2.59%
+  dividend yield plus 3% growth = 5.59%), no mix of the five funds passes. With equity capped at 70%, the best is
+  70% VXUS + 30% BIL = 5.03%, below 6.5%.
+- **Biggest risk of deferring.** Project 2's mix also fails M5 once VTI is valued forward (3.63%). Holding it
+  keeps the reserve where it is; it is not a passing answer.
+- **The question for the committee.** On forward estimates, 6.5% is out of reach for this five-fund menu.
+  Should the committee lower the objective, widen the menu, or accept a target the forward estimates say is
+  unlikely to be met?
+- **Conditions.** The reversal triggers in §5 still apply. The fired NVIDIA Item 5.02 trigger means the
+  committee reviews Project 1's low case before the next decision.
 
-**Part 2, the system: revise.** The system works: it runs from a fresh clone, reproduces both projects' known answers, and its checks and Locked runs caught three real problems. Those were Project 1's 26 bp risk-free gap, a VTI holdings file filed after the as-of date, and a Project 1 terminal value that implied a 118% return on new capital. It is not yet ready to approve, for three reasons. First, the guards check facts, not judgment. The 5 December morning note passed with only printed numbers while missing the fired CEO trigger and M5. A code check added on 6 December now refuses it, but other judgment gaps may remain. Second, the earnings-release triggers are still "not known," although NVIDIA's Q3 earnings 8-K is on file. Third, the recommended mix passes M5 by 0.04 points, partly because VXUS is valued on its own past returns while VTI's largest holdings are valued forward.
-
-What would change the rating. It moves to approve once NVIDIA's earnings release has been read through the guarded AI component, VXUS is valued forward and the search re-run, and the corporate side has a track record as the investment side does. It moves to defer if, after VXUS is valued, no mix passes M5, or if a guarded release reading reverses a trigger.
+**Part 2, the system: defer.** I set this condition before the test: "It moves to defer if, after VXUS is valued,
+no mix passes M5." After VXUS was valued, no mix passes. The system did what it should: it gathered the data, ran
+the analysis and showed that the earlier answer rested on one fund's past returns. The decision stays with me and
+the committee. It moves back to revise once three things happen: the committee answers the objective question,
+the bond funds are valued forward like the equity funds, and the VXUS growth assumption is sourced rather than
+assumed.
 
 ## 2. Why: what joining the two projects changed
 
 | Question | Each project alone | Integrated |
 |---|---|---|
 | Should the fund buy NVDA at $225.51? | P1: no; value $124 (range $80 to $187) at its 5.00% convention | Unchanged at the DGS10 rate and the desk's terminal rule (repair R1): $111 (range $71 to $168) |
-| What should Riverbend hold? | P2: BIL 65 / VTI 20 / VXUS 15, PASS | 60 / 0 / 0 / 0 / 40 under every P1 case, PASS |
+| What should Riverbend hold? | P2: BIL 65 / VTI 20 / VXUS 15, PASS | 60 / 0 / 0 / 0 / 40 under every P1 case, PASS, with VXUS on its past return; no mix passes once VXUS is valued forward (defer, §1) |
 | Does the reserve already own what the analyst says not to buy? | Not asked | Yes: 1.27% of the reserve sits in NVDA through VTI |
-| Is NVIDIA a special case? | Not asked | No. All 22 stocks the desk can value (39.6% of VTI) are worth less than their prices on their own filed history; VTI's estimate falls from 12.51% to between −3.94% and +0.11%, and the answer is again 60 / 0 / 0 / 0 / 40, PASS |
+| Is NVIDIA a special case? | Not asked | No. Of the 22 stocks the desk values with an FCFF DCF (39.6% of VTI), only UnitedHealth is worth more than its price with the admitted AI drivers; VTI's estimate falls from 12.51% to between −4.75% and +0.38%, and the answer is again 60 / 0 / 0 / 0 / 40, PASS, with VXUS on its past return |
+| Are both equity funds valued the same way? | Not asked | Not until the fix: valued forward like VTI, VXUS returns 5.59%, not 10.75%, and no mix passes M5 (the best reaches 5.03%) |
 
 **The mechanism.** NVDA returned 52.26% a year over Project 2's 58-month window. At its 6.36% weight it
 supplied about 3.3 of VTI's 12.51-point return estimate. Project 2 treated that history as an expected
@@ -54,10 +51,13 @@ view (−7.29%, −0.98% or +5.54% a year) cuts VTI's estimate to 8.72% to 9.54%
 passing mix drops VTI entirely. The portfolio still passes all seven mandate rules; volatility rises
 from 5.29% to 6.15%.
 
-**The desk confirms it is not one stock.** The same method, run on the 24 largest US companies with SEC
-facts filed by 2026-09-30, finds no covered stock priced below its base value; only JNJ, UNH, PG and HD
-offer a positive implied return. The finding is robust to NVIDIA, but it rests on history-only drivers
-until the AI driver proposals have run and passed the guard (§4).
+**The desk confirms it is not one stock.** The same method, run on VTI's largest US companies with SEC facts
+filed by 2026-09-30 and the AI drivers the guard admitted (18 of 22), finds one stock, UnitedHealth, priced
+below its base value; only ExxonMobil, Procter & Gamble, UnitedHealth and Netflix offer a positive implied
+return. Two checks temper the result. Prices imply a median equity risk premium of 1.61% against the desk's
+4.42%, so the engine is conservative relative to the market. And 12 of the 18 admitted AI proposals cite quotes
+that never discuss the margin they propose. JPM and BAC, valued with an excess-return model, are also below
+their prices; they are shown in the app but not yet in the look-through.
 
 ## 3. Cross-component tests
 
@@ -68,10 +68,13 @@ until the AI driver proposals have run and passed the guard (§4).
 
 ## 4. What the system cannot establish
 
-- That VXUS will out-earn VTI. The move comes from valuing VTI's largest holdings while VXUS's history
-  is still taken as its estimate; the desk does not value VXUS's holdings.
-- A forward view of each company beyond its filed history, until the AI driver proposals are admitted.
-  Banks and Visa are not valued at all (method or data).
+- What VXUS will earn. Its forward estimate (dividend yield plus growth) depends on a growth rate that is a
+  judgment: at 3% no mix passes; a mix passes only if VXUS reaches about 8%, which needs about 5.4% growth.
+- What the bond funds will earn. IEF and LQD are still estimated from their past returns, which include the
+  2022 rate rise; valued at today's yields they would return more, though likely still below 6.5%.
+- Whether the AI's drivers are right. The guard checks that quotes are real and numbers sourced; 12 of 18
+  admitted proposals cite quotes that never discuss the margin they propose. Visa is not valued (shares are
+  reported only by class); JPM and BAC are valued but not yet in the look-through.
 - The NVDA weight inside VTI over time; a constant weight overstates the effect.
 - That NVIDIA's price will converge to any case value in five years; the conversion is a convention.
 - Whether the 10% loss limit is "never" or "one year in twenty" (Project 2's open committee question).
@@ -81,7 +84,9 @@ until the AI driver proposals have run and passed the guard (§4).
   margin, operating expenses and cost of equity; none models a leadership event, and no DCF input says how
   one would play out. The system can only notice one (trigger below) and send it to the committee.
 
-## 5. Triggers that would reverse it
+## 5. Triggers that would change it
+
+The action is deferred, so these triggers now say when to revisit, not when to reverse.
 
 | Trigger | Now | Reverses to |
 |---|---|---|
@@ -115,8 +120,11 @@ Two Locked runs, each predicted with AI off and committed before the run, got th
 
 ## 7. Committee ask
 
-1. Approve the action in Part 1 as a pilot: move the reserve from 65 / 0 / 0 / 20 / 15 to BIL 60 / VXUS 40, with its four conditions, and accept knowingly that the reserve would hold no US equity, or set a US-equity floor (possible only at 5%, with less BIL and more VXUS).
-2. Rule on the system: revise, with re-review after the Q3 FY2027 release has been run through the AI component.
+1. Defer the action: hold Project 2's weights, BIL 65 / IEF 0 / LQD 0 / VTI 20 / VXUS 15, and answer whether the
+   6.5% objective is still achievable: lower the objective, widen the menu, or accept a target the forward
+   estimates say is unlikely to be met.
+2. Rule on the system: defer, with re-review once the objective is answered, the bond funds are valued forward
+   and the VXUS growth assumption is sourced.
 3. Answer Project 2's open question on the loss limit.
 
 Evidence, tests and the AI-use record: [validation-and-ai-use.md](validation-and-ai-use.md).

@@ -23,7 +23,7 @@ results into Project 2's Riverbend mandate: one system, one committee decision.*
 | Question 1, the action | Hold the piloted Riverbend portfolio as submitted, or change it once valuations of VTI's largest holdings (NVIDIA first, from Project 1) replace their past returns in VTI's estimate |
 | Question 2, the system | **Approve, revise, defer or reject** this system for decision use |
 | As of | 2026-09-30: prices, filings and the risk-free rate (Project 1's NVDA model: 2026-09-23 price, filings to the Q2 FY2027 10-Q) |
-| Recommendation | See [docs/decision-memo.md](docs/decision-memo.md) _(final wording is the student's, after the Locked Changed-Input run)_ |
+| Recommendation | **Defer** the action (hold Project 2's 65 / 0 / 0 / 20 / 15) and the system, and ask the committee whether the 6.5% objective is still achievable: valued forward, no mix passes. See [docs/decision-memo.md](docs/decision-memo.md) |
 
 ## The stock desk (beyond the base requirement)
 
@@ -58,7 +58,9 @@ on 2026-12-05, was run on 2026-12-06 and admitted (growth 5% fading to 1%, margi
 11.6%–19.0%; its two quotes are forward-looking-statement boilerplate). With the 18 admitted drivers,
 XOM (+6.4%), PG (+3.4%), UNH (+20.7%) and NFLX (+0.3%) offer a positive implied return; VTI's
 estimate goes from 12.51% to −2.03% (base; −4.75% low, +0.38% high), and the mandate search holds
-60 / 0 / 0 / 0 / 40, PASS, in every case, the same answer the NVDA hand-off alone gave.
+60 / 0 / 0 / 0 / 40, PASS, in every case, the same answer the NVDA hand-off alone gave. That answer keeps VXUS
+on its past 10.75%; valued forward like VTI (`fund_forward.py`: 2.59% dividend yield + 3% growth = 5.59%), no
+mix passes M5, and the student's call is to defer and ask the committee (`docs/decision-memo.md`).
 
 ## How the two components are joined
 

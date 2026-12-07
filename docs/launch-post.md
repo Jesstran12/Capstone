@@ -37,12 +37,14 @@ input is point-in-time: only SEC filings submitted by September 30, 2026, prices
 don't give a total share count, so the desk says so and leaves them out rather than guessing.
 
 The result surprised me. On their own filed history, every one of the 22 stocks it could value, about
-40% of VTI, was worth less than its price in the base case. Only five, ExxonMobil, Johnson &
-Johnson, UnitedHealth, Procter & Gamble and Home Depot, still offered a positive expected return.
+40% of VTI, was worth less than its price on its own filed history. With the AI drivers the guard admitted,
+only ExxonMobil, Procter & Gamble, UnitedHealth and Netflix still offered a positive expected return.
 
 When I fed those valuations back into the portfolio in place of past returns, VTI's estimated return
 fell from 12.5% to about −2%. The optimizer moved all of the reserve's equity to international stocks:
-60% Treasury bills, 40% VXUS. It still passed every mandate rule.
+60% Treasury bills, 40% VXUS. It still passed every mandate rule, but only because VXUS was still valued on
+its past returns. Valued forward the same way, a 2.59% dividend yield plus 3% growth, VXUS returns 5.59%, and
+no mix of the five funds reaches the 6.5% objective.
 
 ## Where AI does real work
 
@@ -87,12 +89,12 @@ valued VTI's biggest holdings while still taking VXUS's past as its future. It c
 company's filings until the AI proposals have run and passed the guard. And the result leans on
 judgments I've labelled as judgments, such as how much of VTI each company makes up.
 
-My recommendation to the committee: adopt the system's answer as a pilot, BIL 60 / IEF 0 / LQD 0 / VTI 0 /
-VXUS 40. No direct NVIDIA position. It passes M5 by 0.04 points (6.54% against 6.5%), and partly because VXUS
-is still valued on its own past returns while VTI's largest holdings are valued forward. The system: revise.
-It is not yet ready to approve. It moves to approve once NVIDIA's earnings release has been read through the
-guarded AI component, VXUS is valued forward and the search re-run, and the corporate side has a track record
-as the investment side does.
+My recommendation to the committee: defer. Hold Project 2's weights, BIL 65 / IEF 0 / LQD 0 / VTI 20 / VXUS 15,
+and ask the committee whether the 6.5% objective is still achievable. The system's earlier answer, BIL 60 / VXUS
+40, passed M5 by only 0.04 points, in only 51% of 300 resampled histories, and only because VXUS was valued on its
+past 10.75%. Valued forward like VTI, no mix of the five funds passes. The system: defer. I set this condition
+before the test, and the system did what it should: it gathered the data, ran the analysis and showed that the
+earlier answer rested on one fund's past returns. The decision stays with me and the committee.
 
 The lesson I'll keep: the most useful thing a model did all semester was disagree with another model,
 and the most useful thing I did was build something that made the disagreement visible.

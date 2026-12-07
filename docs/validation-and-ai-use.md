@@ -231,6 +231,25 @@ trigger …; omits M5"), the 2026-09-30 note is still admitted, and three tests 
 (`tests/test_morning_book.py`). Record note: this code entered the repository inside commit `73f404e`, whose
 message mentions only the §5 placeholder, because that commit used `git commit -a`.
 
+## 5b. Analyst review and fixes (2026-12-06)
+
+Acting as a committee analyst, Claude Code listed eight weaknesses; the student approved fixing all of them. Each
+is in the app with tests (`tests/test_fixes.py`, `tests/test_scenario.py`, `tests/test_desk.py`).
+
+| Fix | Result | Effect on the decision |
+|---|---|---|
+| 1. VXUS valued forward like VTI (`fund_forward.py`): dividend yield from data (12-month total return ÷ price return, Project 2 adjusted closes and Nasdaq unadjusted closes) + growth (3%, the desk's terminal rate) | VXUS 2.59% + 3% = 5.59% (history 10.75%); no mix passes M5; the best under M4 is 70% VXUS + 30% BIL = 5.03%. A mix passes only with VXUS at about 8%. Valuing the uncovered 60% of VTI forward too: VTI −7.08%, still no mix | **Changed it.** The condition in Part 2 ("defer if, after VXUS is valued, no mix passes M5") was met; the student's call: defer and ask the committee |
+| 2. Calibration: equity risk premium each price implies (`scenario.implied_erp`) | Median 1.61% (14 stocks) against the desk's 4.42%; 10 stocks not justified at any premium ≥ 0 | The engine is conservative relative to the market; stated in memo §2 |
+| 3. Pass probability (`portfolio_tools.pass_probability`, Project 2's bootstrap, seed 43900) | 60/40 passes M5 in 51% of 300 resampled histories (expected return 1.5% to 11.2%, 5th–95th); 0% with VXUS forward | Supports deferring |
+| 4. Trade ticket | 65/0/0/20/15 → 60/0/0/0/40 on $5m: turnover 25%, cost $2,500 at 0.10% | None (shown only if 60/40 is adopted later) |
+| 5. Banks: excess-return model (`stock_valuation.value_financial`) | JPM $256.66 vs $330.83; BAC $36.85 vs $54.43. Visa still uncovered (shares only by class) | Shown, kept out of the committed look-through (it would move VTI −2.03% → −2.41%; portfolio unchanged) |
+| 6. AI drivers beside their quotes (`ai_desk.driver_support`) | 12 of 18 admitted proposals cite quotes that never discuss the proposed margin; JNJ, PG and XOM quotes never discuss growth | A judgment gap the guard leaves; flagged in the app |
+| 7. Committee pack | One HTML page from the app (prints to PDF) | None |
+| 8. Point-in-time banner | Prices and values frozen at 30 Sep 2026 | None |
+
+Not yet done, stated as conditions in memo Part 2: the bond funds (IEF, LQD) are still estimated from their past
+returns, and the VXUS growth rate is a judgment, not a sourced figure.
+
 ## 6. Named AI uses in building the system
 
 | Tool and model | Date | Task | Disposition | Independent check |
