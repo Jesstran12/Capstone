@@ -5,6 +5,7 @@ Layout only: every number comes from integration.py, which calls Project 1's eng
 client_mandate.py, signal_rule.py), and from ai_triggers.py for the AI component.
 Run: streamlit run app.py
 """
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -14,7 +15,9 @@ import integration as ig
 import stock_valuation as sv
 
 st.set_page_config(page_title="Capstone: NVDA valuation x Riverbend mandate", layout="wide")
-st.title("Integrated financial analysis: NVDA valuation × Riverbend Reserve mandate")
+st.title("Riverbend Reserve: integrated analysis desk")
+st.markdown("Project 1's company valuation (NVIDIA, then VTI's largest holdings) feeds Project 2's mandate "
+            "search. **As of 30 Sep 2026.** Tabs run in the order an analyst works: check today, decide, show why, dig in.")
 st.caption("**AI use.** Built with Claude Code (Anthropic). Inside the system, Purdue GenAI Studio reads company "
            "filings and writes memos and notes; code checks everything it returns before it is used. The analysis "
            "and the decision are the student's. **Education, not investment advice.** A FIN 43900 capstone on a "
@@ -35,6 +38,47 @@ def integrated(weight, horizon):
     h = {**h, "cases": cases, "horizon_years": horizon}
     it = ig.run_integrated(h, weight=weight)
     return h, it, ig.contradiction_test(h, it), ig.shared_rate_test()
+
+
+FUNDS = ["BIL", "IEF", "LQD", "VTI", "VXUS"]
+FUND_NAME = {"BIL": "T-bills (BIL)", "IEF": "Treasuries 7-10y (IEF)", "LQD": "Corporate bonds (LQD)",
+             "VTI": "US stocks (VTI)", "VXUS": "International stocks (VXUS)"}
+COLORS = alt.Scale(domain=list(FUND_NAME.values()), range=["#4C78A8", "#72B7B2", "#54A24B", "#E45756", "#F58518"])
+P2_MIX = [65, 0, 0, 20, 15]
+
+
+@st.cache_data
+def est_base():
+    return ig.base_estimates()
+
+
+def judged(mix):
+    import process as pr
+    return pr.judge([w / 100 for w in mix], est_base())
+
+
+def donut(mix, title):
+    d = pd.DataFrame({"Fund": [FUND_NAME[t] for t in FUNDS], "Weight": mix})
+    d = d[d.Weight > 0]
+    base = alt.Chart(d, title=title).encode(theta=alt.Theta("Weight:Q", stack=True),
+                                             color=alt.Color("Fund:N", scale=COLORS, legend=None),
+                                             tooltip=["Fund", "Weight"])
+    return (base.mark_arc(innerRadius=55, outerRadius=105) +
+            base.mark_text(radius=128, size=13).encode(text=alt.Text("label:N"))
+            .transform_calculate(label="split(datum.Fund, ' (')[1] == null ? datum.Fund : "
+                                       "replace(split(datum.Fund, '(')[1], ')', '') + ' ' + datum.Weight + '%'")
+            ).properties(height=280)
+
+
+def growth_lines(mixes):
+    e = est_base()
+    out = []
+    for name, mix in mixes.items():
+        v = 100.0
+        for m, r in zip(e["months"], e["monthly"]):
+            v *= 1 + sum(w / 100 * x for w, x in zip(mix, r))
+            out.append({"Month": m, "Mix": name, "Value of $100": round(v, 2)})
+    return out
 
 
 with st.sidebar:
@@ -117,14 +161,34 @@ with t_mb:
         except BaseException as err:   # SystemExit when SEC_USER_AGENT is missing
             st.warning("Not refreshed: " + ("enter your name and email under Connections in the sidebar (the SEC requires a contact)" if "SEC_USER_AGENT" in str(err) else str(err)) + "; the cached view stays.")
     book = morning(as_of, prev)
-    st.markdown(f"**Portfolio** " + " / ".join(f"{t} {w:g}" for t, w in zip(book["tickers"], book["weights"]))
-                + f" · **{book['verdict']}**")
-    st.markdown("**Trigger board**")
-    st.dataframe(pd.DataFrame([{k: t[k] for k in ("status", "trigger", "now", "reverses_to", "source")}
-                               for t in book["triggers"]]), hide_index=True, width='stretch')
+    n = {s_: sum(t["status"] == s_ for t in book["triggers"]) for s_ in ("fired", "not known", "clear")}
+    tight = min((r for r in book["headroom"] if r["rule"] not in ("M1", "M2")), key=lambda r: r["room"])
+    k1, k2, k3, k4, k5 = st.columns(5)
+    k1.metric("Portfolio verdict", book["verdict"])
+    k2.metric("Triggers fired", n["fired"])
+    k3.metric("Not yet known", n["not known"], "data not in yet", delta_color="off")
+    k4.metric("Least room", f"{tight['rule']}: {tight['room']:.2f}", tight["text"][:28], delta_color="off")
+    k5.metric("New filings flagged", sum(bool(f["watched"]) for f in book["filings"]))
+    if n["fired"]:
+        for t in book["triggers"]:
+            if t["status"] == "fired":
+                st.error(f"**Fired:** {t['trigger']} — now: {t['now']}. Action: {t['reverses_to']}")
+    st.markdown("**Portfolio** " + " / ".join(f"{t} {w:g}" for t, w in zip(book["tickers"], book["weights"])))
+    st.markdown("**Trigger board** (what would change the decision, and how far each is)")
+    icon = {"fired": "🔴 fired", "not known": "⚪ not known", "clear": "🟢 clear"}
+    st.dataframe(pd.DataFrame([{"status": icon.get(t["status"], t["status"]), **{k: t[k] for k in
+                                ("trigger", "now", "reverses_to", "source")}} for t in book["triggers"]]),
+                 hide_index=True, width='stretch')
     a, b = st.columns(2)
     with a:
         st.markdown("**Mandate room** (positive = room left, in the rule's units)")
+        hr = pd.DataFrame([{"Rule": f"{r['rule']} {r['text'][:30]}", "Room": round(r["room"], 2)}
+                           for r in book["headroom"] if r["rule"] not in ("M1", "M2")])
+        st.altair_chart(alt.Chart(hr).mark_bar().encode(
+            x=alt.X("Room:Q", scale=alt.Scale(type="symlog"), title="room left (log scale)"),
+            y=alt.Y("Rule:N", sort="x", title=None),
+            color=alt.condition("datum.Room < 1", alt.value("#E45756"), alt.value("#54A24B")),
+            tooltip=["Rule", "Room"]).properties(height=200), width='stretch')
         st.dataframe(pd.DataFrame([{"rule": r["rule"], "text": r["text"], "measured": round(r["measured"], 2),
                                     "room": round(r["room"], 2)} for r in book["headroom"]]),
                      hide_index=True, width='stretch')
@@ -162,22 +226,60 @@ with t_mb:
     st.write(note["note"] if note["admitted"] else f"No note: {note['reason']}.")
 
 with t_dec:
-    st.subheader("Two-part recommendation (docs/decision-memo.md)")
-    c1, c2, c3 = st.columns(3)
-    c1.metric("NVDA price, 23 Sep 2026", f"${p1['price']:.2f}")
-    c2.metric("System's NVDA value, base (low to high)", f"${h['cases'][1]['value']:.2f}",
-              f"${h['cases'][0]['value']:.2f} to ${h['cases'][2]['value']:.2f}", delta_color="off")
-    c3.metric("NVDA held through VTI (Project 2 as submitted)", f"{con['p2_nvda_look_through_pct']:.2f}% of the reserve")
-    st.markdown("**Part 1, the action:** adopt the system's answer as a pilot, BIL 60 / IEF 0 / LQD 0 / VTI 0 / VXUS 40, "
-                "from Project 2's 65 / 0 / 0 / 20 / 15. No direct NVIDIA position: "
-                f"{h['action'].lower()}. It passes M5 by 0.04 points.  \n"
+    st.subheader("The decision: what Riverbend should hold, and whether to trust the system")
+    rec, old = judged([60, 0, 0, 0, 40]), judged(P2_MIX)
+    lim = {"loss": 10.0}
+    k1, k2, k3, k4, k5 = st.columns(5)
+    k1.metric("Recommended mix", "BIL 60 / VXUS 40", "PASS, all 7 rules", delta_color="off")
+    k2.metric("Expected return", f"{rec['measures']['return']:.2f}%", "objective 6.5% (M5)", delta_color="off")
+    k3.metric("Volatility", f"{rec['measures']['volatility']:.2f}%",
+              f"{rec['measures']['volatility'] - old['measures']['volatility']:+.2f} vs Project 2", delta_color="inverse")
+    k4.metric("1-year 95% loss", f"{rec['measures']['loss_95']:.2f}%", "limit 10%", delta_color="off")
+    k5.metric("System rating", "Revise", "pilot, with conditions", delta_color="off")
+
+    c1, c2, c3 = st.columns([1, 1, 1.3])
+    c1.altair_chart(donut(P2_MIX, "Project 2 as submitted"), width='stretch')
+    c2.altair_chart(donut([60, 0, 0, 0, 40], "Recommended (pilot)"), width='stretch')
+    with c3:
+        st.markdown("**Change in weights** (points)")
+        ch = pd.DataFrame({"Fund": [FUND_NAME[t] for t in FUNDS],
+                           "Change": [b - a for a, b in zip(P2_MIX, [60, 0, 0, 0, 40])]})
+        st.altair_chart(alt.Chart(ch).mark_bar().encode(
+            x=alt.X("Change:Q", title="new − old, points"), y=alt.Y("Fund:N", title=None, sort=FUNDS),
+            color=alt.Color("Fund:N", scale=COLORS, legend=None), tooltip=["Fund", "Change"]).properties(height=200),
+            width='stretch')
+        st.caption("Sell all of VTI (−20) and 5 points of BIL; buy 25 points of VXUS.")
+
+    st.markdown("**Why:** valued forward, VTI's largest holdings are worth less than their prices, so VTI's "
+                "estimated return drops from 12.51% to about −2%; no US-equity weight then fits the mandate with "
+                "BIL at 60%.")
+    a, b = st.columns([1.4, 1])
+    with a:
+        st.markdown("**$100 in each mix over Project 2's window** (history, not a forecast)")
+        gl = pd.DataFrame(growth_lines({"Project 2 (65/0/0/20/15)": P2_MIX, "Recommended (60/0/0/0/40)": [60, 0, 0, 0, 40]}))
+        st.altair_chart(alt.Chart(gl).mark_line().encode(
+            x=alt.X("Month:T", title=None), y=alt.Y("Value of $100:Q", scale=alt.Scale(zero=False)),
+            color=alt.Color("Mix:N", legend=alt.Legend(orient="bottom", title=None)),
+            tooltip=["Month", "Mix", "Value of $100"]).properties(height=260), width='stretch')
+    with b:
+        st.markdown("**Risk and return, side by side**")
+        rows_ = [("Expected return %", "return"), ("Volatility %", "volatility"), ("1-yr 95% loss %", "loss_95"),
+                 ("Worst 12 months %", "worst_12m")]
+        st.dataframe(pd.DataFrame([{"Measure": n_, "Project 2": round(old["measures"][k], 2),
+                                    "Recommended": round(rec["measures"][k], 2)} for n_, k in rows_]),
+                     hide_index=True, width='stretch')
+        st.caption("Project 2's expected return uses VTI's history (12.51%); valued forward, its mix fails M5.")
+
+    st.markdown("**Part 1, the action:** adopt the system's answer as a pilot, BIL 60 / IEF 0 / LQD 0 / VTI 0 / VXUS 40. "
+                f"No direct NVIDIA position: {h['action'].lower()}. It passes M5 by 0.04 points.  \n"
                 "**Part 2, the system:** revise. It works from a fresh clone and its checks caught three real problems, "
                 "but the guards check facts, not judgment; the earnings-release triggers are still not known; and the "
                 "recommended mix passes M5 by 0.04 points.")
-    st.markdown("**How the two projects combine:** Project 1's view of NVIDIA, and the desk's view of VTI's other large "
-                "holdings, replace their past returns inside Project 2's search: " +
-                "; ".join(f"{r['run']} → {' / '.join(map(str, r['weights'])) if r['weights'] else 'no mix'} ({r['verdict']})"
-                          for r in it["runs"]))
+    with st.expander("What would reverse this decision"):
+        st.markdown("- The desk's look-through lifts VTI's estimate to 10.5% or more → VTI re-enters.\n"
+                    "- BIL's return estimate falls below the M5 break-even → M5 fails; rerun the search.\n"
+                    "- The portfolio loses more than 10% over 12 months → stop and move to bills.\n"
+                    "- Live status of every trigger: Morning Book tab.")
 
 with t_int:
     st.caption("One flow through both projects: Project 1 values NVIDIA, the value becomes an expected return, "
@@ -188,6 +290,13 @@ with t_int:
     st.dataframe(pd.DataFrame([{"Case": c["case"], "Value $/share": round(c["value"], 2), "Cost of equity %": c["cost_of_equity"],
                                 f"Implied return % a year ({horizon}y)": round(c["implied_return"], 2)} for c in h["cases"]]),
                  hide_index=True)
+    vc = pd.DataFrame([{"Case": c["case"], "Value": round(c["value"], 2)} for c in h["cases"]])
+    st.altair_chart((alt.Chart(vc).mark_bar(color="#4C78A8").encode(
+        x=alt.X("Case:N", sort=None, title=None), y=alt.Y("Value:Q", title="$ per share"), tooltip=["Case", "Value"]) +
+        alt.Chart(pd.DataFrame({"y": [p1["price"]]})).mark_rule(color="#E45756", strokeDash=[6, 3], size=2).encode(y="y:Q") +
+        alt.Chart(pd.DataFrame({"y": [p1["price"]], "t": [f"price ${p1['price']:.2f}"]})).mark_text(
+            align="left", dx=5, dy=-8, color="#E45756").encode(y="y:Q", text="t:N", x=alt.value(0))
+        ).properties(height=240, title="NVIDIA: DCF value by case vs price"), width='stretch')
     st.caption("Implied return = cost of equity + (value / price)^(1/years) − 1: what a holder earns if the price "
                "converges to the case value over the horizon. This is the input handed to the investment side.")
 
@@ -202,6 +311,13 @@ with t_int:
         "Volatility %": None if r["volatility"] is None else round(r["volatility"], 2),
         "Verdict": r["verdict"], "NVDA look-through %": None if r["nvda_look_through"] is None else round(r["nvda_look_through"], 2),
     } for r in it["runs"]]), hide_index=True)
+    wr = pd.DataFrame([{"Run": r["run"], "Fund": FUND_NAME[t], "Weight": w}
+                       for r in it["runs"] if r["weights"] for t, w in zip(FUNDS, r["weights"])])
+    st.altair_chart(alt.Chart(wr).mark_bar().encode(
+        y=alt.Y("Run:N", sort=None, title=None), x=alt.X("Weight:Q", stack="normalize", title="share of the reserve"),
+        color=alt.Color("Fund:N", scale=COLORS, legend=alt.Legend(orient="bottom", title=None)),
+        tooltip=["Run", "Fund", "Weight"]).properties(height=200, title="The portfolio each NVIDIA view produces"),
+        width='stretch')
     st.caption("Limitation: NVDA's weight in VTI was smaller early in the window, so a constant weight overstates "
                "NVDA's historical contribution and the size of the swap.")
 
@@ -229,6 +345,32 @@ with t_desk:
     st.caption(f"As of {rows[0]['price_date']}. Risk-free {rows[0]['rf'] * 100:.2f}% (DGS10 known {rows[0]['rf_date']}, the same "
                f"source as the portfolio), ERP {sv.ERP:.2%}, terminal growth {sv.TERMINAL_GROWTH:.0%}, RONIC {sv.RONIC:.0%}. "
                f"VTI weights from Vanguard's N-PORT holdings (NVDA {weight:.2%}). AI drivers admitted for {len(admitted)} stocks.")
+    cov_ = [r for r in rows if r["covered"]]
+    base_lt = lt["Base"]
+    d1, d2, d3, d4 = st.columns(4)
+    d1.metric("Stocks valued", f"{len(cov_)} of {len(rows)}", f"{base_lt['covered_weight'] * 100:.1f}% of VTI", delta_color="off")
+    d2.metric("Worth more than price (base)", sum(r["cases"]["Base"]["per_share"] > r["price"] for r in cov_))
+    d3.metric("VTI estimate, history → forward", f"{base_lt['vti_new']:.2f}%", f"from {base_lt['vti_hist']:.2f}%", delta_color="off")
+    d4.metric("Portfolio with this desk", " / ".join(map(str, base_lt["weights"])) if base_lt["weights"] else "no mix",
+              base_lt["verdict"], delta_color="off")
+    sc = pd.DataFrame([{"Ticker": r["ticker"], "Value / price": round(r["cases"]["Base"]["per_share"] / r["price"], 2),
+                        "Implied return %": r["cases"]["Base"]["implied_return"], "History %": round(r["hist_return"], 1),
+                        "VTI weight %": round((r["vti_weight"] or 0) * 100, 2),
+                        "Drivers": "AI (admitted)" if r["ticker"] in admitted else "code default"} for r in cov_])
+    e1, e2 = st.columns(2)
+    e1.altair_chart(alt.Chart(sc).mark_bar().encode(
+        x=alt.X("Value / price:Q", title="base value ÷ price (1 = fairly priced)"), y=alt.Y("Ticker:N", sort="-x", title=None),
+        color=alt.condition("datum['Value / price'] >= 1", alt.value("#54A24B"), alt.value("#E45756")),
+        tooltip=list(sc.columns)).properties(height=420, title="Value vs price, base case"), width='stretch')
+    pts = alt.Chart(sc.dropna(subset=["Implied return %"])).encode(
+        x=alt.X("History %:Q", title="past return in VTI, % a year"), y=alt.Y("Implied return %:Q", title="forward implied return, % a year"),
+        tooltip=list(sc.columns))
+    e2.altair_chart((pts.mark_circle(opacity=.75).encode(size=alt.Size("VTI weight %:Q", legend=None),
+                                                       color=alt.Color("Drivers:N", legend=alt.Legend(orient="bottom", title=None))) +
+                     pts.mark_text(dy=-10, size=10).encode(text="Ticker:N") +
+                     alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="gray").encode(y="y:Q")
+                     ).properties(height=420, title="What history assumed vs what the valuation implies"), width='stretch')
+    st.markdown("**Full table**")
     table = []
     for r in rows:
         if not r["covered"]:
