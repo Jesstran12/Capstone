@@ -1063,19 +1063,37 @@ with t_proj:
     reserve_p = o2.number_input("Reserve ($)", 100_000, 1_000_000_000, 5_000_000, 100_000, key="proj_res")
     payout_p = o3.number_input("Payout (% a year)", 0.0, 10.0, float(cm_spend()), 0.5, key="proj_pay",
                                help="The scholarship payout. Set 0 to see the portfolio without withdrawals.")
-    with st.expander("Costs: expense ratio of each holding (editable)"):
+    with st.expander("Costs: expense ratio of each holding (editable)", expanded=False):
         held_p = [t for t, v in cur_p["weights"].items() if v]
-        ed_df = st.data_editor(pd.DataFrame([{"Holding": t, "Weight %": cur_p["weights"][t],
-                                              "Expense ratio %": pj.EXPENSE.get(t, 0.0 if t not in aa.FUNDS else 0.10),
-                                              "Type": "fund" if t in pj.EXPENSE else "stock (no fee)"}
-                                             for t in held_p]),
-                               disabled=["Holding", "Weight %", "Type"], hide_index=True, key="proj_costs",
-                               width='stretch')
-        exp_p = dict(zip(ed_df["Holding"], ed_df["Expense ratio %"]))
-        st.caption("The table lists whatever the portfolio holds, so a fund or stock added in the AI analyst tab "
-                   "appears here. Fund ratios are approximate published figures (verify on each fund's page); a stock "
-                   "has no expense ratio. Rebalancing adds a 0.10% trading cost on the yearly turnover the weights "
-                   "needed historically.")
+        defaults = {t: pj.EXPENSE.get(t, 0.0 if t not in aa.FUNDS else 0.10) for t in held_p}
+        applied = {t: ss_p.get("proj_applied", {}).get(t, defaults[t]) for t in held_p} if (ss_p := st.session_state) else defaults
+        with st.form("proj_cost_form", border=False):
+            ed_df = st.data_editor(pd.DataFrame([{"Holding": t, "Weight %": cur_p["weights"][t],
+                                                  "Expense ratio %": applied[t],
+                                                  "Type": "fund" if t in pj.EXPENSE else "stock (no fee)"}
+                                                 for t in held_p]),
+                                   disabled=["Holding", "Weight %", "Type"], hide_index=True, key="proj_costs",
+                                   width='stretch')
+            f1, f2 = st.columns([1, 1])
+            go = f1.form_submit_button("Update charts", type="primary")
+            reset_c = f2.form_submit_button("Restore default ratios")
+        if go:
+            ss_p["proj_applied"] = dict(zip(ed_df["Holding"], ed_df["Expense ratio %"]))
+            ss_p["proj_applied_at"] = pd.Timestamp.now().strftime("%H:%M:%S")
+            st.rerun()
+        if reset_c:
+            ss_p.pop("proj_applied", None); ss_p.pop("proj_costs", None)
+            ss_p["proj_applied_at"] = pd.Timestamp.now().strftime("%H:%M:%S") + " (defaults)"
+            st.rerun()
+        exp_p = applied
+        st.caption("Edit a ratio, then press **Update charts**: the numbers and charts below change only then. The "
+                   "table lists whatever the portfolio holds, so a fund or stock added in the AI analyst tab appears "
+                   "here. Fund ratios are approximate published figures (verify on each fund's page); a stock has no "
+                   "expense ratio. Rebalancing adds a 0.10% trading cost on the yearly turnover the weights needed "
+                   "historically.")
+    _costs_now = sum(cur_p["weights"][t] / 100 * exp_p[t] for t in held_p)
+    st.info(f"Charts use expense ratios {'updated at ' + st.session_state['proj_applied_at'] if st.session_state.get('proj_applied_at') else 'at their defaults'}: "
+            f"{_costs_now:.3f}% a year in fees, deducted from both lines (net of costs).", icon=":material/check_circle:")
     both = {"Forward valuation": pj.project(cur_p["weights"], "forward", years=years_p, reserve=reserve_p,
                                             payout=payout_p, expense=exp_p),
             "Historical average": pj.project(cur_p["weights"], "history", years=years_p, reserve=reserve_p,
@@ -1097,6 +1115,8 @@ with t_proj:
 
     COL = alt.Scale(domain=["Forward valuation", "Historical average", "Objective (6.5%)"],
                     range=["#F58518", "#4C78A8", "#BBBBBB"])
+    COL2 = alt.Scale(domain=["Forward valuation", "Historical average"], range=["#F58518", "#4C78A8"])
+    st.write("")
     band = pd.DataFrame([r for r in fw["rows"] if r["costs"] == "net"]).pivot(
         index="year", columns="case", values="cumulative_return").reset_index()
     ln = pd.DataFrame([{**r, "Assumption": k} for k, p_ in both.items() for r in p_["rows"]
@@ -1105,8 +1125,8 @@ with t_proj:
     c_a.altair_chart((alt.Chart(band).mark_area(opacity=.22, color="#F58518").encode(
         x=alt.X("year:O", title="year"), y=alt.Y("Low:Q", title="cumulative return %, net of costs"), y2="High:Q") +
         crosshair(alt.Chart(ln).mark_line(point=True).encode(
-            x="year:O", y="cumulative_return:Q", color=alt.Color("Assumption:N", scale=COL, legend=alt.Legend(orient="bottom", title=None))),
-            ln, "year:O", "cumulative_return:Q", alt.Color("Assumption:N", scale=COL, legend=None))
+            x="year:O", y="cumulative_return:Q", color=alt.Color("Assumption:N", scale=COL2, legend=alt.Legend(orient="bottom", title=None))),
+            ln, "year:O", "cumulative_return:Q", alt.Color("Assumption:N", scale=COL2, legend=None))
         ).properties(height=330, title="Portfolio cumulative return (band: forward, 5th-95th percentile)"), width='stretch')
     rp = pd.DataFrame([{**r, "Assumption": k} for k, p_ in both.items() for r in p_["reserve_path"] if r["case"] == "Base"]
                       + [{**r, "Assumption": "Objective (6.5%)"} for r in fw["objective_path"]])
