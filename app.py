@@ -20,6 +20,22 @@ import integration as ig
 import stock_valuation as sv
 
 st.set_page_config(page_title="Capstone: NVDA valuation x Riverbend mandate", layout="wide")
+
+from streamlit.delta_generator import DeltaGenerator as _DG
+
+_altair_chart = _DG.altair_chart
+
+
+def _upright(self, chart, *a, **k):
+    """Every chart, in any column: x-axis labels written upright (not rotated)."""
+    try:
+        chart = chart.configure_axisX(labelAngle=0)
+    except Exception:
+        pass
+    return _altair_chart(self, chart, *a, **k)
+
+
+_DG.altair_chart = _upright
 st.title("Riverbend Reserve: integrated analysis desk")
 st.markdown("Project 1's company valuation (NVIDIA, then VTI's largest holdings) feeds Project 2's mandate "
             "search. **As of 30 Sep 2026.** Tabs run in the order an analyst works: check today, decide, show why, dig in.")
@@ -932,77 +948,86 @@ with t_ai:
 with t_proj:
     import ai_analyst as aa
     import projection as pj
-    st.subheader("Five-year projection of the current portfolio")
     cur_p = aa.current()
-    st.caption(f"Holdings: {' / '.join(f'{k} {v}' for k, v in cur_p['weights'].items() if v)} ({cur_p.get('label') or ''}); "
-               "change them in the AI analyst tab. Base = the estimated return compounded; low and high = the 5th and "
-               "95th percentile from the portfolio's volatility. A planning aid, not a forecast. No leverage, signals "
-               "or daily lag are involved: the portfolio is long-only, fully invested and rebalanced once a year.")
-    o1, o2, o3 = st.columns([1.4, 1, 1])
-    basis_p = o1.radio("Return assumptions", ["Forward (the decision's basis)", "History (Project 2's basis)"],
-                       horizontal=True, key="proj_basis")
+    st.subheader("Projection of the current portfolio")
+    st.caption(f"Holdings: {' / '.join(f'{k} {v}%' for k, v in cur_p['weights'].items() if v)}; change them in the AI "
+               "analyst tab. Two return assumptions are drawn side by side: **Forward valuation** (what the holdings "
+               "are worth today: the desk's look-through, VXUS yield + growth, stocks at their implied return) and "
+               "**Historical average** (each holding's own past return over the 58 months of monthly data). Base = "
+               "the return compounded; the band = 5th to 95th percentile from the portfolio's volatility. A planning "
+               "aid, not a forecast. The portfolio is long-only, fully invested and rebalanced yearly, so no leverage "
+               "cap, volatility targeting or signal lag applies.")
+    o0, o2, o3 = st.columns([1.6, 1, 1])
+    years_p = o0.slider("Years to project", 1, 30, 5, key="proj_years")
     reserve_p = o2.number_input("Reserve ($)", 100_000, 1_000_000_000, 5_000_000, 100_000, key="proj_res")
-    payout_p = o3.number_input("Payout (% a year)", 0.0, 10.0, float(cm_spend()), 0.5, key="proj_pay")
-    with st.expander("Costs (editable)"):
-        ec = st.columns(5)
-        exp_p = {t: ec[i].number_input(f"{t} expense ratio %", 0.0, 2.0, pj.EXPENSE[t], 0.01, format="%.4f", key=f"er_{t}")
-                 for i, t in enumerate(pj.EXPENSE)}
-        st.caption("Approximate published expense ratios; verify on each fund's page. Stocks have none. Rebalancing "
-                   "uses Project 2's 0.10% trading cost on the yearly turnover the weights needed historically.")
-    bk = "forward" if basis_p.startswith("Forward") else "history"
-    pr_ = pj.project(cur_p["weights"], bk, reserve=reserve_p, payout=payout_p, expense=exp_p)
-    alt_ = pj.project(cur_p["weights"], "history" if bk == "forward" else "forward", reserve=reserve_p,
-                      payout=payout_p, expense=exp_p)
-    y5 = {(r["case"], r["costs"]): r["cumulative_return"] for r in pr_["rows"] if r["year"] == 5}
+    payout_p = o3.number_input("Payout (% a year)", 0.0, 10.0, float(cm_spend()), 0.5, key="proj_pay",
+                               help="The scholarship payout. Set 0 to see the portfolio without withdrawals.")
+    with st.expander("Costs: expense ratio of each holding (editable)"):
+        held_p = [t for t, v in cur_p["weights"].items() if v]
+        ed_df = st.data_editor(pd.DataFrame([{"Holding": t, "Weight %": cur_p["weights"][t],
+                                              "Expense ratio %": pj.EXPENSE.get(t, 0.0 if t not in aa.FUNDS else 0.10),
+                                              "Type": "fund" if t in pj.EXPENSE else "stock (no fee)"}
+                                             for t in held_p]),
+                               disabled=["Holding", "Weight %", "Type"], hide_index=True, key="proj_costs",
+                               width='stretch')
+        exp_p = dict(zip(ed_df["Holding"], ed_df["Expense ratio %"]))
+        st.caption("The table lists whatever the portfolio holds, so a fund or stock added in the AI analyst tab "
+                   "appears here. Fund ratios are approximate published figures (verify on each fund's page); a stock "
+                   "has no expense ratio. Rebalancing adds a 0.10% trading cost on the yearly turnover the weights "
+                   "needed historically.")
+    both = {"Forward valuation": pj.project(cur_p["weights"], "forward", years=years_p, reserve=reserve_p,
+                                            payout=payout_p, expense=exp_p),
+            "Historical average": pj.project(cur_p["weights"], "history", years=years_p, reserve=reserve_p,
+                                             payout=payout_p, expense=exp_p)}
+    fw = both["Forward valuation"]
+    yN = {(r["case"], r["costs"]): r["cumulative_return"] for r in fw["rows"] if r["year"] == years_p}
+    hN = next(r["cumulative_return"] for r in both["Historical average"]["rows"]
+              if r["year"] == years_p and r["case"] == "Base" and r["costs"] == "net")
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Expected return, a year", f"{pr_['expected_return']:.2f}%", f"net {pr_['net_return']:.2f}%", delta_color="off")
-    m2.metric("5-year cumulative, base (net)", f"{y5[('Base', 'net')]:.1f}%",
-              f"gross {y5[('Base', 'gross')]:.1f}%", delta_color="off")
-    m3.metric("5-year range (net)", f"{y5[('Low', 'net')]:.1f}% to {y5[('High', 'net')]:.1f}%", "5th to 95th percentile",
+    m1.metric("Expected return a year (forward)", f"{fw['expected_return']:.2f}%",
+              f"historical {both['Historical average']['expected_return']:.2f}%", delta_color="off")
+    m2.metric(f"{years_p}-year cumulative, net (forward)", f"{yN[('Base', 'net')]:.1f}%", f"historical {hN:.1f}%",
               delta_color="off")
-    end = {r["case"]: r["value"] for r in pr_["reserve_path"] if r["year"] == 5}
-    m4.metric("Reserve after 5 years (base)", f"${end['Base'] / 1e6:.2f}m",
-              f"objective path ${pr_['objective_path'][-1]['value'] / 1e6:.2f}m", delta_color="off")
+    m3.metric(f"{years_p}-year range, net (forward)", f"{yN[('Low', 'net')]:.1f}% to {yN[('High', 'net')]:.1f}%",
+              "5th to 95th percentile", delta_color="off")
+    endv = next(r["value"] for r in fw["reserve_path"] if r["year"] == years_p and r["case"] == "Base")
+    m4.metric(f"Reserve after {years_p} years (forward)", f"${endv / 1e6:.2f}m",
+              f"objective path ${fw['objective_path'][-1]['value'] / 1e6:.2f}m", delta_color="off")
 
-    df = pd.DataFrame(pr_["rows"])
-    band = df[df.costs == "net"].pivot(index="year", columns="case", values="cumulative_return").reset_index()
-    lines = df[df.case == "Base"].assign(Line=lambda d: d.costs.map({"gross": "Base, gross", "net": "Base, net of costs"}))
+    COL = alt.Scale(domain=["Forward valuation", "Historical average", "Objective (6.5%)"],
+                    range=["#F58518", "#4C78A8", "#BBBBBB"])
+    band = pd.DataFrame([r for r in fw["rows"] if r["costs"] == "net"]).pivot(
+        index="year", columns="case", values="cumulative_return").reset_index()
+    ln = pd.DataFrame([{**r, "Assumption": k} for k, p_ in both.items() for r in p_["rows"]
+                       if r["case"] == "Base" and r["costs"] == "net"])
     c_a, c_b = st.columns(2)
-    c_a.altair_chart((alt.Chart(band).mark_area(opacity=.22, color="#4C78A8").encode(
-        x=alt.X("year:O", title="year"), y=alt.Y("Low:Q", title="cumulative return %"), y2="High:Q") +
-        alt.Chart(lines).mark_line(point=True).encode(
-            x="year:O", y="cumulative_return:Q",
-            color=alt.Color("Line:N", scale=alt.Scale(range=["#9ecae9", "#F58518"]), legend=alt.Legend(orient="bottom", title=None)),
-            strokeDash=alt.condition("datum.costs == 'gross'", alt.value([5, 3]), alt.value([1, 0])),
-            tooltip=["year", "Line", alt.Tooltip("cumulative_return:Q", format=".1f")])
-        ).properties(height=320, title="Portfolio cumulative return (band: 5th-95th percentile, net)"), width='stretch')
-    rp = pd.DataFrame(pr_["reserve_path"] + pr_["objective_path"])
-    c_b.altair_chart(alt.Chart(rp).mark_line(point=True).encode(
-        x=alt.X("year:O"), y=alt.Y("value:Q", title="reserve $, after payouts", axis=alt.Axis(format="$,.2s")),
-        color=alt.Color("case:N", scale=alt.Scale(domain=["Low", "Base", "High", "Objective (6.5%)"],
-                                                  range=["#E45756", "#F58518", "#54A24B", "#BBBBBB"]),
-                        legend=alt.Legend(orient="bottom", title=None)),
-        strokeDash=alt.condition("datum.case == 'Objective (6.5%)'", alt.value([6, 3]), alt.value([1, 0])),
-        tooltip=["year", "case", alt.Tooltip("value:Q", format="$,.0f")]).properties(
-        height=320, title=f"Reserve after the {payout_p:g}% payout each year"), width='stretch')
+    c_a.altair_chart((alt.Chart(band).mark_area(opacity=.22, color="#F58518").encode(
+        x=alt.X("year:O", title="year"), y=alt.Y("Low:Q", title="cumulative return %, net of costs"), y2="High:Q") +
+        alt.Chart(ln).mark_line(point=True).encode(
+            x="year:O", y="cumulative_return:Q", color=alt.Color("Assumption:N", scale=COL, legend=alt.Legend(orient="bottom", title=None)),
+            tooltip=["Assumption", "year", alt.Tooltip("cumulative_return:Q", format=".1f")])
+        ).properties(height=330, title="Portfolio cumulative return (band: forward, 5th-95th percentile)"), width='stretch')
+    rp = pd.DataFrame([{**r, "Assumption": k} for k, p_ in both.items() for r in p_["reserve_path"] if r["case"] == "Base"]
+                      + [{**r, "Assumption": "Objective (6.5%)"} for r in fw["objective_path"]])
+    rband = pd.DataFrame(fw["reserve_path"]).pivot(index="year", columns="case", values="value").reset_index()
+    c_b.altair_chart((alt.Chart(rband).mark_area(opacity=.22, color="#F58518").encode(
+        x=alt.X("year:O"), y=alt.Y("Low:Q", title="reserve $, after payouts", axis=alt.Axis(format="$,.2s")), y2="High:Q") +
+        alt.Chart(rp).mark_line(point=True).encode(
+            x="year:O", y="value:Q", color=alt.Color("Assumption:N", scale=COL, legend=alt.Legend(orient="bottom", title=None)),
+            strokeDash=alt.condition("datum.Assumption == 'Objective (6.5%)'", alt.value([6, 3]), alt.value([1, 0])),
+            tooltip=["Assumption", "year", alt.Tooltip("value:Q", format="$,.0f")])
+        ).properties(height=330, title=f"Reserve after the {payout_p:g}% payout each year"), width='stretch')
 
-    st.markdown("**Each holding's projected cumulative return** (its own expected return compounded, base case)")
-    ph = pd.DataFrame(pr_["per_holding"])
+    st.markdown("**Each holding's projected cumulative return** (solid: forward valuation; dashed: historical average)")
+    ph = pd.DataFrame([{**r, "Assumption": k} for k, p_ in both.items() for r in p_["per_holding"]])
     st.altair_chart(alt.Chart(ph).mark_line(point=True).encode(
         x=alt.X("year:O"), y=alt.Y("cumulative_return:Q", title="cumulative return %"),
         color=alt.Color("holding:N", legend=alt.Legend(orient="bottom", title=None)),
-        tooltip=["holding", "year", alt.Tooltip("cumulative_return:Q", format=".1f"),
-                 alt.Tooltip("expected_return:Q", format=".2f", title="return a year %")]).properties(height=300),
+        strokeDash=alt.StrokeDash("Assumption:N", scale=alt.Scale(domain=list(both), range=[[1, 0], [5, 3]]),
+                                  legend=alt.Legend(orient="bottom", title=None)),
+        tooltip=["holding", "Assumption", "year", alt.Tooltip("cumulative_return:Q", format=".1f"),
+                 alt.Tooltip("expected_return:Q", format=".2f", title="return a year %")]).properties(height=320),
         width='stretch')
-
-    st.markdown("**The two bases side by side** (5-year, net of costs)")
-    def _y5(p_, c):
-        return next(r["cumulative_return"] for r in p_["rows"] if r["year"] == 5 and r["case"] == c and r["costs"] == "net")
-    st.dataframe(pd.DataFrame([{"Basis": p_["basis"].title(), "Return a year %": round(p_["expected_return"], 2),
-                                "Low %": round(_y5(p_, "Low"), 1), "Base %": round(_y5(p_, "Base"), 1),
-                                "High %": round(_y5(p_, "High"), 1),
-                                "Reserve after 5 years (base)": f"${next(r['value'] for r in p_['reserve_path'] if r['year'] == 5 and r['case'] == 'Base'):,.0f}"}
-                               for p_ in (pr_, alt_)]), hide_index=True, width='stretch')
-    st.caption(f"Costs a year: expenses {pr_['costs']['expenses']:.3f}% + rebalancing {pr_['costs']['rebalancing']:.3f}% "
-               f"= {pr_['costs']['total']:.3f}%. The gap between the two bases is the gap the decision rests on: history "
-               "assumes the past repeats; the forward basis values what the holdings are worth today.")
+    st.caption(f"Costs a year: expenses {fw['costs']['expenses']:.3f}% + rebalancing {fw['costs']['rebalancing']:.3f}% "
+               f"= {fw['costs']['total']:.3f}%. The gap between the two lines is the gap the decision rests on: the "
+               "historical average assumes the past repeats; the forward valuation asks what today's prices imply.")
