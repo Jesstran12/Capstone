@@ -29,7 +29,7 @@ _altair_chart = _DG.altair_chart
 def _upright(self, chart, *a, **k):
     """Every chart, in any column: x-axis labels written upright (not rotated)."""
     try:
-        chart = chart.configure_axisX(labelAngle=0)
+        chart = chart.configure_axisX(labelAngle=0, grid=True, gridColor="#3a3a3a")
     except Exception:
         pass
     return _altair_chart(self, chart, *a, **k)
@@ -133,6 +133,19 @@ def donut_any(weights, title):
             base.mark_text(radius=118, fontSize=12, fontWeight=600, color="#E6E6E6", font=FONT)
             .encode(text=alt.Text("label:N")).transform_calculate(label="datum.Holding + ' ' + datum.Weight + '%'")
             ).properties(height=250)
+
+
+def crosshair(chart, data, x, y, color, fmt=",.1f"):
+    """Hover readout: a vertical line follows the pointer to the nearest x, with each series' value labelled."""
+    xf = x.split(":")[0]
+    sel = alt.selection_point(nearest=True, on="pointerover", fields=[xf], empty=False, clear="pointerout")
+    base = alt.Chart(data).encode(x=alt.X(x))
+    catch = base.mark_point(opacity=0, size=400).encode(y=alt.Y(y)).add_params(sel)
+    rule = base.mark_rule(color="#AAAAAA", strokeWidth=1).transform_filter(sel)
+    dots = base.mark_circle(size=70).encode(y=alt.Y(y), color=color).transform_filter(sel)
+    label = base.mark_text(align="left", dx=7, dy=-9, fontSize=12, fontWeight=600, font=FONT).encode(
+        y=alt.Y(y), color=color, text=alt.Text(y, format=fmt)).transform_filter(sel)
+    return alt.layer(chart, catch, rule, dots, label)
 
 
 def growth_lines(mixes):
@@ -321,10 +334,10 @@ with t_dec:
     with a:
         st.markdown("**$100 in each mix over Project 2's window** (history, not a forecast)")
         gl = pd.DataFrame(growth_lines({"Project 2 (65/0/0/20/15)": P2_MIX, "Earlier answer (60/0/0/0/40)": [60, 0, 0, 0, 40]}))
-        st.altair_chart(alt.Chart(gl).mark_line().encode(
+        st.altair_chart(crosshair(alt.Chart(gl).mark_line().encode(
             x=alt.X("Month:T", title=None), y=alt.Y("Value of $100:Q", scale=alt.Scale(zero=False)),
-            color=alt.Color("Mix:N", legend=alt.Legend(orient="bottom", title=None)),
-            tooltip=["Month", "Mix", "Value of $100"]).properties(height=260), width='stretch')
+            color=alt.Color("Mix:N", legend=alt.Legend(orient="bottom", title=None))),
+            gl, "Month:T", "Value of $100:Q", alt.Color("Mix:N", legend=None)).properties(height=260), width='stretch')
     with b:
         st.markdown("**Risk and return, side by side**")
         rows_ = [("Expected return %", "return"), ("Volatility %", "volatility"), ("1-yr 95% loss %", "loss_95"),
@@ -780,11 +793,11 @@ with t_lab:
             st.write(f"Expected return **{jm['measures']['return']:.2f}%** · volatility **{jm['measures']['volatility']:.2f}%** "
                      f"· 1-yr 95% loss **{jm['measures']['loss_95']:.2f}%** · worst 12 months **{jm['measures']['worst_12m']:.2f}%**")
         gl = pd.DataFrame(growth_lines({"Your mix": my, "Earlier answer (60/0/0/0/40)": [60, 0, 0, 0, 40]}))
-        st.altair_chart(alt.Chart(gl).mark_line().encode(
+        st.altair_chart(crosshair(alt.Chart(gl).mark_line().encode(
             x=alt.X("Month:T", title=None), y=alt.Y("Value of $100:Q", scale=alt.Scale(zero=False)),
-            color=alt.Color("Mix:N", legend=alt.Legend(orient="bottom", title=None)),
-            tooltip=["Month", "Mix", "Value of $100"]).properties(height=240, title="$100 over Project 2's window (history)"),
-            width='stretch')
+            color=alt.Color("Mix:N", legend=alt.Legend(orient="bottom", title=None))),
+            gl, "Month:T", "Value of $100:Q", alt.Color("Mix:N", legend=None)).properties(
+            height=240, title="$100 over Project 2's window (history)"), width='stretch')
 
 with t_ai:
     import ai_analyst as aa
@@ -801,17 +814,17 @@ with t_ai:
                "press Add. Education, not investment advice.")
 
     cur = aa.current()
-    h1, h2 = st.columns([1.3, 1])
+    h1, h2 = st.columns([1.8, 1])
     with h1.container(border=True):
         st.markdown(f"**Current portfolio** · {cur.get('label') or ''}")
         cw = cur["weights"]
-        st.altair_chart(donut_any(cw, "Current portfolio"), width='stretch')
+        st.altair_chart(donut_any(cw, ""), width='stretch')
         b1, b2 = st.columns(2)
         if b1.button("Undo last change", disabled=not cur.get("history")):
             aa.undo(); st.rerun()
         if b2.button("Reset to Project 2's weights", disabled=not cur.get("history")):
             aa.reset(); st.rerun()
-    with h2.container(border=True):
+    with h2.container(border=True, height=420):
         st.markdown("**Suggested by the AI from the Morning Book and the desk**")
         st.caption("Ranked by code (highest forward implied return, not already held); the reason is the AI's, "
                    "guarded. A suggestion is a place to look, not a recommendation.")
@@ -824,8 +837,8 @@ with t_ai:
                 ss.pending = [c["ticker"]]
                 st.rerun()
 
-    basis = st.radio("Estimates for the comparison", ["Forward (VXUS valued like VTI; the decision's basis)",
-                                                      "VXUS on its history (the earlier answer's basis)"], horizontal=True)
+    basis = h2.radio("Estimates for the comparison", ["Forward (VXUS valued like VTI; the decision's basis)",
+                                                      "VXUS on its history (the earlier answer's basis)"], horizontal=False)
     vx_fwd = basis.startswith("Forward")
 
     def render(msg, idx):
@@ -884,46 +897,54 @@ with t_ai:
         elif msg.get("adopted"):
             st.success("Added: the current portfolio above is updated.")
 
-    for i_, m_ in enumerate(ss.chat):
-        with st.chat_message(m_["role"]):
-            render(m_, i_)
+    with h1:
+        st.markdown("**Ask the AI analyst**")
+        box = st.container(height=640, border=True)
+        with box:
+            if not ss.chat:
+                st.caption("Type a ticker below, or press Look at on a suggestion. The answer (earnings release, "
+                           "comparison, Add button) appears here; scroll inside this box.")
+            for i_, m_ in enumerate(ss.chat):
+                with st.chat_message(m_["role"]):
+                    render(m_, i_)
 
-    prompt_ = st.chat_input("Type a ticker or a question, e.g. 'look at MU' or 'compare UNH and XOM'")
-    if prompt_:
-        ss.chat.append({"role": "user", "content": prompt_})
-        ss.pending = aa.parse_tickers(prompt_)
-        if not ss.pending:
-            ss.chat.append({"role": "assistant", "text": "I didn't find a ticker in that. Type the ticker symbol "
-                            "(for example MU for Micron); I can compare up to two stocks at a time."})
-            ss.pending = None
-        st.rerun()
-    if ss.get("pending"):
-        tks = ss.pending[:2]
-        ss.pending = None
-        with st.chat_message("assistant"):
-            with st.status(f"Working on {', '.join(tks)}...", expanded=True) as stt:
-                earn = {}
-                for tk in tks:
-                    st.write(f"Pulling {tk}'s latest earnings release from SEC EDGAR...")
-                    rel = aa.earnings_release(tk)
-                    if rel.get("problem"):
-                        earn[tk] = {"problem": rel["problem"]}
-                        continue
-                    st.write(f"Reading it with GenAI Studio (cached after the first time)...")
-                    rr = aa.read_earnings(rel)
-                    f_ = rel["filing"]
-                    earn[tk] = {"filed": f_["filed"], "url": f_.get("release_url") or f_["url"], "status": rr["status"],
-                                "facts": rr.get("facts") if rr["status"] == "admitted" else None,
-                                "problems": rr.get("problems")}
-                st.write("Valuing and testing the mandate with the stock as a holding...")
-                cmp_ = aa.compare(tks, vxus_forward=vx_fwd)
-                exp_ = aa.explain(cmp_) if not cmp_.get("problems") else {}
-                stt.update(label="Done", state="complete")
-        ss.chat.append({"role": "assistant", "tickers": tks, "earnings": earn, "cmp": cmp_, "explain": exp_})
-        st.rerun()
-    if ss.chat and st.button("Clear the conversation"):
-        ss.chat = []
-        st.rerun()
+            if ss.get("pending"):
+                tks = ss.pending[:2]
+                ss.pending = None
+                with st.chat_message("assistant"):
+                    with st.status(f"Working on {', '.join(tks)}...", expanded=True) as stt:
+                        earn = {}
+                        for tk in tks:
+                            st.write(f"Pulling {tk}'s latest earnings release from SEC EDGAR...")
+                            rel = aa.earnings_release(tk)
+                            if rel.get("problem"):
+                                earn[tk] = {"problem": rel["problem"]}
+                                continue
+                            st.write(f"Reading it with GenAI Studio (cached after the first time)...")
+                            rr = aa.read_earnings(rel)
+                            f_ = rel["filing"]
+                            earn[tk] = {"filed": f_["filed"], "url": f_.get("release_url") or f_["url"], "status": rr["status"],
+                                        "facts": rr.get("facts") if rr["status"] == "admitted" else None,
+                                        "problems": rr.get("problems")}
+                        st.write("Valuing and testing the mandate with the stock as a holding...")
+                        cmp_ = aa.compare(tks, vxus_forward=vx_fwd)
+                        exp_ = aa.explain(cmp_) if not cmp_.get("problems") else {}
+                        stt.update(label="Done", state="complete")
+                ss.chat.append({"role": "assistant", "tickers": tks, "earnings": earn, "cmp": cmp_, "explain": exp_})
+                st.rerun()
+        prompt_ = st.chat_input("Type a ticker or a question, e.g. 'look at MU' or 'compare UNH and XOM'")
+        if prompt_:
+            ss.chat.append({"role": "user", "content": prompt_})
+            ss.pending = aa.parse_tickers(prompt_)
+            if not ss.pending:
+                ss.chat.append({"role": "assistant", "text": "I didn't find a ticker in that. Type the ticker symbol "
+                                "(for example MU for Micron); I can compare up to two stocks at a time."})
+                ss.pending = None
+            st.rerun()
+        if ss.chat and st.button("Clear the conversation"):
+            ss.chat = []
+            st.rerun()
+
 
     with st.expander("Manual protocol (fallback when GenAI Studio is down): paste a release, see the prompt, paste the output"):
         st.caption(f"Purdue GenAI Studio, model `{ai.GENAI_MODEL}`. The model extracts; code checks every number "
@@ -1012,30 +1033,29 @@ with t_proj:
     c_a, c_b = st.columns(2)
     c_a.altair_chart((alt.Chart(band).mark_area(opacity=.22, color="#F58518").encode(
         x=alt.X("year:O", title="year"), y=alt.Y("Low:Q", title="cumulative return %, net of costs"), y2="High:Q") +
-        alt.Chart(ln).mark_line(point=True).encode(
-            x="year:O", y="cumulative_return:Q", color=alt.Color("Assumption:N", scale=COL, legend=alt.Legend(orient="bottom", title=None)),
-            tooltip=["Assumption", "year", alt.Tooltip("cumulative_return:Q", format=".1f")])
+        crosshair(alt.Chart(ln).mark_line(point=True).encode(
+            x="year:O", y="cumulative_return:Q", color=alt.Color("Assumption:N", scale=COL, legend=alt.Legend(orient="bottom", title=None))),
+            ln, "year:O", "cumulative_return:Q", alt.Color("Assumption:N", scale=COL, legend=None))
         ).properties(height=330, title="Portfolio cumulative return (band: forward, 5th-95th percentile)"), width='stretch')
     rp = pd.DataFrame([{**r, "Assumption": k} for k, p_ in both.items() for r in p_["reserve_path"] if r["case"] == "Base"]
                       + [{**r, "Assumption": "Objective (6.5%)"} for r in fw["objective_path"]])
     rband = pd.DataFrame(fw["reserve_path"]).pivot(index="year", columns="case", values="value").reset_index()
     c_b.altair_chart((alt.Chart(rband).mark_area(opacity=.22, color="#F58518").encode(
         x=alt.X("year:O"), y=alt.Y("Low:Q", title="reserve $, after payouts", axis=alt.Axis(format="$,.2s")), y2="High:Q") +
-        alt.Chart(rp).mark_line(point=True).encode(
+        crosshair(alt.Chart(rp).mark_line(point=True).encode(
             x="year:O", y="value:Q", color=alt.Color("Assumption:N", scale=COL, legend=alt.Legend(orient="bottom", title=None)),
-            strokeDash=alt.condition("datum.Assumption == 'Objective (6.5%)'", alt.value([6, 3]), alt.value([1, 0])),
-            tooltip=["Assumption", "year", alt.Tooltip("value:Q", format="$,.0f")])
+            strokeDash=alt.condition("datum.Assumption == 'Objective (6.5%)'", alt.value([6, 3]), alt.value([1, 0]))),
+            rp, "year:O", "value:Q", alt.Color("Assumption:N", scale=COL, legend=None), fmt="$,.3s")
         ).properties(height=330, title=f"Reserve after the {payout_p:g}% payout each year"), width='stretch')
 
     st.markdown("**Each holding's projected cumulative return** (solid: forward valuation; dashed: historical average)")
     ph = pd.DataFrame([{**r, "Assumption": k} for k, p_ in both.items() for r in p_["per_holding"]])
-    st.altair_chart(alt.Chart(ph).mark_line(point=True).encode(
+    st.altair_chart(crosshair(alt.Chart(ph).mark_line(point=True).encode(
         x=alt.X("year:O"), y=alt.Y("cumulative_return:Q", title="cumulative return %"),
         color=alt.Color("holding:N", legend=alt.Legend(orient="bottom", title=None)),
         strokeDash=alt.StrokeDash("Assumption:N", scale=alt.Scale(domain=list(both), range=[[1, 0], [5, 3]]),
                                   legend=alt.Legend(orient="bottom", title=None)),
-        tooltip=["holding", "Assumption", "year", alt.Tooltip("cumulative_return:Q", format=".1f"),
-                 alt.Tooltip("expected_return:Q", format=".2f", title="return a year %")]).properties(height=320),
+        ), ph, "year:O", "cumulative_return:Q", alt.Color("holding:N", legend=None)).properties(height=320),
         width='stretch')
     st.caption(f"Costs a year: expenses {fw['costs']['expenses']:.3f}% + rebalancing {fw['costs']['rebalancing']:.3f}% "
                f"= {fw['costs']['total']:.3f}%. The gap between the two lines is the gap the decision rests on: the "
