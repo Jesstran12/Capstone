@@ -352,7 +352,7 @@ with t_mb:
             x=alt.X("Room:Q", scale=alt.Scale(type="symlog"), title="room left (log scale)"),
             y=alt.Y("Rule:N", sort="x", title=None),
             color=alt.condition("datum.Room < 1", alt.value("#E45756"), alt.value("#54A24B")),
-            tooltip=["Rule", "Room"]).properties(height=200), width='stretch')
+            tooltip=["Rule", "Room"]).properties(height=alt.Step(34)), width='stretch')
         st.dataframe(pd.DataFrame([{"rule": r["rule"], "text": r["text"], "measured": round(r["measured"], 2),
                                     "room": round(r["room"], 2)} for r in book["headroom"]]),
                      hide_index=True, width='stretch')
@@ -414,7 +414,7 @@ with t_dec:
                            "Change": [b - a for a, b in zip(P2_MIX, [60, 0, 0, 0, 40])]})
         st.altair_chart(alt.Chart(ch).mark_bar().encode(
             x=alt.X("Change:Q", title="new − old, points"), y=alt.Y("Fund:N", title=None, sort=FUNDS),
-            color=alt.Color("Fund:N", scale=COLORS, legend=None), tooltip=["Fund", "Change"]).properties(height=200),
+            color=alt.Color("Fund:N", scale=COLORS, legend=None), tooltip=["Fund", "Change"]).properties(height=alt.Step(34)),
             width='stretch')
         st.caption("Sell all of VTI (−20) and 5 points of BIL; buy 25 points of VXUS.")
 
@@ -561,7 +561,7 @@ with t_int:
     st.altair_chart(alt.Chart(wr).mark_bar().encode(
         y=alt.Y("Run:N", sort=None, title=None), x=alt.X("Weight:Q", stack="normalize", title="share of the reserve"),
         color=alt.Color("Fund:N", scale=COLORS, legend=alt.Legend(orient="bottom", title=None)),
-        tooltip=["Run", "Fund", "Weight"]).properties(height=200, title="The portfolio each NVIDIA view produces"),
+        tooltip=["Run", "Fund", "Weight"]).properties(height=alt.Step(40), title="The portfolio each NVIDIA view produces"),
         width='stretch')
     st.caption("Limitation: NVDA's weight in VTI was smaller early in the window, so a constant weight overstates "
                "NVDA's historical contribution and the size of the swap.")
@@ -757,9 +757,8 @@ with t_desk:
                 if not all(sup.values()):
                     st.warning("Admitted by the guard (quotes verbatim, numbers sourced), but the quotes do not discuss "
                                + " or ".join(k for k, v in sup.items() if not v) + ". Treat that driver as the model's judgment.")
-                st.markdown(f"**Model's rationale:** {pp.get('rationale', '')}")
-                for q in pp.get("quotes") or []:
-                    st.markdown(f"> {q}")
+                ss_q = st.session_state
+                ss_q["_quotes"] = (pp.get("rationale", ""), pp.get("quotes") or [])
     with c2:
         for persona in ad.PERSONAS:
             m = ad.investor_memo(pick, persona, live=False)
@@ -779,6 +778,13 @@ with t_desk:
                     "the sidebar and press Write memos and brief" if not live_ok else "not yet written; press Write memos and brief")))
         for p in b["problems"]:
             st.warning(p)
+
+    _rq = st.session_state.pop("_quotes", None)
+    if _rq:
+        st.markdown(f"**Model's rationale:** {_rq[0]}")
+        st.markdown("**Quotes from the 10-K it relied on** (each checked verbatim):")
+        for q in _rq[1]:
+            st.markdown(f"> {q}")
 
 with t_lab:
     import scenario as scn
