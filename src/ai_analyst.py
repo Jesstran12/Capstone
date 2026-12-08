@@ -29,6 +29,7 @@ import stock_valuation as sv
 
 FUNDS = ["BIL", "IEF", "LQD", "VTI", "VXUS"]
 RESERVE_FUNDS, EQUITY_FUNDS = {"BIL", "IEF"}, {"VTI", "VXUS"}
+CHAT_TIMEOUT = 45       # seconds to wait for GenAI Studio in the chat before showing the code results alone
 MAX_STOCK = 10          # percent of the reserve in any one stock (judgment: diversification; not in Project 2's mandate)
 MIN_CONSIDERED = 5      # a stock the user is considering is held at least at this weight in the "with" mix
 STEP = 5
@@ -283,7 +284,7 @@ def read_earnings(rel, live=None):
     keys = "\n".join(f'- "{k}": {d}; also "{k}_quote": the exact sentence it came from' for k, d in EARN_FIELDS.items())
     prompt = f"Return a JSON object with these keys:\n{keys}\n\nRELEASE TEXT:\n<<<\n{rel['text'][:EARN_CHARS]}\n>>>"
     try:
-        r = ad.ask("earn", EARN_SYSTEM, prompt, live=live)
+        r = ad.ask("earn", EARN_SYSTEM, prompt, live=live, timeout=CHAT_TIMEOUT)
     except Exception as err:          # GenAI Studio down or slow: say so, never crash the chat
         return {"status": f"AI service unavailable ({str(err)[:60]})", "facts": None, "problems": []}
     if r.get("raw") is None:
@@ -361,7 +362,7 @@ def explain(cmp, live=None):
               "only numbers from FACTS, exactly as written. No arithmetic. Do not recommend buying or selling; say "
               "what the comparison shows and that the decision is the committee's.")
     try:
-        r = ad.ask("compare", system, f"FACTS:\n{facts}", live=live)
+        r = ad.ask("compare", system, f"FACTS:\n{facts}", live=live, timeout=CHAT_TIMEOUT)
     except Exception as err:          # GenAI Studio down or slow: say so, never crash the chat
         return {"text": None, "status": f"AI service unavailable ({str(err)[:60]})", "facts": facts, "problems": []}
     if r.get("raw") is None:

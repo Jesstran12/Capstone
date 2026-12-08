@@ -970,6 +970,11 @@ with t_ai:
 
     with h1:
         st.markdown("**Ask the AI analyst**")
+        if ad.service_down():
+            st.warning("Purdue GenAI Studio did not answer the last request, so for the next few minutes the chat "
+                       "shows the code's results (earnings filing, valuation, mandate comparison) without the AI "
+                       "reading and explanation, instead of waiting. Answers read before still appear from the cache.",
+                       icon=":material/cloud_off:")
         box = st.container(height=640, border=True)
         with box:
             if not ss.chat:
@@ -991,7 +996,8 @@ with t_ai:
                             if rel.get("problem"):
                                 earn[tk] = {"problem": rel["problem"]}
                                 continue
-                            st.write(f"Reading it with GenAI Studio (cached after the first time)...")
+                            st.write("Reading it with GenAI Studio (instant if read before; otherwise up to 45 s)..."
+                                     if not ad.service_down() else "GenAI Studio is not answering: skipping the AI reading")
                             rr = aa.read_earnings(rel)
                             f_ = rel["filing"]
                             earn[tk] = {"filed": f_["filed"], "url": f_.get("release_url") or f_["url"], "status": rr["status"],

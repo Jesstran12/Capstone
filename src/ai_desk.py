@@ -39,7 +39,17 @@ def _key(system, prompt, model):
     return hashlib.sha256(json.dumps([system, prompt, model]).encode()).hexdigest()[:24]
 
 
-def ask(task, system, prompt, model=None, live=None):
+_DOWN = {"until": 0.0, "why": ""}     # after a failed call, skip live calls for a while instead of waiting again
+DOWN_FOR = 600                        # seconds
+
+
+def service_down():
+    """Reason the AI service was marked down, or None."""
+    import time
+    return _DOWN["why"] if time.time() < _DOWN["until"] else None
+
+
+def ask(task, system, prompt, model=None, live=None, timeout=None):
     """Cached chat call. Returns {"raw", "cached", "model", "key"} or {"raw": None, "status": reason}."""
     model = model or at.GENAI_MODEL
     k = _key(system, prompt, model)
@@ -51,7 +61,14 @@ def ask(task, system, prompt, model=None, live=None):
     live = bool(os.environ.get("GENAI_API_KEY")) if live is None else live
     if not live:
         return {"raw": None, "status": "not run: no GENAI_API_KEY and no cached output", "key": k}
-    raw = _call(system, prompt, model)
+    import time
+    if service_down():
+        raise RuntimeError(f"skipped: GenAI Studio did not answer a moment ago ({_DOWN['why']})")
+    try:
+        raw = _call(system, prompt, model, timeout)
+    except Exception as err:
+        _DOWN.update(until=time.time() + DOWN_FOR, why=str(err)[:60])
+        raise
     rec = {"task": task, "model": model, "system": system, "prompt": prompt, "raw": raw, "key": k,
            "called": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "route": "Purdue GenAI Studio API"}
     os.makedirs(CACHE, exist_ok=True)
@@ -60,14 +77,14 @@ def ask(task, system, prompt, model=None, live=None):
     return {**rec, "cached": False}
 
 
-def _call(system, prompt, model):
+def _call(system, prompt, model, timeout=None):
     """One live call (system prompt passed through)."""
     import urllib.request
     body = json.dumps({"model": model, "temperature": 0, "stream": False,
                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}).encode()
     req = urllib.request.Request(at.GENAI_URL, data=body, method="POST",
                                  headers={"Authorization": f"Bearer {os.environ['GENAI_API_KEY']}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=int(os.environ.get("GENAI_TIMEOUT", "600"))) as resp:
+    with urllib.request.urlopen(req, timeout=timeout or int(os.environ.get("GENAI_TIMEOUT", "600"))) as resp:
         return json.load(resp)["choices"][0]["message"]["content"]
 
 
