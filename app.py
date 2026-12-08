@@ -558,11 +558,21 @@ with t_int:
     } for r in it["runs"]]), hide_index=True)
     wr = pd.DataFrame([{"Run": r["run"], "Fund": FUND_NAME[t], "Weight": w}
                        for r in it["runs"] if r["weights"] for t, w in zip(FUNDS, r["weights"])])
-    st.altair_chart(alt.Chart(wr).mark_bar().encode(
-        y=alt.Y("Run:N", sort=None, title=None), x=alt.X("Weight:Q", stack="normalize", title="share of the reserve"),
-        color=alt.Color("Fund:N", scale=COLORS, legend=alt.Legend(orient="bottom", title=None)),
-        tooltip=["Run", "Fund", "Weight"]).properties(height=alt.Step(40), title="The portfolio each NVIDIA view produces"),
-        width='stretch')
+    runs_order = list(dict.fromkeys(wr["Run"]))
+    funds_order = list(FUND_NAME.values())
+    base_ = alt.Chart(wr).encode(
+        x=alt.X("Run:N", sort=runs_order, title=None, axis=alt.Axis(orient="top", labelFontSize=13, labelLimit=220)),
+        y=alt.Y("Fund:N", sort=funds_order, title=None, axis=alt.Axis(labelFontSize=13)),
+        tooltip=["Run", "Fund", alt.Tooltip("Weight:Q", title="Weight %")])
+    heat = base_.mark_rect(cornerRadius=4, stroke="#1a1a1a", strokeWidth=3).encode(
+        color=alt.Color("Weight:Q", scale=alt.Scale(domain=[0, 70], range=["#26272b", "#4C78A8"]), legend=None))
+    nums = base_.mark_text(fontSize=18, fontWeight=700, font=FONT).encode(
+        text=alt.Text("label:N"), color=alt.condition("datum.Weight >= 35", alt.value("white"), alt.value("#bdbdbd"))
+    ).transform_calculate(label="datum.Weight > 0 ? datum.Weight + '%' : '–'")
+    st.altair_chart((heat + nums).properties(height=alt.Step(46), title="The portfolio each NVIDIA view produces"),
+                    width='stretch')
+    st.caption("Read across a row: history alone keeps 20% in VTI; every Project 1 view (low, base or high) moves "
+               "the reserve to 60% T-bills and 40% international stocks, the same mix in all three.")
     st.caption("Limitation: NVDA's weight in VTI was smaller early in the window, so a constant weight overstates "
                "NVDA's historical contribution and the size of the swap.")
 
