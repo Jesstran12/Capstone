@@ -77,6 +77,9 @@ their prices; they are shown in the app but not yet in the look-through.
 - Whether the 10% loss limit is "never" or "one year in twenty" (Project 2's open committee question).
 - Anything after 2026-09-30, until the AI component has read the Q3 FY2027 release and its output has
   passed the guard.
+- Whether a market event rescues the objective. The event lab (tab 5) runs an event through NVIDIA's WACC and
+  pro-forma and the held mix: a 100 bp rate rise lifts the forward return from 2.85% to 3.41% (BIL earns the
+  higher rate) and a recession lowers it to 2.27%; none of the presets reaches 6.5%. Event sizes are judgments.
 - A sudden shock such as a change of chief executive. Project 1's three cases differ only in growth,
   margin, operating expenses and cost of equity; none models a leadership event, and no DCF input says how
   one would play out. The system can only notice one (trigger below) and send it to the committee.

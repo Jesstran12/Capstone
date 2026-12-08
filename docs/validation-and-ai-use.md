@@ -227,6 +227,25 @@ trigger …; omits M5"), the 2026-09-30 note is still admitted, and three tests 
 (`tests/test_morning_book.py`). Record note: this code entered the repository inside commit `ac271bb`, whose
 message mentions only the §5 placeholder, because that commit used `git commit -a`.
 
+### AI analyst and event lab (added 2026-12-08, at the professor's request: AI that fetches and reads by itself)
+
+| | AI analyst (`src/ai_analyst.py`) | Event lab (`src/event_lab.py`) |
+|---|---|---|
+| AI calls | `suggestion_reason` (one line per suggested stock), `read_earnings` (headline figures of the latest earnings release), `explain` (the portfolio comparison) | `interpret` (a plain-English event into eight model inputs), `exposure` (NVIDIA's MD&A on the event), `explain` (the result) |
+| Work code cannot do | Read a press release whose wording changes each quarter; write the comparison in plain English | Turn a free-text question ("what if the Fed hikes 1%?") into sized inputs; find the sentence in a 10-K that shows exposure |
+| What code does | Ranks candidates by implied return at the as-of date's price; fetches the 8-K Item 2.02 and its EX-99.1 from EDGAR; values the stock; searches the mandate with the stock (≤ 10% each, counted as equity); writes the portfolio only on Add | Applies the inputs to Project 1's engine (WACC components, five pro-forma years; the engine not edited), the desk and the held mix (BIL reprices with the rate) |
+| Guard | Every figure's quote must appear verbatim in the release and the figure in its quote; every number in a reason or explanation must appear in the facts given | Every input must be a number inside stated limits (rates ±300 bp …) or the whole answer is refused; the exposure quote must be verbatim; explanation numbers must come from the results |
+| The user decides | Add / Undo / Reset; nothing changes otherwise | The inputs appear in an editable table; Run with these inputs |
+| Fallback | Chat waits at most 45 s, then shows code's results; after a failure, live calls are skipped for 10 minutes; manual protocol in the tab | Code matches the question to a preset (`_code_match`) and says so |
+| Run record | On 2026-12-08 Purdue GenAI Studio returned HTTP 504 (gateway time-out) to every call, including a one-word test; no live output from these tasks is cached yet. The code paths, guards and fallbacks are tested (`tests/test_ai_analyst.py`, `tests/test_event_lab.py`), including a guard refusing an invented net-income quote | same |
+
+Two judgments added with these tools, stated on screen: a stock held directly counts as equity under M4 and is capped
+at 10% of the reserve (rule S1, the capstone's, not Project 2's); in the event lab, a desk stock's margin moves in
+proportion to its own margin (each point of the event = 5% of it), so a cut sized for NVIDIA's 73% gross margin does
+not wipe out a 4%-margin retailer. The Projection tab (`src/projection.py`) uses no AI: base = the estimated return
+compounded, low / high = 5th and 95th percentile from the portfolio's volatility, net of expense ratios and yearly
+rebalancing, after the 4% payout.
+
 ## 5b. Analyst review and fixes (2026-12-06)
 
 Acting as a committee analyst, Claude Code listed eight weaknesses; the student approved fixing all of them. Each
@@ -271,6 +290,9 @@ returns, and the VXUS growth rate is a judgment, not a sourced figure.
 | Desk drivers history-only until AI is admitted | Open claim #10; trigger in the memo; system rated "revise" |
 | VXUS not valued | Stated in the memo as what the system cannot establish |
 | Desk coverage (no banks, Visa) | 39.6% of VTI valued; the rest keeps its history |
+| AI analyst and event lab not yet run live (GenAI Studio down, 2026-12-08) | Code results, guards and fallbacks shown; AI text appears once the service answers and is then cached |
+| Event sizes (e.g. recession = growth −8 pp, margin −3 pp, ERP +1 pp) are judgments | Shown as an editable table; results are a stress view, not a forecast |
+| Suggestions re-rank on prices only | Fundamentals are as last downloaded, not as of the chosen date; stated in the tab |
 | Release-trigger reader (`ai_triggers`) not yet run on an earnings release | The two release triggers stay "not known"; the 8-K reader has run live on three real filings (2026-12-06) |
 
 ## 8. Cold run

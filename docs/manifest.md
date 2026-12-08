@@ -8,6 +8,9 @@ _(create the repository and push before submitting; grant the instructional team
 | Repository | https://github.com/Jesstran12/Capstone |
 | AI component, load-bearing (file and function) | [`src/ai_desk.py`](https://github.com/Jesstran12/Capstone/blob/main/src/ai_desk.py) → `propose_drivers` (call), `guard_drivers` + [`src/stock_valuation.py`](https://github.com/Jesstran12/Capstone/blob/main/src/stock_valuation.py) `check_drivers` (output check), `stock_valuation.evaluate` (uses it) |
 | Other AI tasks | `ai_desk.investor_memo`, `ai_desk.committee_brief`; [`src/ai_triggers.py`](https://github.com/Jesstran12/Capstone/blob/main/src/ai_triggers.py) → `extract_trigger_facts` |
+| AI analyst (tab 4): suggestions, earnings pulled from EDGAR, portfolio comparison, Add | [`src/ai_analyst.py`](https://github.com/Jesstran12/Capstone/blob/main/src/ai_analyst.py) → `candidates` + `suggestion_reason` (AI, guarded), `earnings_release` (code: EDGAR 8-K Item 2.02, EX-99.1) + `read_earnings` (AI call, guard: verbatim quotes, values in their quotes), `compare` (code: mandate search with the stock), `explain` (AI, guarded), `adopt` / `undo` / `reset`; tests [`tests/test_ai_analyst.py`](https://github.com/Jesstran12/Capstone/blob/main/tests/test_ai_analyst.py) |
+| Event lab (tab 5): market event → WACC, pro-forma, portfolio | [`src/event_lab.py`](https://github.com/Jesstran12/Capstone/blob/main/src/event_lab.py) → `interpret` (AI call; guard `check`: stated limits; code fallback `_code_match`), `nvda` (Project 1's engine: WACC components, five pro-forma years), `portfolio`, `exposure` (AI, verbatim MD&A quote), `explain` (AI, guarded); tests [`tests/test_event_lab.py`](https://github.com/Jesstran12/Capstone/blob/main/tests/test_event_lab.py) |
+| Projection (tab 6) | [`src/projection.py`](https://github.com/Jesstran12/Capstone/blob/main/src/projection.py) → `project`, `annual_costs`; tests [`tests/test_projection.py`](https://github.com/Jesstran12/Capstone/blob/main/tests/test_projection.py) |
 | Evaluate a stock not on the desk | [`src/new_stock.py`](https://github.com/Jesstran12/Capstone/blob/main/src/new_stock.py) → `evaluate_new`, `add`, `remove`; app: Stock desk → Evaluate another stock |
 | Stock desk | [`src/desk_data.py`](https://github.com/Jesstran12/Capstone/blob/main/src/desk_data.py), [`src/stock_valuation.py`](https://github.com/Jesstran12/Capstone/blob/main/src/stock_valuation.py) → `desk`, `look_through`; cached data [`data/desk/`](https://github.com/Jesstran12/Capstone/tree/main/data/desk) |
 | Integration (material input) | [`src/integration.py`](https://github.com/Jesstran12/Capstone/blob/main/src/integration.py) → `nvda_handoff` → `vti_with_nvda_view` → `run_integrated` |
@@ -41,7 +44,7 @@ _(create the repository and push before submitting; grant the instructional team
 - [ ] Videos Unlisted or Public, face on camera, transcripts enabled
 - [x] Repair R1 (one NVDA terminal assumption) done, with a second Locked prediction committed before its run; result written
 - [x] Repair R2: Vanguard VTI holdings file committed in `data/market/`, `NVDA_IN_VTI` replaced
-- [x] Morning Book tab first in the app; opens offline at 2026-09-30; every unskipped test passes
+- [x] App opens on a Start here box with the tabs in story order (Decision first, Morning Book last); opens offline at 2026-09-30; every unskipped test passes
 - [x] Track-record table in the memo, with its scope (investment component only) stated
 - [x] Any piece still a skeleton is labelled as such in the README, or removed
 - [ ] Same `.md` files attached on Brightspace
