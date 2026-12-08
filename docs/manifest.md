@@ -15,6 +15,7 @@ _(create the repository and push before submitting; grant the instructional team
 | Reused work disclosed | [`README.md` → What was reused](https://github.com/Jesstran12/Capstone/blob/main/README.md#what-was-reused-repaired-and-added) |
 | Decision memo | [`docs/decision-memo.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/decision-memo.md) |
 | Validation and AI use, with the Locked Changed-Input Record | [`docs/validation-and-ai-use.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/validation-and-ai-use.md) |
+| Reuse from Projects 1 and 2 (sources) | [`docs/reused-from-projects.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/reused-from-projects.md) |
 | Locked prediction commit | <https://github.com/Jesstran12/Capstone/commit/a992cd187abf3b94d6b0fc7d7e9da5a278878cf0> (2026-12-05 21:51 −0500) |
 | Beyond the base: Morning Book plan and status | [`docs/morning-book-plan.md`](https://github.com/Jesstran12/Capstone/blob/main/docs/morning-book-plan.md) |
 | Morning Book code | [`src/market_data.py`](https://github.com/Jesstran12/Capstone/blob/main/src/market_data.py), [`src/morning_book.py`](https://github.com/Jesstran12/Capstone/blob/main/src/morning_book.py) → `build`, [`src/track_record.py`](https://github.com/Jesstran12/Capstone/blob/main/src/track_record.py) → `replay`, [`src/ai_filings.py`](https://github.com/Jesstran12/Capstone/blob/main/src/ai_filings.py) → `read_8k`, `guard_8k`; tests [`tests/test_morning_book.py`](https://github.com/Jesstran12/Capstone/blob/main/tests/test_morning_book.py) |

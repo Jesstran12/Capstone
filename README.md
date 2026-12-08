@@ -115,6 +115,14 @@ they say waits for the guarded AI reading.
 Same rule as the desk: **code collects every number; AI reads text; code decides.** The page opens on
 committed data at the as-of date, so the cold run never depends on a live API; live data is a refresh button.
 
+## What is reused from Projects 1 and 2
+
+The capstone imports both projects' engines unchanged and reads their data instead of recalculating: Project 1's
+NVDA valuation (`corporate/`) and Project 2's client, mandate, prices, estimates, search and trading cost
+(`investment/`). Every reused part, its source file and where the capstone uses it is listed in
+[docs/reused-from-projects.md](docs/reused-from-projects.md); the two stated changes to Project 1's inputs (rate
+alignment and terminal reinvestment) are labelled there.
+
 ## AI analyst: suggestions, earnings and adding a stock
 
 The app's last tab works like a chat. Code ranks stocks worth a look (highest forward implied return, not already

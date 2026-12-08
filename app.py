@@ -147,6 +147,7 @@ def growth_lines(mixes):
 
 
 with st.sidebar:
+    st.markdown("[What this reuses from Projects 1 and 2](https://github.com/Jesstran12/Capstone/blob/main/docs/reused-from-projects.md)")
     import os as _os
     import re as _re
     _cx = st.expander("Connections (only for live data and AI)")
@@ -790,6 +791,10 @@ with t_ai:
     ss = st.session_state
     ss.setdefault("chat", [])
     st.subheader("AI analyst: suggestions, earnings and what a stock would do to the portfolio")
+    st.caption("Reused, not recalculated: the mandate rules M3–M7 and the starting portfolio BIL 65 / VTI 20 / VXUS 15 "
+               "(Project 2, `investment/client_mandate.py`); fund estimates and portfolio maths (Project 2, "
+               "`investment/process.py`, `portfolio.py`). The stock-cap rule S1 is the capstone's own. "
+               "[Full list](https://github.com/Jesstran12/Capstone/blob/main/docs/reused-from-projects.md)")
     st.caption("Code ranks the candidates, pulls each company's latest earnings release from SEC EDGAR, values the "
                "stock and tests the mandate; Purdue GenAI Studio writes the reasons, reads the release and explains "
                "the comparison, and every number it writes is checked against its source. Nothing changes until you "
@@ -950,6 +955,10 @@ with t_proj:
     import projection as pj
     cur_p = aa.current()
     st.subheader("Projection of the current portfolio")
+    st.caption("Reused, not recalculated: the client, its 4% payout and 6.5% objective (Project 2, "
+               "`investment/client_mandate.py`); fund prices and the 58-month return and risk estimates (Project 2, "
+               "`investment/prices.csv`, `process.estimate`); the 0.10% trading cost and rebalancing turnover (Project 2, "
+               "`process.rebalance_turnover`). [Full list](https://github.com/Jesstran12/Capstone/blob/main/docs/reused-from-projects.md)")
     st.caption(f"Holdings: {' / '.join(f'{k} {v}%' for k, v in cur_p['weights'].items() if v)}; change them in the AI "
                "analyst tab. Two return assumptions are drawn side by side: **Forward valuation** (what the holdings "
                "are worth today: the desk's look-through, VXUS yield + growth, stocks at their implied return) and "
