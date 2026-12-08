@@ -23,7 +23,20 @@ st.set_page_config(page_title="Capstone: NVDA valuation x Riverbend mandate", la
 
 st.title("Riverbend Reserve: Integrated Analysis Desk")
 st.markdown("Project 1's company valuation (NVIDIA, then VTI's largest holdings) feeds Project 2's mandate "
-            "search. **As of 30 Sep 2026.** Tabs run in the order an analyst works: check today, decide, show why, dig in.")
+            "search. **As of 30 Sep 2026.**")
+with st.container(border=True):
+    st.markdown(
+        "**Start here.** The committee question: can Riverbend's $5m scholarship reserve earn its 6.5% objective "
+        "(4% payout + 2.5% inflation)? **Answer: defer and ask the committee** — valued forward, no mix of the five "
+        "funds reaches 6.5%.  \n"
+        "**1 · Decision** the answer, its basis and the committee pack · **2 · Integrated analysis** how NVIDIA's "
+        "value (Project 1) changes the mandate search (Project 2) · **3 · Stock desk** the same valuation for VTI's "
+        "largest holdings, with AI-read filings · **4 · AI analyst** suggested stocks, their latest earnings, and "
+        "what adding one does to the portfolio · **5 · What-if & event lab** change assumptions or ask about a "
+        "market event · **6 · Projection** the reserve over 1-30 years · **7 · Morning Book** daily monitoring "
+        "against the triggers.  \n"
+        "One basis throughout: **forward** (what today's prices and filings imply; the decision's basis); "
+        "**historical average** is shown only for comparison.")
 st.info("**Point-in-time record.** Prices, filings and estimates are frozen at 30 Sep 2026 so every number can be "
         "reproduced. Moving the Morning Book's date updates rates, filings and triggers, not prices or values.", icon="📌")
 st.caption("**AI use.** Built with Claude Code (Anthropic). Inside the app, Purdue GenAI Studio reads filings and "
@@ -263,9 +276,9 @@ p1, _ = corporate()
 h, it, con, rate = integrated(ig.NVDA_IN_VTI, ig.HORIZON_YEARS)     # the committed base case
 weight = ig.NVDA_IN_VTI
 
-t_mb, t_dec, t_int, t_desk, t_lab, t_ai, t_proj = st.tabs(
-    ["Morning Book", "Decision", "Integrated analysis: NVDA → Riverbend", "Stock desk (AI-assisted)", "What-if lab",
-     "AI analyst", "Projection"])
+t_dec, t_int, t_desk, t_ai, t_lab, t_proj, t_mb = st.tabs(
+    ["1 · Decision", "2 · Integrated analysis: NVDA → Riverbend", "3 · Stock desk (AI-assisted)", "4 · AI analyst",
+     "5 · What-if lab & event lab", "6 · Projection", "7 · Morning Book"])
 
 
 @st.cache_data(show_spinner="Valuing the desk...")
@@ -834,7 +847,7 @@ with t_lab:
         evp = ss_e.get("ev_params")
         if evp and any(evp.values()):
             nv = el.nvda(evp)
-            pfe = el.portfolio(evp)
+            pfe = el.portfolio(evp, nv=nv)
             st.markdown(f"#### Results: {ss_e.ev_name}")
             k1, k2, k3, k4 = st.columns(4)
             wa_ = [r for r in nv["wacc"] if r[0] == "WACC %"][0]
@@ -911,7 +924,7 @@ with t_lab:
         ronic = st.slider("Return on new capital after year 5 (%)", 8, 40, int(sv.RONIC * 100), 1) / 100
         hz = st.slider("Years for price to converge to value", 3, 10, ig.HORIZON_YEARS)
         import fund_forward as ff
-        vx_mode = st.radio("VXUS expected return", ["History (Project 2)", "Forward: yield + growth"], horizontal=False)
+        vx_mode = st.radio("VXUS expected return", ["Historical average (for comparison)", "Forward: yield + growth (the decision's basis)"], index=1, horizontal=False)
         banks = st.checkbox("Include banks (JPM, BAC) in the look-through", help="Valued with an excess-return model; "
                             "not yet part of the committed decision.")
         vx_ret = None
@@ -1056,8 +1069,7 @@ with t_ai:
                 ss.pending = [c["ticker"]]
                 st.rerun()
 
-    basis = h2.radio("Estimates for the comparison", ["Forward (VXUS valued like VTI; the decision's basis)",
-                                                      "VXUS on its history (the earlier answer's basis)"], horizontal=False)
+    basis = h2.radio("Estimates for the comparison", ["Forward (the decision's basis)", "Historical average (for comparison)"], horizontal=False)
     vx_fwd = basis.startswith("Forward")
 
     def render(msg, idx):

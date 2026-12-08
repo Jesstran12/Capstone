@@ -145,7 +145,7 @@ component by component and the five pro-forma years; the engine is not edited), 
 desk, and Riverbend's held mix through the mandate (BIL reprices with the rate). The AI can explain the result
 and quote NVIDIA's MD&A on its exposure, both guarded. When GenAI Studio does not answer, code matches the
 question to a preset. A rate rise of 100bp lifts NVIDIA's WACC from 12.24% to 13.24% and lowers its value 9.5%;
-a recession (preset) lowers it 39% and Riverbend's return from 2.71% to 2.13% (`src/event_lab.py`).
+a recession (preset) lowers it 39% and Riverbend's return from 2.85% to 2.27%, while the rate rise lifts Riverbend to 3.41% because BIL earns the higher rate (`src/event_lab.py`).
 
 ## Projection: five years ahead
 
@@ -230,7 +230,7 @@ Capstone/
 | [`src/new_stock.py`](src/new_stock.py) | **Evaluate any stock:** fetch, value, AI and what-if for a ticker not on the desk; `add`/`remove` keep the list in `data/desk/added.json` |
 | [`src/market_data.py`](src/market_data.py), [`src/morning_book.py`](src/morning_book.py), [`src/track_record.py`](src/track_record.py), [`src/ai_filings.py`](src/ai_filings.py) | **Morning Book:** rates and filings, the daily page, the replayed track record, the 8-K reader. Plan: [`docs/morning-book-plan.md`](docs/morning-book-plan.md) |
 | [`src/scenario.py`](src/scenario.py), [`src/fund_forward.py`](src/fund_forward.py), [`src/portfolio_tools.py`](src/portfolio_tools.py) | **Analyst tools:** what-if engine and implied risk premium, forward fund returns, pass probability and trade ticket |
-| [`app.py`](app.py) | Tabs: Morning Book, Decision, Integrated analysis, Stock desk, What-if lab, AI analyst |
+| [`app.py`](app.py) | Tabs in story order: 1 Decision, 2 Integrated analysis, 3 Stock desk, 4 AI analyst, 5 What-if lab & event lab, 6 Projection, 7 Morning Book; a "Start here" box opens the page |
 | [`src/event_lab.py`](src/event_lab.py) | **Event lab:** `interpret` (AI, code fallback), `check` (limits), `nvda` (P1 engine: WACC and pro-forma), `portfolio`, `exposure`, `explain` (guarded) |
 | [`src/ai_analyst.py`](src/ai_analyst.py) | **AI analyst:** `candidates` + `suggestion_reason`, `earnings_release` (pulls the latest EX-99.1 from EDGAR) + `read_earnings` (guarded), `compare` (stock as a holding, mandate + single-stock cap), `explain`, `adopt` / `undo` |
 | [`data/desk/`](data/desk/), [`data/market/`](data/market/), [`data/ai_cache/`](data/ai_cache/) | Cached facts, prices and MD&A excerpts; FRED, EDGAR, VTI holdings, ETF closes and the calendar; every AI call's prompt and raw output |

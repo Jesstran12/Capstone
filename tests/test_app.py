@@ -13,4 +13,5 @@ def test_app_renders_without_error():
     assert m["Decision"] == "Defer" and m["System rating"] == "Defer"
     assert m["Best mix, forward estimates"] == "5.03%" and m["60/40 passes M5"] == "51%"
     assert m["Least room"] == "M5: 0.04"
-    assert [t.label for t in at.tabs][-2:] == ["AI Analyst", "Projection"] and [t.label for t in at.tabs][:3] == ["Morning Book", "Decision", "Integrated Analysis: NVDA → Riverbend"]
+    labels = [t.label for t in at.tabs]
+    assert labels[0] == "1 · Decision" and labels[-1] == "7 · Morning Book" and len(labels) == 7

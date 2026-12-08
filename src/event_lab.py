@@ -143,7 +143,7 @@ def nvda(params):
 MARGIN_SCALE = 5.0      # desk: each margin point of the event moves a company's margin by 5% of itself
 
 
-def portfolio(params, ai=None):
+def portfolio(params, ai=None, nv=None):
     p = full(params)
     ai = ai if ai is not None else ad.admitted_drivers(sv.dd.desk_tickers(), live=False)
     rows0, lt0 = scn.run(ai=ai)
@@ -167,7 +167,15 @@ def portfolio(params, ai=None):
     vx = ff.forward_return("VXUS")
     est = ig.base_estimates()
     bil0 = est["returns"][est["tickers"].index("BIL")]
-    vti0, vti1 = lt0["Base"]["vti_new"], lt1["Base"]["vti_new"]
+    # VTI as the Decision tab values it: NVIDIA's slice from Project 1's engine (here: before and after the event)
+    nv = nv or nvda(p)
+    p1_lt = sv.look_through(rows0, "Base", use_p1_for_nvda=True)
+    w_nv = next((r.get("vti_weight") or 0) for r in rows0 if r["ticker"] == "NVDA")
+    nv_desk = {r["ticker"]: r for r in rows1}["NVDA"]["cases"]["Base"]["implied_return"] - \
+        {r["ticker"]: r for r in rows0}["NVDA"]["cases"]["Base"]["implied_return"]
+    nv_p1 = (nv["implied"][1] or 0) - (nv["implied"][0] or 0)
+    vti0 = p1_lt["vti_new"]
+    vti1 = vti0 + (lt1["Base"]["vti_new"] - lt0["Base"]["vti_new"]) - w_nv * nv_desk + w_nv * nv_p1
     j0 = scn.judge_mix(P2_MIX, vti0, vx)
     e1 = scn.estimates_with_vti(vti1, vx)
     r_ = list(e1["returns"]); r_[e1["tickers"].index("BIL")] = bil0 + p["rf_bp"] / 100
