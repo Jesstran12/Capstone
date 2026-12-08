@@ -36,9 +36,8 @@ with st.container(border=True):
         "market event · **6 · Projection** the reserve over 1-30 years · **7 · Morning Book** daily monitoring "
         "against the triggers.  \n"
         "One basis throughout: **forward** (what today's prices and filings imply; the decision's basis); "
-        "**historical average** is shown only for comparison.")
-st.info("**Point-in-time record.** Prices, filings and estimates are frozen at 30 Sep 2026 so every number can be "
-        "reproduced. Moving the Morning Book's date updates rates, filings and triggers, not prices or values.", icon="📌")
+        "**historical average** is shown only for comparison. Data are frozen at 30 Sep 2026; the sidebar date "
+        "moves only the monitoring and the suggestions.")
 st.caption("**AI use.** Built with Claude Code (Anthropic). Inside the app, Purdue GenAI Studio reads filings and "
            "proposes inputs; code checks every output and makes every decision. The analysis and the decision are mine. "
            "**Education, not investment advice:** a FIN 43900 course project on a hypothetical client.")
@@ -314,9 +313,7 @@ with t_mb:
     prev = c2.date_input("Compare with (previous book)", _dt.date(2026, 9, 30),
                          min_value=_dt.date(2026, 9, 30)).isoformat()
     prev = prev if prev < as_of else None
-    st.caption("Runs offline on committed caches (data/market/). Only data published or filed on or before the "
-               "as-of date is used. The portfolio is the system's decision as of 2026-09-30; a later date moves "
-               "the rates, filings and triggers, not the weights.")
+    st.caption("Uses only data published by the as-of date; a later date moves rates, filings and triggers, not the weights.")
     if st.button("Refresh live data (FRED, EDGAR)"):
         try:
             md.main()
@@ -343,51 +340,54 @@ with t_mb:
     st.dataframe(pd.DataFrame([{"status": icon.get(t["status"], t["status"]), **{k: t[k] for k in
                                 ("trigger", "now", "reverses_to", "source")}} for t in book["triggers"]]),
                  hide_index=True, width='stretch')
-    a, b = st.columns(2)
-    with a:
-        st.markdown("**Mandate room** (positive = room left, in the rule's units)")
-        hr = pd.DataFrame([{"Rule": f"{r['rule']} {r['text'][:30]}", "Room": round(r["room"], 2)}
-                           for r in book["headroom"] if r["rule"] not in ("M1", "M2")])
-        st.altair_chart(alt.Chart(hr).mark_bar().encode(
-            x=alt.X("Room:Q", scale=alt.Scale(type="symlog"), title="room left (log scale)"),
-            y=alt.Y("Rule:N", sort="x", title=None),
-            color=alt.condition("datum.Room < 1", alt.value("#E45756"), alt.value("#54A24B")),
-            tooltip=["Rule", "Room"]).properties(height=alt.Step(34)), width='stretch')
-        st.dataframe(pd.DataFrame([{"rule": r["rule"], "text": r["text"], "measured": round(r["measured"], 2),
-                                    "room": round(r["room"], 2)} for r in book["headroom"]]),
-                     hide_index=True, width='stretch')
-        be = book["bill_breakeven"]
-        if be is not None:
-            st.write(f"BIL return at which M5 just holds: **{be:.2f}%**. BIL's estimate (its past return): "
-                     f"{book['bil_estimate']:.2f}%; 3-month T-bill known today: {book['rates']['DTB3']['value']:.2f}%.")
-    with b:
-        st.markdown("**Rates, known at the as-of date**")
-        st.dataframe(pd.DataFrame([{"series": k, "value": r["value"], "change": r["change"], "observed": r["observed"],
-                                    "label": r["label"]} for k, r in book["rates"].items()]),
-                     hide_index=True, width='stretch')
-    st.markdown(f"**Filings since {prev or '7 days before'}** (item codes read by code from EDGAR)")
-    if book["filings"]:
-        rows_f = []
-        for f in book["filings"]:
-            r = af.read_8k(f, live=False) if f["watched"] and f["form"] == "8-K" else None
-            rows_f.append({"filed": f["filed"], "ticker": f["ticker"], "form": f["form"], "items": ", ".join(f["items"]),
-                           "flag": ", ".join(md.WATCH_ITEMS[c] for c in f["watched"]),
-                           "what it says (AI, guarded)": (r["summary"] if r and r["admitted"] else
-                                                          (f"not shown: {r['reason']}" if r else "")),
-                           "link": f["url"]})
-        st.dataframe(pd.DataFrame(rows_f), hide_index=True, width='stretch')
-    else:
-        st.write("None.")
-    st.markdown("**Calendar** (next 10 trading days)")
-    st.write(pd.DataFrame(book["calendar"]) if book["calendar"] else "No events entered in data/market/calendar.csv.")
-    if prev:
-        st.markdown("**What changed since the previous book**")
-        for line in mb.what_changed(morning(prev, None), book) or ["Nothing."]:
-            st.write("- " + line)
     note = af.morning_note(book, live=False)
     st.markdown("**Morning note** (AI, guarded: only numbers this page printed, no buy or sell wording, and it must "
                 "name every fired trigger and the rule with the least room, or it is not shown)")
     st.write(note["note"] if note["admitted"] else f"No note: {note['reason']}.")
+    with st.expander("Mandate room and rates"):
+        a, b = st.columns(2)
+        with a:
+            st.markdown("**Mandate room** (positive = room left, in the rule's units)")
+            hr = pd.DataFrame([{"Rule": f"{r['rule']} {r['text'][:30]}", "Room": round(r["room"], 2)}
+                               for r in book["headroom"] if r["rule"] not in ("M1", "M2")])
+            st.altair_chart(alt.Chart(hr).mark_bar().encode(
+                x=alt.X("Room:Q", scale=alt.Scale(type="symlog"), title="room left (log scale)"),
+                y=alt.Y("Rule:N", sort="x", title=None),
+                color=alt.condition("datum.Room < 1", alt.value("#E45756"), alt.value("#54A24B")),
+                tooltip=["Rule", "Room"]).properties(height=alt.Step(34)), width='stretch')
+            st.dataframe(pd.DataFrame([{"rule": r["rule"], "text": r["text"], "measured": round(r["measured"], 2),
+                                        "room": round(r["room"], 2)} for r in book["headroom"]]),
+                         hide_index=True, width='stretch')
+            be = book["bill_breakeven"]
+            if be is not None:
+                st.write(f"BIL return at which M5 just holds: **{be:.2f}%**. BIL's estimate (its past return): "
+                         f"{book['bil_estimate']:.2f}%; 3-month T-bill known today: {book['rates']['DTB3']['value']:.2f}%.")
+        with b:
+            st.markdown("**Rates, known at the as-of date**")
+            st.dataframe(pd.DataFrame([{"series": k, "value": r["value"], "change": r["change"], "observed": r["observed"],
+                                        "label": r["label"]} for k, r in book["rates"].items()]),
+                         hide_index=True, width='stretch')
+    with st.expander(f"Filings, calendar and what changed ({len(book['filings'])} filings)", expanded=bool(prev)):
+        st.markdown(f"**Filings since {prev or '7 days before'}** (item codes read by code from EDGAR)")
+        if book["filings"]:
+            rows_f = []
+            for f in book["filings"]:
+                r = af.read_8k(f, live=False) if f["watched"] and f["form"] == "8-K" else None
+                rows_f.append({"filed": f["filed"], "ticker": f["ticker"], "form": f["form"], "items": ", ".join(f["items"]),
+                               "flag": ", ".join(md.WATCH_ITEMS[c] for c in f["watched"]),
+                               "what it says (AI, guarded)": (r["summary"] if r and r["admitted"] else
+                                                              (f"not shown: {r['reason']}" if r else "")),
+                               "link": f["url"]})
+            st.dataframe(pd.DataFrame(rows_f), hide_index=True, width='stretch')
+        else:
+            st.write("None.")
+        st.markdown("**Calendar** (next 10 trading days)")
+        st.write(pd.DataFrame(book["calendar"]) if book["calendar"] else "No events entered in data/market/calendar.csv.")
+        if prev:
+            st.markdown("**What changed since the previous book**")
+            for line in mb.what_changed(morning(prev, None), book) or ["Nothing."]:
+                st.write("- " + line)
+
 
 with t_dec:
     st.subheader("The decision: what Riverbend should hold, and whether to trust the system")
@@ -405,10 +405,70 @@ with t_dec:
               "of 300 resampled histories", delta_color="off")
     k5.metric("System rating", "Defer", "until the objective is answered", delta_color="off")
 
-    c1, c2, c3 = st.columns([1, 1, 1.3])
+    st.markdown("**Part 1, the action:** defer. Hold Project 2's weights, BIL 65 / IEF 0 / LQD 0 / VTI 20 / VXUS 15, "
+                "and ask the committee whether the 6.5% objective is still achievable. No direct NVIDIA position.  \n"
+                "**Part 2, the system:** defer. The condition set before the test was met: after VXUS was valued "
+                "forward, no mix passes M5. The system gathered the data and ran the analysis; the decision stays "
+                "with the analyst and the committee. (docs/decision-memo.md)")
+    c1, c2 = st.columns(2)
     c1.altair_chart(donut(P2_MIX, "Held: Project 2's weights (deferred)"), width='stretch')
     c2.altair_chart(donut([60, 0, 0, 0, 40], "System's earlier answer (not adopted)"), width='stretch')
-    with c3:
+    st.markdown("**Why:** valued forward, VTI's largest holdings are worth less than their prices, so VTI's "
+                "estimated return drops from 12.51% to about −2%; no US-equity weight then fits the mandate with "
+                "BIL at 60%.")
+    with st.expander("Evidence: $100 in each mix over the window, and risk side by side"):
+        a, b = st.columns([1.4, 1])
+        with a:
+            st.markdown("**$100 in each mix over Project 2's window** (history, not a forecast)")
+            gl = pd.DataFrame(growth_lines({"Project 2 (65/0/0/20/15)": P2_MIX, "Earlier answer (60/0/0/0/40)": [60, 0, 0, 0, 40]}))
+            st.altair_chart(crosshair(alt.Chart(gl).mark_line().encode(
+                x=alt.X("Month:T", title=None), y=alt.Y("Value of $100:Q", scale=alt.Scale(zero=False)),
+                color=alt.Color("Mix:N", legend=alt.Legend(orient="bottom", title=None))),
+                gl, "Month:T", "Value of $100:Q", alt.Color("Mix:N", legend=None)).properties(height=260), width='stretch')
+        with b:
+            st.markdown("**Risk and return, side by side**")
+            rows_ = [("Expected return %", "return"), ("Volatility %", "volatility"), ("1-yr 95% loss %", "loss_95"),
+                     ("Worst 12 months %", "worst_12m")]
+            st.dataframe(pd.DataFrame([{"Measure": n_, "Project 2": round(old["measures"][k], 2),
+                                        "Earlier answer 60/40": round(rec["measures"][k], 2)} for n_, k in rows_]),
+                         hide_index=True, width='stretch')
+            st.caption("Project 2's expected return uses VTI's history (12.51%); valued forward, its mix fails M5.")
+
+    import fund_forward as ff
+    import portfolio_tools as pt
+    _lt0 = desk_run(True, ig.NVDA_IN_VTI, cache_version(), tuple(sv.dd.desk_tickers()))[2]["Base"]
+    vti_fwd = _lt0["vti_new"]     # the desk's base look-through (Stock desk tab)
+    with st.expander("How sure is this? Resampling and valuing VXUS forward (adjust the growth)"):
+        r1, r2 = st.columns(2)
+        with r1.container(border=True):
+            st.markdown("**How often does the mix pass?** (300 resampled histories, Project 2's bootstrap)")
+            ph = pass_prob((60, 0, 0, 0, 40), (("VTI", vti_fwd),))
+            q1, q2 = st.columns(2)
+            q1.metric("Passes M5 (VXUS on history)", f"{ph['p_m5']:.0%}")
+            q2.metric("Expected return, 5th–95th pct", f"{ph['return_p05']:.1f}–{ph['return_p95']:.1f}%")
+            st.caption("A 0.04-point margin is close to a coin flip: in about half the resampled histories the mix "
+                       "misses the 6.5% objective.")
+        with r2.container(border=True):
+            st.markdown("**Equal treatment: value VXUS forward like VTI**")
+            dy = ff.dividend_yield("VXUS")
+            g = st.slider("VXUS long-run dividend growth (%)", 0.0, 8.0, 3.0, 0.25,
+                          help="Judgment. 3% = the terminal growth every US stock's DCF uses.") / 100
+            vx = (dy["yield"] + g) * 100
+            mix_fwd = vxus_search(vx, vti_fwd)
+            q1, q2 = st.columns(2)
+            q1.metric("VXUS expected return", f"{vx:.2f}%", f"history {ig.base_estimates()['returns'][4]:.2f}%", delta_color="off")
+            q2.metric("Mandate search result", " / ".join(map(str, mix_fwd)) if mix_fwd else "no mix passes")
+            rem = st.checkbox("Also value the rest of VTI (the part the desk doesn't cover) forward the same way")
+            if rem:
+                dv = ff.dividend_yield("VTI")
+                cov_w = _lt0["covered_weight"]
+                vti_all = vti_fwd + (1 - cov_w) * ((dv["yield"] + g) * 100 - ig.base_estimates()["returns"][3])
+                mix_all = vxus_search(vx, vti_all)
+                st.write(f"VTI {vti_all:.2f}% (yield {dv['yield']:.2%} + growth on the uncovered {1 - cov_w:.0%}) → "
+                         f"**{' / '.join(map(str, mix_all)) if mix_all else 'no mix passes'}**")
+            st.caption(f"Dividend yield {dy['yield']:.2%} (trailing 12 months: total return {dy['total_return']:.2%} "
+                       f"minus price return {dy['price_return']:.2%}) + growth. Any mix needs VXUS at about 8% or more.")
+    with st.expander("Trade ticket: if the committee later adopts 60/40 (not recommended now)"):
         st.markdown("**What the earlier answer would have traded** (points)")
         ch = pd.DataFrame({"Fund": [FUND_NAME[t] for t in FUNDS],
                            "Change": [b - a for a, b in zip(P2_MIX, [60, 0, 0, 0, 40])]})
@@ -417,62 +477,6 @@ with t_dec:
             color=alt.Color("Fund:N", scale=COLORS, legend=None), tooltip=["Fund", "Change"]).properties(height=alt.Step(34)),
             width='stretch')
         st.caption("Sell all of VTI (−20) and 5 points of BIL; buy 25 points of VXUS.")
-
-    st.markdown("**Why:** valued forward, VTI's largest holdings are worth less than their prices, so VTI's "
-                "estimated return drops from 12.51% to about −2%; no US-equity weight then fits the mandate with "
-                "BIL at 60%.")
-    a, b = st.columns([1.4, 1])
-    with a:
-        st.markdown("**$100 in each mix over Project 2's window** (history, not a forecast)")
-        gl = pd.DataFrame(growth_lines({"Project 2 (65/0/0/20/15)": P2_MIX, "Earlier answer (60/0/0/0/40)": [60, 0, 0, 0, 40]}))
-        st.altair_chart(crosshair(alt.Chart(gl).mark_line().encode(
-            x=alt.X("Month:T", title=None), y=alt.Y("Value of $100:Q", scale=alt.Scale(zero=False)),
-            color=alt.Color("Mix:N", legend=alt.Legend(orient="bottom", title=None))),
-            gl, "Month:T", "Value of $100:Q", alt.Color("Mix:N", legend=None)).properties(height=260), width='stretch')
-    with b:
-        st.markdown("**Risk and return, side by side**")
-        rows_ = [("Expected return %", "return"), ("Volatility %", "volatility"), ("1-yr 95% loss %", "loss_95"),
-                 ("Worst 12 months %", "worst_12m")]
-        st.dataframe(pd.DataFrame([{"Measure": n_, "Project 2": round(old["measures"][k], 2),
-                                    "Earlier answer 60/40": round(rec["measures"][k], 2)} for n_, k in rows_]),
-                     hide_index=True, width='stretch')
-        st.caption("Project 2's expected return uses VTI's history (12.51%); valued forward, its mix fails M5.")
-
-    import fund_forward as ff
-    import portfolio_tools as pt
-    _lt0 = desk_run(True, ig.NVDA_IN_VTI, cache_version(), tuple(sv.dd.desk_tickers()))[2]["Base"]
-    vti_fwd = _lt0["vti_new"]     # the desk's base look-through (Stock desk tab)
-    st.markdown("#### How sure is this? Robustness and equal treatment")
-    r1, r2 = st.columns(2)
-    with r1.container(border=True):
-        st.markdown("**How often does the mix pass?** (300 resampled histories, Project 2's bootstrap)")
-        ph = pass_prob((60, 0, 0, 0, 40), (("VTI", vti_fwd),))
-        q1, q2 = st.columns(2)
-        q1.metric("Passes M5 (VXUS on history)", f"{ph['p_m5']:.0%}")
-        q2.metric("Expected return, 5th–95th pct", f"{ph['return_p05']:.1f}–{ph['return_p95']:.1f}%")
-        st.caption("A 0.04-point margin is close to a coin flip: in about half the resampled histories the mix "
-                   "misses the 6.5% objective.")
-    with r2.container(border=True):
-        st.markdown("**Equal treatment: value VXUS forward like VTI**")
-        dy = ff.dividend_yield("VXUS")
-        g = st.slider("VXUS long-run dividend growth (%)", 0.0, 8.0, 3.0, 0.25,
-                      help="Judgment. 3% = the terminal growth every US stock's DCF uses.") / 100
-        vx = (dy["yield"] + g) * 100
-        mix_fwd = vxus_search(vx, vti_fwd)
-        q1, q2 = st.columns(2)
-        q1.metric("VXUS expected return", f"{vx:.2f}%", f"history {ig.base_estimates()['returns'][4]:.2f}%", delta_color="off")
-        q2.metric("Mandate search result", " / ".join(map(str, mix_fwd)) if mix_fwd else "no mix passes")
-        rem = st.checkbox("Also value the rest of VTI (the part the desk doesn't cover) forward the same way")
-        if rem:
-            dv = ff.dividend_yield("VTI")
-            cov_w = _lt0["covered_weight"]
-            vti_all = vti_fwd + (1 - cov_w) * ((dv["yield"] + g) * 100 - ig.base_estimates()["returns"][3])
-            mix_all = vxus_search(vx, vti_all)
-            st.write(f"VTI {vti_all:.2f}% (yield {dv['yield']:.2%} + growth on the uncovered {1 - cov_w:.0%}) → "
-                     f"**{' / '.join(map(str, mix_all)) if mix_all else 'no mix passes'}**")
-        st.caption(f"Dividend yield {dy['yield']:.2%} (trailing 12 months: total return {dy['total_return']:.2%} "
-                   f"minus price return {dy['price_return']:.2%}) + growth. Any mix needs VXUS at about 8% or more.")
-    with st.expander("Trade ticket: if the committee later adopts 60/40 (not recommended now)"):
         res_ = st.number_input("Reserve size ($)", 10_000, 1_000_000_000, 5_000_000, 50_000,
                                help="Riverbend's reserve is $5m (hypothetical).")
         tt = pt.trade_ticket(P2_MIX, [60, 0, 0, 0, 40], res_)
@@ -509,11 +513,6 @@ ${h['cases'][2]['value']:.2f} (low / base / high). {h['action']}.</p>
 </body></html>"""
     st.download_button("📄 Download committee pack (HTML, prints to PDF)", _pack(), "riverbend_committee_pack.html", "text/html")
 
-    st.markdown("**Part 1, the action:** defer. Hold Project 2's weights, BIL 65 / IEF 0 / LQD 0 / VTI 20 / VXUS 15, "
-                "and ask the committee whether the 6.5% objective is still achievable. No direct NVIDIA position.  \n"
-                "**Part 2, the system:** defer. The condition set before the test was met: after VXUS was valued "
-                "forward, no mix passes M5. The system gathered the data and ran the analysis; the decision stays "
-                "with the analyst and the committee. (docs/decision-memo.md)")
     with st.expander("What would bring the system back to revise"):
         st.markdown("- The committee answers the objective question (lower it, widen the menu, or accept it).\n"
                     "- The bond funds are valued forward like the equity funds.\n"
@@ -527,8 +526,7 @@ with t_int:
                          help=f"Source: {ig.NVDA_IN_VTI_SOURCE}") / 100
     horizon = s2.slider("Years for NVIDIA's price to converge to value", 3, 10, ig.HORIZON_YEARS)
     h, it, con, rate = integrated(weight_i, horizon)
-    st.caption("One flow through both projects: Project 1 values NVIDIA, the value becomes an expected return, "
-               "Project 2's mandate search uses it, and the checks test the two against each other.")
+    st.caption("Project 1 values NVIDIA → an expected return → Project 2's mandate search → checks between the two.")
     st.subheader("Step 1 · Corporate (Project 1): NVIDIA's value and implied return")
     st.write(f"Checks: {'all pass' if p1['valid'] else 'FAILED: ' + ', '.join(p1['checks_failed'])} · "
              f"WACC {p1['wacc']['wacc']:.2%}")
@@ -625,30 +623,30 @@ with t_desk:
                      pts.mark_text(dy=-11, fontSize=12, fontWeight=600, color="#E6E6E6", font=FONT).encode(text="Ticker:N") +
                      alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="gray").encode(y="y:Q")
                      ).properties(height=420, title="What history assumed vs what the valuation implies"), width='stretch')
-    st.markdown("**Full table**")
-    table = []
-    for r in rows:
-        if not r["covered"]:
-            table.append({"Ticker": r["ticker"], "Status": "not covered: " + (r.get("reason") or "")})
-            continue
-        c = r["cases"]
-        table.append({"Ticker": r["ticker"], "VTI weight %": round(r["vti_weight"] * 100, 2), "Price": round(r["price"], 2),
-                      "Low": None if c["Low"]["per_share"] is None else round(c["Low"]["per_share"], 2),
-                      "Base": round(c["Base"]["per_share"], 2),
-                      "High": None if c["High"]["per_share"] is None else round(c["High"]["per_share"], 2),
-                      "Implied return %": None if c["Base"]["implied_return"] is None else round(c["Base"]["implied_return"], 1),
-                      "History %": round(r["hist_return"], 1),
-                      "Growth shift price needs (pp)": None if r["reverse_growth_shift"] is None else round(r["reverse_growth_shift"] * 100, 1),
-                      "Drivers": "AI (admitted)" if r["ticker"] in admitted else ("—" if r.get("model") else "code default"),
-                      "Model": r.get("model") or "FCFF DCF",
-                      "Status": "valued, not in decision yet" if r.get("model") else "valued"})
-    st.dataframe(pd.DataFrame(table), hide_index=True)
-    st.markdown("**Hand-off to the portfolio:** every valued stock's history inside VTI is swapped for its implied return.")
-    st.dataframe(pd.DataFrame([{"Case": c, "Share of VTI valued %": round(x["covered_weight"] * 100, 1),
-                                "VTI estimate %": f"{x['vti_hist']:.2f} → {x['vti_new']:.2f}",
-                                "BIL / IEF / LQD / VTI / VXUS": " / ".join(map(str, x["weights"])) if x["weights"] else "no mix passes",
-                                "Verdict": x["verdict"]} for c, x in lt.items()]), hide_index=True)
-    st.caption("Asymmetry: VXUS's history is still used as its estimate; its holdings are not valued.")
+    with st.expander("Full table: every stock's low / base / high value, and the hand-off to the portfolio"):
+        table = []
+        for r in rows:
+            if not r["covered"]:
+                table.append({"Ticker": r["ticker"], "Status": "not covered: " + (r.get("reason") or "")})
+                continue
+            c = r["cases"]
+            table.append({"Ticker": r["ticker"], "VTI weight %": round(r["vti_weight"] * 100, 2), "Price": round(r["price"], 2),
+                          "Low": None if c["Low"]["per_share"] is None else round(c["Low"]["per_share"], 2),
+                          "Base": round(c["Base"]["per_share"], 2),
+                          "High": None if c["High"]["per_share"] is None else round(c["High"]["per_share"], 2),
+                          "Implied return %": None if c["Base"]["implied_return"] is None else round(c["Base"]["implied_return"], 1),
+                          "History %": round(r["hist_return"], 1),
+                          "Growth shift price needs (pp)": None if r["reverse_growth_shift"] is None else round(r["reverse_growth_shift"] * 100, 1),
+                          "Drivers": "AI (admitted)" if r["ticker"] in admitted else ("—" if r.get("model") else "code default"),
+                          "Model": r.get("model") or "FCFF DCF",
+                          "Status": "valued, not in decision yet" if r.get("model") else "valued"})
+        st.dataframe(pd.DataFrame(table), hide_index=True)
+        st.markdown("**Hand-off to the portfolio:** every valued stock's history inside VTI is swapped for its implied return.")
+        st.dataframe(pd.DataFrame([{"Case": c, "Share of VTI valued %": round(x["covered_weight"] * 100, 1),
+                                    "VTI estimate %": f"{x['vti_hist']:.2f} → {x['vti_new']:.2f}",
+                                    "BIL / IEF / LQD / VTI / VXUS": " / ".join(map(str, x["weights"])) if x["weights"] else "no mix passes",
+                                    "Verdict": x["verdict"]} for c, x in lt.items()]), hide_index=True)
+        st.caption("Asymmetry: VXUS's history is still used as its estimate; its holdings are not valued.")
 
     with st.expander("Evaluate another stock (any US-listed SEC registrant; same pipeline as the desk)"):
         import new_stock as ns
@@ -709,7 +707,7 @@ with t_desk:
                     st.success(f"{r['ticker']} added (data/desk/added.json). The desk, look-through and Morning Book now "
                                "include it; commit the file and its data to make it part of the record.")
 
-    with st.expander("Calibration: what risk premium do today's prices imply?", expanded=True):
+    with st.expander("Calibration: what risk premium do today's prices imply?", expanded=False):
         ie = implied_erps(cache_version())
         ied = pd.DataFrame([{"Ticker": t, "Implied ERP %": round(e * 100, 2)} for t, e in ie.items() if e is not None])
         nr = [t for t, e in ie.items() if e is None and t != "V"]
@@ -799,19 +797,15 @@ with t_desk:
 with t_lab:
     import scenario as scn
     st.subheader("What-if lab: change the assumptions, watch the basket and the portfolio respond")
-    st.caption("Every stock in the basket goes through the same engine here (NVIDIA included), and the baseline is "
-               "computed the same way, so the comparison is like for like. Nothing is saved; the decision is unchanged.")
+    st.caption("Like for like: every stock, NVIDIA included, goes through the same engine. Nothing here changes the decision.")
     import event_lab as el
     ss_e = st.session_state
     ss_e.setdefault("ev_chat", [])
     with st.container(border=True):
         st.markdown("### Event Lab: What a Market Event Does to WACC, the Pro-Forma and the Portfolio")
-        st.caption("Ask in plain words, e.g. *what if the Fed raises rates by 1%?* or *what does a recession do to "
-                   "NVIDIA?* The AI turns the question into model inputs, which code checks against stated limits "
-                   "and shows below for you to edit. Code then runs NVIDIA through Project 1's engine (WACC "
-                   "component by component, five pro-forma years; the engine is not edited), every desk stock "
-                   "through the desk, and the Riverbend portfolio through the mandate. If GenAI Studio does not "
-                   "answer, code matches the question to a preset instead. Judgments, not forecasts.")
+        st.caption("Ask in plain words (*what if the Fed raises rates by 1%?*) or pick a preset. The AI turns it into "
+                   "inputs you can edit; code checks them, runs NVIDIA through Project 1's engine, the desk and the "
+                   "portfolio. If GenAI Studio is down, code matches a preset. Judgments, not forecasts.")
         ev_l, ev_r = st.columns([1.15, 1])
         with ev_l:
             box_e = st.container(height=300, border=True)
@@ -1038,14 +1032,8 @@ with t_ai:
     ss = st.session_state
     ss.setdefault("chat", [])
     st.subheader("AI analyst: suggestions, earnings and what a stock would do to the portfolio")
-    st.caption("Reused, not recalculated: the mandate rules M3–M7 and the starting portfolio BIL 65 / VTI 20 / VXUS 15 "
-               "(Project 2, `investment/client_mandate.py`); fund estimates and portfolio maths (Project 2, "
-               "`investment/process.py`, `portfolio.py`). The stock-cap rule S1 is the capstone's own. "
-               "[Full list](https://github.com/Jesstran12/Capstone/blob/main/docs/reused-from-projects.md)")
-    st.caption("Code ranks the candidates, pulls each company's latest earnings release from SEC EDGAR, values the "
-               "stock and tests the mandate; Purdue GenAI Studio writes the reasons, reads the release and explains "
-               "the comparison, and every number it writes is checked against its source. Nothing changes until you "
-               "press Add. Education, not investment advice.")
+    st.caption("Code fetches, values and tests the mandate; the AI writes and reads, and every number it writes is "
+               "checked. Nothing changes until you press Add. Sources reused from Project 2: [list](https://github.com/Jesstran12/Capstone/blob/main/docs/reused-from-projects.md)")
 
     cur = aa.current()
     h1, h2 = st.columns([1.8, 1])
@@ -1229,17 +1217,16 @@ with t_proj:
     import projection as pj
     cur_p = aa.current()
     st.subheader("Projection of the current portfolio")
-    st.caption("Reused, not recalculated: the client, its 4% payout and 6.5% objective (Project 2, "
-               "`investment/client_mandate.py`); fund prices and the 58-month return and risk estimates (Project 2, "
-               "`investment/prices.csv`, `process.estimate`); the 0.10% trading cost and rebalancing turnover (Project 2, "
-               "`process.rebalance_turnover`). [Full list](https://github.com/Jesstran12/Capstone/blob/main/docs/reused-from-projects.md)")
-    st.caption(f"Holdings: {' / '.join(f'{k} {v}%' for k, v in cur_p['weights'].items() if v)}; change them in the AI "
-               "analyst tab. Two return assumptions are drawn side by side: **Forward valuation** (what the holdings "
-               "are worth today: the desk's look-through, VXUS yield + growth, stocks at their implied return) and "
-               "**Historical average** (each holding's own past return over the 58 months of monthly data). Base = "
-               "the return compounded; the band = 5th to 95th percentile from the portfolio's volatility. A planning "
-               "aid, not a forecast. The portfolio is long-only, fully invested and rebalanced yearly, so no leverage "
-               "cap, volatility targeting or signal lag applies.")
+    st.caption(f"Holdings: {' / '.join(f'{k} {v}%' for k, v in cur_p['weights'].items() if v)} (change them in tab 4). "
+               "Orange: forward valuation, with its 5th-95th percentile band; blue: historical average, for comparison. "
+               "A planning aid, not a forecast. Client, payout, prices and trading cost reused from Project 2: "
+               "[list](https://github.com/Jesstran12/Capstone/blob/main/docs/reused-from-projects.md)")
+    with st.expander("How the projection works"):
+        st.markdown("Base = the expected return compounded; the band = 5th to 95th percentile from the portfolio's "
+                    "volatility. Forward valuation = the desk's look-through for VTI, VXUS yield + growth, stocks at "
+                    "their implied return; historical average = each holding's past return over 58 months. Net of "
+                    "expense ratios and yearly rebalancing at 0.10%, after the payout. Long-only, fully invested, "
+                    "rebalanced yearly, so no leverage cap, volatility targeting or signal lag applies.")
     o0, o2, o3 = st.columns([1.6, 1, 1])
     years_p = o0.slider("Years to project", 1, 30, 5, key="proj_years")
     reserve_p = o2.number_input("Reserve ($)", 100_000, 1_000_000_000, 5_000_000, 100_000, key="proj_res")
