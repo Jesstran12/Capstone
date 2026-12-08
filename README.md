@@ -115,6 +115,18 @@ they say waits for the guarded AI reading.
 Same rule as the desk: **code collects every number; AI reads text; code decides.** The page opens on
 committed data at the as-of date, so the cold run never depends on a live API; live data is a refresh button.
 
+## AI analyst: suggestions, earnings and adding a stock
+
+The app's last tab works like a chat. Code ranks stocks worth a look (highest forward implied return, not already
+held) and the AI writes one guarded line on each. Click one, or type a ticker ("look at MU", "compare UNH and XOM"):
+the system pulls the company's latest earnings release from SEC EDGAR itself (8-K Item 2.02, exhibit 99.1), the AI
+reads the headline figures (each must match a sentence in the release), the desk values the stock, and the mandate
+search builds the lowest-risk mix that holds it (5-10% per stock, counted as equity; no stock above 10%). The
+current portfolio and the mix with the stock are compared rule by rule, with a guarded AI explanation. **Add**
+makes the new mix the current portfolio (`data/portfolio/current.json`, with undo and reset); nothing changes
+until you press it. On the decision's forward basis no mix passes M5 even with the stock, which the comparison
+shows; on VXUS's history, BIL 55 / VXUS 40 / UNH 5 passes.
+
 ## Evaluate a stock that is not on the desk
 
 **Worked example: MU (Micron).** Its data is committed (`data/desk/*/MU.*`) so the example runs offline, but MU is
@@ -156,7 +168,7 @@ the cross-component tests, the AI guards and the app rendering. The app opens at
 
 Optional, for live AI calls: export `GENAI_API_KEY` from Purdue GenAI Studio (see `.env.example`), then
 `python src/ai_desk.py` runs every AI task for every stock and caches the answers in `data/ai_cache/`. Without
-a key the system runs on cached answers and code defaults; the app's What-if lab tab lets an investor change the assumptions and build a mix; its AI triggers tab also offers the
+a key the system runs on cached answers and code defaults; the app's What-if lab tab lets an investor change the assumptions and build a mix; its AI analyst tab (below) keeps the
 manual protocol (it shows the exact prompt, you paste the model's answer, the same guard checks it).
 Refreshing the desk's data needs `SEC_USER_AGENT` (`python src/desk_data.py`); the committed cache is enough to run.
 
@@ -188,7 +200,8 @@ Capstone/
 | [`src/new_stock.py`](src/new_stock.py) | **Evaluate any stock:** fetch, value, AI and what-if for a ticker not on the desk; `add`/`remove` keep the list in `data/desk/added.json` |
 | [`src/market_data.py`](src/market_data.py), [`src/morning_book.py`](src/morning_book.py), [`src/track_record.py`](src/track_record.py), [`src/ai_filings.py`](src/ai_filings.py) | **Morning Book:** rates and filings, the daily page, the replayed track record, the 8-K reader. Plan: [`docs/morning-book-plan.md`](docs/morning-book-plan.md) |
 | [`src/scenario.py`](src/scenario.py), [`src/fund_forward.py`](src/fund_forward.py), [`src/portfolio_tools.py`](src/portfolio_tools.py) | **Analyst tools:** what-if engine and implied risk premium, forward fund returns, pass probability and trade ticket |
-| [`app.py`](app.py) | Tabs: Morning Book, Decision, Integrated analysis, Stock desk, What-if lab, AI triggers |
+| [`app.py`](app.py) | Tabs: Morning Book, Decision, Integrated analysis, Stock desk, What-if lab, AI analyst |
+| [`src/ai_analyst.py`](src/ai_analyst.py) | **AI analyst:** `candidates` + `suggestion_reason`, `earnings_release` (pulls the latest EX-99.1 from EDGAR) + `read_earnings` (guarded), `compare` (stock as a holding, mandate + single-stock cap), `explain`, `adopt` / `undo` |
 | [`data/desk/`](data/desk/), [`data/market/`](data/market/), [`data/ai_cache/`](data/ai_cache/) | Cached facts, prices and MD&A excerpts; FRED, EDGAR, VTI holdings, ETF closes and the calendar; every AI call's prompt and raw output |
 
 ## What was reused, repaired and added

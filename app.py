@@ -103,6 +103,17 @@ def donut(mix, title):
             ).properties(height=280)
 
 
+def donut_any(weights, title):
+    """Pie of any holdings, funds and stocks ({ticker: percent})."""
+    d = pd.DataFrame([{"Holding": k, "Weight": v} for k, v in weights.items() if v])
+    base = alt.Chart(d, title=title).encode(theta=alt.Theta("Weight:Q", stack=True),
+                                             color=alt.Color("Holding:N", legend=None), tooltip=["Holding", "Weight"])
+    return (base.mark_arc(innerRadius=50, outerRadius=95) +
+            base.mark_text(radius=118, fontSize=12, fontWeight=600, color="#E6E6E6", font=FONT)
+            .encode(text=alt.Text("label:N")).transform_calculate(label="datum.Holding + ' ' + datum.Weight + '%'")
+            ).properties(height=250)
+
+
 def growth_lines(mixes):
     e = est_base()
     out = []
@@ -142,7 +153,7 @@ weight = ig.NVDA_IN_VTI
 
 t_mb, t_dec, t_int, t_desk, t_lab, t_ai = st.tabs(
     ["Morning Book", "Decision", "Integrated analysis: NVDA → Riverbend", "Stock desk (AI-assisted)", "What-if lab",
-     "AI triggers"])
+     "AI analyst"])
 
 
 @st.cache_data(show_spinner="Valuing the desk...")
@@ -754,26 +765,160 @@ with t_lab:
             width='stretch')
 
 with t_ai:
-    st.subheader("AI component: read an earnings release, extract the trigger figures, guard the output")
-    st.caption(f"Purdue GenAI Studio, model `{ai.GENAI_MODEL}`. The model extracts; code checks every number "
-               "against the text and decides the triggers.")
-    up = st.file_uploader("Earnings release as plain text (.txt)", type="txt")
-    text = up.read().decode("utf-8", "replace") if up else st.text_area("…or paste the release text", height=150)
-    mode = st.radio("Route", ["Live API call", "Manual protocol (paste the model's output)"], horizontal=True)
-    pasted = st.text_area("Model output to check", height=120) if mode.startswith("Manual") else None
-    if text and st.button("Run extraction"):
-        try:
-            r = ai.extract_trigger_facts(text) if mode.startswith("Live") else ai.run_manual(text, pasted or None)
-        except Exception as err:
-            st.error(f"API call failed: {err}. Switch to the manual protocol; the prompt is below.")
-            r = ai.run_manual(text)
-        st.write(f"Admissible: **{'YES' if r['admissible'] else 'NO'}**")
-        for p in r["problems"]:
-            st.warning(p)
-        if r["triggers"]:
-            st.dataframe(pd.DataFrame(r["triggers"]), hide_index=True)
-        with st.expander("Exact prompt sent"):
-            st.code(r["prompt"])
-        if r.get("raw"):
-            with st.expander("Raw model output"):
-                st.code(r["raw"])
+    import ai_analyst as aa
+    ss = st.session_state
+    ss.setdefault("chat", [])
+    st.subheader("AI analyst: suggestions, earnings and what a stock would do to the portfolio")
+    st.caption("Code ranks the candidates, pulls each company's latest earnings release from SEC EDGAR, values the "
+               "stock and tests the mandate; Purdue GenAI Studio writes the reasons, reads the release and explains "
+               "the comparison, and every number it writes is checked against its source. Nothing changes until you "
+               "press Add. Education, not investment advice.")
+
+    cur = aa.current()
+    h1, h2 = st.columns([1.3, 1])
+    with h1.container(border=True):
+        st.markdown(f"**Current portfolio** · {cur.get('label') or ''}")
+        cw = cur["weights"]
+        st.altair_chart(donut_any(cw, "Current portfolio"), width='stretch')
+        b1, b2 = st.columns(2)
+        if b1.button("Undo last change", disabled=not cur.get("history")):
+            aa.undo(); st.rerun()
+        if b2.button("Reset to Project 2's weights", disabled=not cur.get("history")):
+            aa.reset(); st.rerun()
+    with h2.container(border=True):
+        st.markdown("**Suggested by the AI from the Morning Book and the desk**")
+        st.caption("Ranked by code (highest forward implied return, not already held); the reason is the AI's, "
+                   "guarded. A suggestion is a place to look, not a recommendation.")
+        for c in aa.candidates():
+            rsn = aa.suggestion_reason(c, live=False)
+            st.markdown(f"**{c['ticker']}** · {c['company'].title()}  \n"
+                        + (rsn["text"] or f"_{c['facts']}_"))
+            if st.button(f"Look at {c['ticker']}", key=f"sug_{c['ticker']}"):
+                ss.chat.append({"role": "user", "content": f"Look at {c['ticker']}"})
+                ss.pending = [c["ticker"]]
+                st.rerun()
+
+    basis = st.radio("Estimates for the comparison", ["Forward (VXUS valued like VTI; the decision's basis)",
+                                                      "VXUS on its history (the earlier answer's basis)"], horizontal=True)
+    vx_fwd = basis.startswith("Forward")
+
+    def render(msg, idx):
+        if msg["role"] == "user" or "text" in msg:
+            st.markdown(msg.get("content") or msg.get("text"))
+            return
+        t = msg["tickers"]
+        e = msg.get("earnings", {})
+        for tk in t:
+            er = e.get(tk) or {}
+            if er.get("filed"):
+                with st.expander(f"{tk}: latest earnings release, filed {er['filed']} (pulled from EDGAR)", expanded=False):
+                    st.markdown(f"[Filing on EDGAR]({er['url']}) · AI reading: **{er['status']}**")
+                    for p_ in er.get("problems") or []:
+                        st.warning(p_)
+                    if er.get("facts"):
+                        st.dataframe(pd.DataFrame([{"Figure": k.replace("_", " "), "As written": er["facts"].get(k),
+                                                    "Source sentence": er["facts"].get(f"{k}_quote")}
+                                                   for k in aa.EARN_FIELDS if er["facts"].get(k) not in (None, "", "null")]),
+                                     hide_index=True, width='stretch')
+            elif er.get("problem"):
+                st.caption(f"{tk} earnings: {er['problem']}")
+        cmp_ = msg["cmp"]
+        if cmp_.get("problems"):
+            for tk, pr_ in cmp_["problems"].items():
+                st.warning(f"{tk}: not valued: {'; '.join(pr_)}")
+            return
+        a_, b_ = cmp_["current"], cmp_["candidate"]
+        tick = cmp_["est_tickers"]
+        q1, q2, q3 = st.columns(3)
+        q1.metric("Return, current → with " + ", ".join(t), f"{b_['return']:.2f}%" if b_ else "n/a",
+                  None if not b_ else f"{b_['return'] - a_['return']:+.2f} pp vs {a_['return']:.2f}%")
+        q2.metric("Volatility", f"{b_['volatility']:.2f}%" if b_ else "n/a",
+                  None if not b_ else f"{b_['volatility'] - a_['volatility']:+.2f} pp", delta_color="inverse")
+        q3.metric("Passes every rule", ("yes" if b_ and b_["passes"] else "no"), f"current: {'yes' if a_['passes'] else 'no'}",
+                  delta_color="off")
+        d1, d2 = st.columns(2)
+        d1.altair_chart(donut_any(dict(zip(tick, a_["weights"])), "Current"), width='stretch')
+        if b_:
+            d2.altair_chart(donut_any(dict(zip(tick, b_["weights"])), f"With {', '.join(t)}"), width='stretch')
+        rows_c = [{"Rule": c[0], "Test": c[1], "Current": round(c[2], 2), "With": round(cb[2], 2),
+                   "Current passes": "✅" if c[3] else "❌", "With passes": "✅" if cb[3] else "❌"}
+                  for c, cb in zip(a_["checks"], (b_ or a_)["checks"])]
+        st.dataframe(pd.DataFrame(rows_c), hide_index=True, width='stretch')
+        ex = msg.get("explain") or {}
+        st.markdown("**AI explanation** (guarded): " + (ex.get("text") or f"_{ex.get('status', 'not run')}_"))
+        if b_ and not msg.get("adopted"):
+            if not b_["passes"]:
+                st.caption("This mix does not pass every rule; it shows how close the stock gets. You can still adopt "
+                           "it, but the portfolio would be outside the mandate.")
+            if st.button(f"Add {', '.join(t)}: make this the current portfolio", key=f"adopt_{idx}", type="primary"):
+                aa.adopt(dict(zip(tick, b_["weights"])), f"Added {', '.join(t)} on {pd.Timestamp.now():%Y-%m-%d} "
+                         f"({'passes' if b_['passes'] else 'outside the mandate'})")
+                msg["adopted"] = True
+                st.rerun()
+        elif msg.get("adopted"):
+            st.success("Added: the current portfolio above is updated.")
+
+    for i_, m_ in enumerate(ss.chat):
+        with st.chat_message(m_["role"]):
+            render(m_, i_)
+
+    prompt_ = st.chat_input("Type a ticker or a question, e.g. 'look at MU' or 'compare UNH and XOM'")
+    if prompt_:
+        ss.chat.append({"role": "user", "content": prompt_})
+        ss.pending = aa.parse_tickers(prompt_)
+        if not ss.pending:
+            ss.chat.append({"role": "assistant", "text": "I didn't find a ticker in that. Type the ticker symbol "
+                            "(for example MU for Micron); I can compare up to two stocks at a time."})
+            ss.pending = None
+        st.rerun()
+    if ss.get("pending"):
+        tks = ss.pending[:2]
+        ss.pending = None
+        with st.chat_message("assistant"):
+            with st.status(f"Working on {', '.join(tks)}...", expanded=True) as stt:
+                earn = {}
+                for tk in tks:
+                    st.write(f"Pulling {tk}'s latest earnings release from SEC EDGAR...")
+                    rel = aa.earnings_release(tk)
+                    if rel.get("problem"):
+                        earn[tk] = {"problem": rel["problem"]}
+                        continue
+                    st.write(f"Reading it with GenAI Studio (cached after the first time)...")
+                    rr = aa.read_earnings(rel)
+                    f_ = rel["filing"]
+                    earn[tk] = {"filed": f_["filed"], "url": f_.get("release_url") or f_["url"], "status": rr["status"],
+                                "facts": rr.get("facts") if rr["status"] == "admitted" else None,
+                                "problems": rr.get("problems")}
+                st.write("Valuing and testing the mandate with the stock as a holding...")
+                cmp_ = aa.compare(tks, vxus_forward=vx_fwd)
+                exp_ = aa.explain(cmp_) if not cmp_.get("problems") else {}
+                stt.update(label="Done", state="complete")
+        ss.chat.append({"role": "assistant", "tickers": tks, "earnings": earn, "cmp": cmp_, "explain": exp_})
+        st.rerun()
+    if ss.chat and st.button("Clear the conversation"):
+        ss.chat = []
+        st.rerun()
+
+    with st.expander("Manual protocol (fallback when GenAI Studio is down): paste a release, see the prompt, paste the output"):
+        st.caption(f"Purdue GenAI Studio, model `{ai.GENAI_MODEL}`. The model extracts; code checks every number "
+                   "against the text and decides the triggers.")
+        up = st.file_uploader("Earnings release as plain text (.txt)", type="txt")
+        text = up.read().decode("utf-8", "replace") if up else st.text_area("…or paste the release text", height=150)
+        mode = st.radio("Route", ["Live API call", "Manual protocol (paste the model's output)"], horizontal=True)
+        pasted = st.text_area("Model output to check", height=120) if mode.startswith("Manual") else None
+        if text and st.button("Run extraction"):
+            try:
+                r = ai.extract_trigger_facts(text) if mode.startswith("Live") else ai.run_manual(text, pasted or None)
+            except Exception as err:
+                st.error(f"API call failed: {err}. Switch to the manual protocol; the prompt is below.")
+                r = ai.run_manual(text)
+            st.write(f"Admissible: **{'YES' if r['admissible'] else 'NO'}**")
+            for p in r["problems"]:
+                st.warning(p)
+            if r["triggers"]:
+                st.dataframe(pd.DataFrame(r["triggers"]), hide_index=True)
+            with st.expander("Exact prompt sent"):
+                st.code(r["prompt"])
+            if r.get("raw"):
+                with st.expander("Raw model output"):
+                    st.code(r["raw"])

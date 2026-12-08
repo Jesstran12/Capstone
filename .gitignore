@@ -14,3 +14,4 @@ src/sec_xbrl/raw/
 
 # local run outputs kept out of the repository
 ronic_0*.txt
+.cache_runs/
