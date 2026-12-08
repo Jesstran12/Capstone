@@ -21,22 +21,7 @@ import stock_valuation as sv
 
 st.set_page_config(page_title="Capstone: NVDA valuation x Riverbend mandate", layout="wide")
 
-from streamlit.delta_generator import DeltaGenerator as _DG
-
-_altair_chart = _DG.altair_chart
-
-
-def _upright(self, chart, *a, **k):
-    """Every chart, in any column: x-axis labels written upright (not rotated)."""
-    try:
-        chart = chart.configure_axisX(labelAngle=0, grid=True, gridColor="#3a3a3a")
-    except Exception:
-        pass
-    return _altair_chart(self, chart, *a, **k)
-
-
-_DG.altair_chart = _upright
-st.title("Riverbend Reserve: integrated analysis desk")
+st.title("Riverbend Reserve: Integrated Analysis Desk")
 st.markdown("Project 1's company valuation (NVIDIA, then VTI's largest holdings) feeds Project 2's mandate "
             "search. **As of 30 Sep 2026.** Tabs run in the order an analyst works: check today, decide, show why, dig in.")
 st.info("**Point-in-time record.** Prices, filings and estimates are frozen at 30 Sep 2026 so every number can be "
@@ -135,17 +120,49 @@ def donut_any(weights, title):
             ).properties(height=250)
 
 
-def crosshair(chart, data, x, y, color, fmt=",.1f"):
-    """Hover readout: a vertical line follows the pointer to the nearest x, with each series' value labelled."""
-    xf = x.split(":")[0]
+def crosshair(chart, data, x, y, color, fmt=",.1f", series=None):
+    """Hover anywhere: a vertical line snaps to the nearest x and one popup lists every line's value there.
+    `series` names the column(s) that tell the lines apart (default: the colour field)."""
+    xf, yf = x.split(":")[0], y.split(":")[0]
+    cols = series or [color.to_dict()["field"]]
+    d = data.copy()
+    d["_s"] = d[cols].astype(str).agg(" · ".join, axis=1)
+    wide = d.pivot_table(index=xf, columns="_s", values=yf, aggfunc="first").reset_index()
+    names = [c for c in wide.columns if c != xf]
+    wide.columns = [xf] + [f"c{i}" for i in range(len(names))]
     sel = alt.selection_point(nearest=True, on="pointerover", fields=[xf], empty=False, clear="pointerout")
-    base = alt.Chart(data).encode(x=alt.X(x))
-    catch = base.mark_point(opacity=0, size=400).encode(y=alt.Y(y)).add_params(sel)
-    rule = base.mark_rule(color="#AAAAAA", strokeWidth=1).transform_filter(sel)
-    dots = base.mark_circle(size=70).encode(y=alt.Y(y), color=color).transform_filter(sel)
-    label = base.mark_text(align="left", dx=7, dy=-9, fontSize=12, fontWeight=600, font=FONT).encode(
-        y=alt.Y(y), color=color, text=alt.Text(y, format=fmt)).transform_filter(sel)
-    return alt.layer(chart, catch, rule, dots, label)
+    tip = [alt.Tooltip(f"{x}", title=pretty(xf))] + [alt.Tooltip(f"c{i}:Q", title=n, format=fmt) for i, n in enumerate(names)]
+    rule = alt.Chart(wide).mark_rule(color="#AAAAAA", strokeWidth=1).encode(
+        x=alt.X(x), opacity=alt.condition(sel, alt.value(0.8), alt.value(0)), tooltip=tip).add_params(sel)
+    dots = alt.Chart(data).mark_circle(size=70).encode(x=alt.X(x), y=alt.Y(y), color=color, tooltip=alt.value(None)
+                                                       ).transform_filter(sel)
+    return alt.layer(chart.encode(tooltip=alt.value(None)), rule, dots)
+
+
+def pretty(name):
+    """'cumulative_return' -> 'Cumulative return'."""
+    t = str(name).replace("_", " ").strip()
+    return t[:1].upper() + t[1:]
+
+
+SMALL = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "per", "the", "to", "vs", "with", "into"}
+
+
+def title_case(text):
+    """Capitalise each main word of a heading; leave tickers, numbers and small words alone."""
+    import re as _re
+    out, first = [], True
+    for tok in _re.split(r"(\s+)", str(text)):
+        if not tok.strip():
+            out.append(tok); continue
+        lead = len(tok) - len(tok.lstrip("(\"'*_[`"))
+        core = tok[lead:]
+        if core and core[0].islower() and (first or core.lower().strip(".,:;)") not in SMALL) and "/" not in core:
+            core = core[0].upper() + core[1:]
+        core = "-".join(w[:1].upper() + w[1:] if i and w[:1].islower() else w for i, w in enumerate(core.split("-")))
+        out.append(tok[:lead] + core)
+        first = tok.rstrip().endswith(":")
+    return "".join(out)
 
 
 def growth_lines(mixes):
@@ -157,6 +174,60 @@ def growth_lines(mixes):
             v *= 1 + sum(w / 100 * x for w, x in zip(mix, r))
             out.append({"Month": m, "Mix": name, "Value of $100": round(v, 2)})
     return out
+
+
+from streamlit.delta_generator import DeltaGenerator as _DG
+
+_altair_chart = _DG.altair_chart
+
+
+def _tidy(node, top=True):
+    """Walk a chart spec: title-case chart titles, capitalise axis / legend / tooltip names (field names if unset)."""
+    if isinstance(node, list):
+        for n in node:
+            _tidy(n, False)
+        return
+    if not isinstance(node, dict):
+        return
+    t = node.get("title")
+    if isinstance(t, str):
+        node["title"] = title_case(t)
+    elif isinstance(t, dict) and isinstance(t.get("text"), str):
+        t["text"] = title_case(t["text"])
+    enc = node.get("encoding")
+    if isinstance(enc, dict):
+        for ch, e in enc.items():
+            for item in (e if isinstance(e, list) else [e]):
+                if isinstance(item, dict) and "field" in item:
+                    if item.get("title") is None and "title" not in item:
+                        item["title"] = pretty(item["field"])
+                    elif isinstance(item.get("title"), str):
+                        item["title"] = pretty(item["title"])
+    for k, v in node.items():
+        if k in ("layer", "hconcat", "vconcat", "concat", "spec"):
+            _tidy(v, False)
+
+
+def _upright(self, chart, *a, **k):
+    """Every chart, in any column: upright x labels with vertical gridlines, tidy titles."""
+    try:
+        chart = chart.configure_axisX(labelAngle=0, grid=True, gridColor="#3a3a3a")
+        spec = chart.to_dict()
+        _tidy(spec)
+        return self.vega_lite_chart(spec, width=k.get("width", "stretch"))
+    except Exception:
+        return _altair_chart(self, chart, *a, **k)
+
+
+_DG.altair_chart = _upright
+for _name in ("title", "header", "subheader"):
+    def _wrap(orig):
+        return lambda self, body, *a, **k: orig(self, title_case(body), *a, **k)
+    setattr(_DG, _name, _wrap(getattr(_DG, _name)))
+_tabs = _DG.tabs
+_DG.tabs = lambda self, labels, *a, **k: _tabs(self, [title_case(l) for l in labels], *a, **k)
+for _name in ("altair_chart", "title", "header", "subheader", "tabs"):     # st.<name> was bound at import: rebind
+    setattr(st, _name, getattr(st._main, _name))
 
 
 with st.sidebar:
@@ -1055,7 +1126,8 @@ with t_proj:
         color=alt.Color("holding:N", legend=alt.Legend(orient="bottom", title=None)),
         strokeDash=alt.StrokeDash("Assumption:N", scale=alt.Scale(domain=list(both), range=[[1, 0], [5, 3]]),
                                   legend=alt.Legend(orient="bottom", title=None)),
-        ), ph, "year:O", "cumulative_return:Q", alt.Color("holding:N", legend=None)).properties(height=320),
+        ), ph, "year:O", "cumulative_return:Q", alt.Color("holding:N", legend=None),
+        series=["holding", "Assumption"]).properties(height=320),
         width='stretch')
     st.caption(f"Costs a year: expenses {fw['costs']['expenses']:.3f}% + rebalancing {fw['costs']['rebalancing']:.3f}% "
                f"= {fw['costs']['total']:.3f}%. The gap between the two lines is the gap the decision rests on: the "
