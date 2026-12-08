@@ -124,8 +124,18 @@ reads the headline figures (each must match a sentence in the release), the desk
 search builds the lowest-risk mix that holds it (5-10% per stock, counted as equity; no stock above 10%). The
 current portfolio and the mix with the stock are compared rule by rule, with a guarded AI explanation. **Add**
 makes the new mix the current portfolio (`data/portfolio/current.json`, with undo and reset); nothing changes
-until you press it. On the decision's forward basis no mix passes M5 even with the stock, which the comparison
-shows; on VXUS's history, BIL 55 / VXUS 40 / UNH 5 passes.
+until you press it. On the decision's forward basis, the best mix holding UNH (implied return 20.7% with its
+admitted AI drivers) is BIL 35 / VXUS 55 / UNH 10 at 6.45%, still just under the 6.5% objective.
+
+## Projection: five years ahead
+
+The Projection tab takes the current portfolio and shows its cumulative return over a fixed five years: base (the
+estimated return compounded) and low / high (5th and 95th percentile from the portfolio's volatility), gross and
+net of costs (expense ratios plus yearly rebalancing at 0.10%), the reserve in dollars after the 4% payout each
+year against the 6.5% objective path, and each holding's own projected return. Both bases are shown: forward (the
+decision's) and history (Project 2's). No leverage cap, volatility targeting or signal lag is applied: the
+portfolio is long-only, fully invested and rebalanced once a year (`src/projection.py`).
+
 
 ## Evaluate a stock that is not on the desk
 

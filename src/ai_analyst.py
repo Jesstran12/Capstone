@@ -85,7 +85,8 @@ def stock(ticker):
         problems = ns.fetch(ticker)
         if problems and not ns.cached(ticker):
             return {"ticker": ticker, "problems": problems, "result": None}
-    r = sv.evaluate(ticker)
+    admitted = ad.admitted_drivers([ticker], live=False)        # the same AI drivers the desk uses, when admitted
+    r = sv.evaluate(ticker, ai_drivers=admitted.get(ticker))
     return {"ticker": ticker, "problems": [], "result": r}
 
 
