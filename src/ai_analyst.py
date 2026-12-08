@@ -308,22 +308,93 @@ def read_earnings(rel, live=None):
 
 
 # ---------------------------------------------------------------- suggestions and explanations
-def candidates(n=3):
-    """Code ranks: desk stocks (and cached what-if stocks) by base implied return, positive first, plus any
-    stock with a watched 8-K since the as-of date. Returns facts the AI may quote."""
+LIVE_PRICES = os.path.join(dd.DESK, "prices_live")   # closes after the committed date; the decision's files stay as they are
+
+
+def closes_to(ticker, as_of):
+    """Daily closes on or before `as_of`: the committed file plus any later closes fetched by refresh_prices."""
+    _, closes = sv.load(ticker)
+    path = os.path.join(LIVE_PRICES, f"{ticker}.json")
+    if os.path.exists(path):
+        with open(path) as f:
+            closes = {**closes, **json.load(f)["closes"]}
+    return {d: c for d, c in closes.items() if d <= as_of}
+
+
+def refresh_prices(tickers, end):
+    """Fetch Nasdaq daily closes after the committed date up to `end` into data/desk/prices_live/."""
+    import urllib.parse
+    done, failed = [], []
+    for t in tickers:
+        try:
+            _, committed = sv.load(t)
+            start = max(committed)
+            url = dd.NASDAQ.format(t=t, start=start, end=end)
+            rows = dd._get(url, dd.BROWSER)["data"]["tradesTable"]["rows"]
+            closes = {}
+            for r in rows:
+                d = dt.datetime.strptime(r["date"], "%m/%d/%Y").date().isoformat()
+                if start < d <= end:
+                    closes[d] = float(r["close"].strip("$").replace(",", ""))
+            dd._write(os.path.join(LIVE_PRICES, f"{t}.json"),
+                      {"ticker": t, "source": url, "retrieved": dt.date.today().isoformat(),
+                       "note": "Nasdaq daily close after the committed date", "closes": dict(sorted(closes.items()))})
+            done.append(t)
+        except Exception as err:
+            failed.append(f"{t}: {str(err)[:50]}")
+    return done, failed
+
+
+def pool_tickers():
     import new_stock as ns
-    rows = sv.desk(ai=ad.admitted_drivers(dd.desk_tickers(), live=False))
-    extra = [t for t in ("MU",) if ns.cached(t) and t not in dd.desk_tickers()]
-    rows += [sv.evaluate(t) for t in extra]
-    cur = current()["weights"]
-    pool = [r for r in rows if r.get("covered") and r["cases"]["Base"]["implied_return"] is not None and r["ticker"] not in cur]
+    return list(dd.desk_tickers()) + [t for t in ("MU",) if ns.cached(t) and t not in dd.desk_tickers()]
+
+
+def recent_earnings(ticker, as_of, days=45):
+    """The latest earnings 8-K (Item 2.02) filed in the `days` before `as_of`, from the cached filing list."""
+    start = (dt.date.fromisoformat(as_of) - dt.timedelta(days=days)).isoformat()
+    try:
+        fs = [f for f in md.filings_between(ticker, start, end=as_of, forms=("8-K",)) if "2.02" in f["items"]]
+    except Exception:
+        return None
+    return fs[0]["filed"] if fs else None
+
+
+def short_name(company):
+    """'Exxon Mobil Corp (CIK 34088), predecessor of ...' -> 'Exxon Mobil Corp'."""
+    return company.split(" (")[0].strip()
+
+
+def candidates(n=5, as_of=None):
+    """Code ranks the stocks not already held by forward implied return at the price on the as-of date (latest
+    close on or before it), and tags any earnings release filed in the 45 days before it. Returns facts the AI
+    may quote."""
+    as_of = as_of or dd.AS_OF
+    admitted = ad.admitted_drivers(dd.desk_tickers(), live=False)
+    est = ig.base_estimates()
+    held = current()["weights"]
+    pool = []
+    for t in pool_tickers():
+        if t in held:
+            continue
+        closes = closes_to(t, as_of)
+        if not closes:
+            continue
+        d = max(closes)
+        r = sv.evaluate(t, est=est, ai_drivers=admitted.get(t), price_at=(d, closes[d]))
+        if r.get("covered") and r["cases"]["Base"]["implied_return"] is not None:
+            pool.append(r)
     pool.sort(key=lambda r: -r["cases"]["Base"]["implied_return"])
     out = []
     for r in pool[:n]:
         c = r["cases"]["Base"]
-        out.append({"ticker": r["ticker"], "company": r["company"],
-                    "facts": f"{r['company']} ({r['ticker']}): price {r['price']:.2f}; base value {c['per_share']:.2f}; "
-                             f"implied return {c['implied_return']:.1f}% a year; past return {r['hist_return']:.1f}% a year"})
+        name = short_name(r["company"])
+        filed = recent_earnings(r["ticker"], as_of)
+        facts = (f"{name} ({r['ticker']}): price {r['price']:.2f} on {r['price_date']}; base value {c['per_share']:.2f}; "
+                 f"implied return {c['implied_return']:.1f}% a year; past return {r['hist_return']:.1f}% a year"
+                 + (f"; earnings release filed {filed}" if filed else ""))
+        out.append({"ticker": r["ticker"], "company": name, "price_date": r["price_date"], "earnings_filed": filed,
+                    "implied": c["implied_return"], "facts": facts})
     return out
 
 

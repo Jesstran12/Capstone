@@ -231,6 +231,12 @@ for _name in ("altair_chart", "title", "header", "subheader", "tabs"):     # st.
 
 
 with st.sidebar:
+    import datetime as _dt0
+    AS_OF_ALL = st.date_input("As of", _dt0.date(2026, 9, 30), min_value=_dt0.date(2026, 9, 30),
+                              max_value=_dt0.date.today(), key="as_of_global",
+                              help="One date for the whole app: the Morning Book and the AI analyst's suggestions "
+                                   "use only data on or before it. The decision itself stays as of 2026-09-30."
+                              ).isoformat()
     st.markdown("[What this reuses from Projects 1 and 2](https://github.com/Jesstran12/Capstone/blob/main/docs/reused-from-projects.md)")
     import os as _os
     import re as _re
@@ -290,7 +296,8 @@ with t_mb:
     import morning_book as mb
     st.subheader("Morning Book: is anything wrong today, what is close to wrong, what changed?")
     c1, c2 = st.columns(2)
-    as_of = c1.date_input("As of", _dt.date(2026, 9, 30), min_value=_dt.date(2026, 9, 30)).isoformat()
+    as_of = AS_OF_ALL
+    c1.metric("As of (set in the sidebar)", as_of)
     prev = c2.date_input("Compare with (previous book)", _dt.date(2026, 9, 30),
                          min_value=_dt.date(2026, 9, 30)).isoformat()
     prev = prev if prev < as_of else None
@@ -896,13 +903,27 @@ with t_ai:
         if b2.button("Reset to Project 2's weights", disabled=not cur.get("history")):
             aa.reset(); st.rerun()
     with h2.container(border=True, height=420):
-        st.markdown("**Suggested by the AI from the Morning Book and the desk**")
-        st.caption("Ranked by code (highest forward implied return, not already held); the reason is the AI's, "
-                   "guarded. A suggestion is a place to look, not a recommendation.")
-        for c in aa.candidates():
+        st.markdown(f"**Worth a look as of {AS_OF_ALL}**")
+        st.caption("Ranked by code: highest forward implied return at the latest price on or before the sidebar's "
+                   "as-of date, among the stocks not already held; 📄 marks an earnings release filed in the 45 days "
+                   "before it. The reason is the AI's, guarded. A place to look, not a recommendation.")
+        cands = aa.candidates(as_of=AS_OF_ALL)
+        stale = [c for c in cands if c["price_date"] < AS_OF_ALL]
+        if stale:
+            last = max(c["price_date"] for c in cands)
+            st.caption(f"Prices on hand run to {last}." + ("" if last >= AS_OF_ALL else
+                       " Press below to fetch prices up to the as-of date (Nasdaq, about 20 stocks)."))
+            if last < AS_OF_ALL and st.button("Update prices to the as-of date", key="upd_prices"):
+                with st.spinner("Fetching closes from Nasdaq..."):
+                    ok_, bad_ = aa.refresh_prices(aa.pool_tickers(), AS_OF_ALL)
+                if bad_:
+                    st.warning("Not updated: " + "; ".join(bad_[:4]))
+                st.rerun()
+        for c in cands:
             rsn = aa.suggestion_reason(c, live=False)
-            st.markdown(f"**{c['ticker']}** · {c['company'].title()}  \n"
-                        + (rsn["text"] or f"_{c['facts']}_"))
+            tag = f" · 📄 earnings filed {c['earnings_filed']}" if c["earnings_filed"] else ""
+            st.markdown(f"**{c['ticker']}** · {c['company'].title()} · implied {c['implied']:.1f}% a year{tag}  \n"
+                        + (rsn["text"] or f"<span style='color:#9a9a9a'>{c['facts']}</span>"), unsafe_allow_html=True)
             if st.button(f"Look at {c['ticker']}", key=f"sug_{c['ticker']}"):
                 ss.chat.append({"role": "user", "content": f"Look at {c['ticker']}"})
                 ss.pending = [c["ticker"]]

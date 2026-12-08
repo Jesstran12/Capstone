@@ -252,13 +252,16 @@ def reverse_growth(facts, price, drivers, h, b, rf, lo=-0.30, hi=0.60):
     return (lo + hi) / 2
 
 
-def evaluate(ticker, est=None, ai_drivers=None, rf=None, horizon=ig.HORIZON_YEARS):
-    """Everything the desk shows for one stock. `ai_drivers`: an admissible AI proposal, or None."""
+def evaluate(ticker, est=None, ai_drivers=None, rf=None, horizon=ig.HORIZON_YEARS, price_at=None):
+    """Everything the desk shows for one stock. `ai_drivers`: an admissible AI proposal, or None.
+    price_at: (date, price) to value the stock at another date's price (the AI analyst's as-of date)."""
     est = est or ig.base_estimates()
     rf_date, rf_val = rf or risk_free()
     facts, closes = load(ticker)
     price_date = max(closes)
     price = closes[price_date]
+    if price_at:
+        price_date, price = price_at
     out = {"ticker": ticker, "company": facts["company"], "price": price, "price_date": price_date,
            "rf": rf_val, "rf_date": rf_date, "covered": False}
     if dd.is_financial(ticker, facts):
