@@ -19,6 +19,7 @@ The engines are imported from those folders, and no line of either engine is edi
 |---|---|---|---|
 | Three-statement engine and FCFF DCF | `corporate/engine.py`, `corporate/proforma.py` | NVDA value per share | As-is |
 | NVDA valuation: value per share low / base / high, WACC, cost of equity, terminal growth | `corporate/analysis.py` `run_analysis()` | `src/integration.py` `corporate()`, `nvda_handoff()`: NVDA's implied return, which replaces NVDA's slice of VTI | **Changed** in two stated repairs, both outside P1's code: the risk-free rate is aligned with Project 2's DGS10 date (`ALIGN_RISK_FREE`), and the terminal reinvestment is set to g / RONIC (`ALIGN_TERMINAL`, repair R1). Both are documented in [validation-and-ai-use.md](validation-and-ai-use.md) |
+| Project 1's valuation engine, run with event inputs | `corporate/engine.py` `valuation`, `wacc_inputs`, `BASE_INPUTS`, `MARKET` | Event lab (`src/event_lab.py`): NVIDIA's WACC components and five pro-forma years before and after an event | As-is: only its inputs change; the cost-of-debt shift is passed through a temporary wrapper around `bridge_for`, the engine file is not edited |
 | NVDA price history and the valuation date | `corporate/src/beta_prices/` | NVDA's historical return over P2's months | As-is |
 | Holding period (three to five years) | Project 1's decision table | `HORIZON_YEARS = 5` in `src/integration.py` | As-is |
 

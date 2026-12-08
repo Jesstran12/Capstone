@@ -772,6 +772,133 @@ with t_lab:
     st.subheader("What-if lab: change the assumptions, watch the basket and the portfolio respond")
     st.caption("Every stock in the basket goes through the same engine here (NVIDIA included), and the baseline is "
                "computed the same way, so the comparison is like for like. Nothing is saved; the decision is unchanged.")
+    import event_lab as el
+    ss_e = st.session_state
+    ss_e.setdefault("ev_chat", [])
+    with st.container(border=True):
+        st.markdown("### Event Lab: What a Market Event Does to WACC, the Pro-Forma and the Portfolio")
+        st.caption("Ask in plain words, e.g. *what if the Fed raises rates by 1%?* or *what does a recession do to "
+                   "NVIDIA?* The AI turns the question into model inputs, which code checks against stated limits "
+                   "and shows below for you to edit. Code then runs NVIDIA through Project 1's engine (WACC "
+                   "component by component, five pro-forma years; the engine is not edited), every desk stock "
+                   "through the desk, and the Riverbend portfolio through the mandate. If GenAI Studio does not "
+                   "answer, code matches the question to a preset instead. Judgments, not forecasts.")
+        ev_l, ev_r = st.columns([1.15, 1])
+        with ev_l:
+            box_e = st.container(height=300, border=True)
+            with box_e:
+                if not ss_e.ev_chat:
+                    st.caption("Ask about an event below, or pick a preset on the right.")
+                for m_ in ss_e.ev_chat:
+                    with st.chat_message(m_["role"]):
+                        st.markdown(m_["text"])
+            q_ = st.chat_input("Ask about a market event, e.g. 'what if rates rise 50bp?'", key="ev_input")
+            if q_:
+                ss_e.ev_chat.append({"role": "user", "text": q_})
+                with st.spinner("Reading the question (GenAI Studio, up to 45 s; code fallback)..."):
+                    it = el.interpret(q_)
+                if it["params"]:
+                    ss_e.ev_params, ss_e.ev_name = it["params"], it["event"]
+                    ss_e.pop("ev_editor", None)
+                    moved = ", ".join(f"{el.LABELS[k]} {v:+g}" for k, v in it["params"].items() if v)
+                    ss_e.ev_chat.append({"role": "assistant", "text": f"**{it['event']}** → {moved}.  \n"
+                                         f"_{it['why']}_  \nSource: {it['source']}. Edit the inputs on the right if "
+                                         "you disagree, then read the results below."})
+                else:
+                    ss_e.ev_chat.append({"role": "assistant", "text": "I couldn't turn that into an event. Try a rate "
+                                         "move, a recession, an export ban, a tax change or an AI boom, or pick a "
+                                         "preset. (" + "; ".join(it["problems"])[:160] + ")"})
+                st.rerun()
+        with ev_r:
+            pre = st.selectbox("Or pick a preset", ["—"] + list(el.PRESETS), key="ev_preset")
+            if pre != "—" and ss_e.get("ev_name") != pre:
+                ss_e.ev_params, ss_e.ev_name = el.full(el.PRESETS[pre]), pre
+                ss_e.pop("ev_editor", None)
+                st.rerun()
+            cur_ev = el.full(ss_e.get("ev_params"))
+            st.markdown(f"**Inputs for: {ss_e.get('ev_name') or 'no event yet'}** (editable)")
+            with st.form("ev_form", border=False):
+                ed_ev = st.data_editor(pd.DataFrame([{"Input": el.LABELS[k], "Change": cur_ev[k],
+                                                      "Allowed": f"{lo:g} to {hi:g}"} for k, (lo, hi) in el.LIMITS.items()]),
+                                       disabled=["Input", "Allowed"], hide_index=True, key="ev_editor", width='stretch')
+                run_ev = st.form_submit_button("Run with these inputs", type="primary")
+            if run_ev:
+                newp = dict(zip(el.LIMITS, ed_ev["Change"]))
+                bad_ = el.check(newp)
+                if bad_:
+                    st.error("; ".join(bad_))
+                else:
+                    ss_e.ev_params = el.full(newp)
+                    ss_e.ev_name = (ss_e.get("ev_name") or "Custom event") + (" (edited)" if "(edited)" not in (ss_e.get("ev_name") or "") else "")
+                    st.rerun()
+        evp = ss_e.get("ev_params")
+        if evp and any(evp.values()):
+            nv = el.nvda(evp)
+            pfe = el.portfolio(evp)
+            st.markdown(f"#### Results: {ss_e.ev_name}")
+            k1, k2, k3, k4 = st.columns(4)
+            wa_ = [r for r in nv["wacc"] if r[0] == "WACC %"][0]
+            k1.metric("NVIDIA WACC", f"{wa_[2]:.2f}%", f"{wa_[2] - wa_[1]:+.2f} pp", delta_color="inverse")
+            v0_, v1_ = nv["value"]
+            k2.metric("NVIDIA value per share", f"${v1_:,.2f}" if v1_ else "n/a",
+                      f"{(v1_ / v0_ - 1) * 100:+.1f}% vs ${v0_:,.2f}" if v0_ and v1_ else None)
+            k3.metric("VTI return estimate", f"{pfe['vti'][1]:.2f}%", f"{pfe['vti'][1] - pfe['vti'][0]:+.2f} pp")
+            j0_, j1_ = pfe["judge"]
+            k4.metric("Riverbend portfolio return", f"{j1_['measures']['return']:.2f}%",
+                      f"{j1_['measures']['return'] - j0_['measures']['return']:+.2f} pp vs {j0_['measures']['return']:.2f}%")
+            if nv["clamped"]:
+                st.warning("Project 1's engine held some inputs at its defended bounds: " + "; ".join(nv["clamped"]))
+            w1, w2 = st.columns([1, 1.3])
+            with w1:
+                st.markdown("**NVIDIA's WACC, component by component** (Project 1's engine)")
+                st.dataframe(pd.DataFrame([{"Component": a, "Before": round(b, 2), "After": round(c, 2),
+                                            "Change": round(c - b, 2)} for a, b, c in nv["wacc"]]),
+                             hide_index=True, width='stretch')
+            with w2:
+                st.markdown("**NVIDIA's pro-forma, before → after** ($ millions; margin in %)")
+                ln_ = pd.DataFrame(nv["lines"])
+                ln_["Cell"] = ln_.apply(lambda r: f"{r['Before']:,.1f} → {r['After']:,.1f}" if r["Line"].endswith("%")
+                                        else f"{r['Before']:,.0f} → {r['After']:,.0f}", axis=1)
+                st.dataframe(ln_.pivot(index="Line", columns="Year", values="Cell").reindex(
+                    ["Revenue", "Gross margin %", "Operating income", "Net income", "Free cash flow to the firm"]),
+                             width='stretch')
+            dk = pd.DataFrame(pfe["desk"])
+            if not dk.empty:
+                st.altair_chart(alt.Chart(dk).mark_bar().encode(
+                    x=alt.X("Change %:Q", title="change in base value per share, %"),
+                    y=alt.Y("Ticker:N", sort="x", title=None),
+                    color=alt.condition("datum['Change %'] >= 0", alt.value("#54A24B"), alt.value("#E45756")),
+                    tooltip=["Ticker", alt.Tooltip("Change %:Q", format=".1f"), alt.Tooltip("Value before:Q", format=",.2f"),
+                             alt.Tooltip("Value after:Q", format=",.2f"), alt.Tooltip("VTI weight %:Q", format=".2f")]
+                ).properties(height=max(260, 18 * len(dk)), title="Each desk stock's value under the event"),
+                    width='stretch')
+            st.caption(f"Riverbend's held mix (BIL 65 / VTI 20 / VXUS 15): BIL {pfe['bil'][0]:.2f}% → {pfe['bil'][1]:.2f}% "
+                       f"(cash reprices with the rate), VTI by the desk's look-through, VXUS at its forward estimate "
+                       f"(unchanged). Passes every rule after the event: {'yes' if j1_['verdict'].startswith('Pass') else 'no'}. "
+                       "Desk stocks take the growth change in points and the margin change in proportion to their own "
+                       "margin (each point = 5% of it). Bond prices are not repriced.")
+            fx = el.facts_text(ss_e.ev_name, evp, nv, pfe)
+            a1, a2 = st.columns(2)
+            with a1:
+                st.markdown("**AI explanation** (guarded: numbers must come from the results)")
+                if st.button("Explain with AI", key="ev_explain"):
+                    with st.spinner("GenAI Studio (up to 45 s)..."):
+                        ss_e.ev_expl = el.explain(fx)
+                    ss_e.ev_expl_for = fx
+                ex_ = ss_e.get("ev_expl") if ss_e.get("ev_expl_for") == fx else el.explain(fx, live=False)
+                st.markdown(ex_.get("text") or f"_{ex_.get('status')}_")
+            with a2:
+                st.markdown("**How exposed is NVIDIA?** (AI reads its 10-K MD&A; quote checked verbatim)")
+                if st.button("Read NVIDIA's exposure with AI", key="ev_expo"):
+                    with st.spinner("GenAI Studio (up to 45 s)..."):
+                        ss_e.ev_expo = el.exposure("NVDA", ss_e.ev_name)
+                    ss_e.ev_expo_for = ss_e.ev_name
+                xp = ss_e.get("ev_expo") if ss_e.get("ev_expo_for") == ss_e.ev_name else el.exposure("NVDA", ss_e.ev_name, live=False)
+                if xp.get("status") == "admitted":
+                    st.markdown(f"Exposure: **{xp['exposure']}**  \n> {xp['quote']}")
+                else:
+                    st.markdown(f"_{xp.get('status')}_")
+    st.divider()
     ss = st.session_state
     ss.setdefault("shifts", {})
     ctl, out = st.columns([1, 2.4], gap="large")

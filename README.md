@@ -135,6 +135,18 @@ makes the new mix the current portfolio (`data/portfolio/current.json`, with und
 until you press it. On the decision's forward basis, the best mix holding UNH (implied return 20.7% with its
 admitted AI drivers) is BIL 35 / VXUS 55 / UNH 10 at 6.45%, still just under the 6.5% objective.
 
+## Event lab: a market event through WACC, the pro-forma and the portfolio
+
+At the top of the What-If Lab tab, ask in plain words ("what if the Fed raises rates by 1%?", "what does a
+recession do to NVIDIA?") or pick a preset. The AI turns the question into model inputs (risk-free rate, equity
+risk premium, cost of debt, growth, margin, opex, tax, NVIDIA's FY2027 revenue); code refuses any value outside
+stated limits and shows them as an editable table. Code then runs NVIDIA through Project 1's engine (WACC
+component by component and the five pro-forma years; the engine is not edited), every desk stock through the
+desk, and Riverbend's held mix through the mandate (BIL reprices with the rate). The AI can explain the result
+and quote NVIDIA's MD&A on its exposure, both guarded. When GenAI Studio does not answer, code matches the
+question to a preset. A rate rise of 100bp lifts NVIDIA's WACC from 12.24% to 13.24% and lowers its value 9.5%;
+a recession (preset) lowers it 39% and Riverbend's return from 2.71% to 2.13% (`src/event_lab.py`).
+
 ## Projection: five years ahead
 
 The Projection tab takes the current portfolio and shows its cumulative return over a fixed five years: base (the
@@ -219,6 +231,7 @@ Capstone/
 | [`src/market_data.py`](src/market_data.py), [`src/morning_book.py`](src/morning_book.py), [`src/track_record.py`](src/track_record.py), [`src/ai_filings.py`](src/ai_filings.py) | **Morning Book:** rates and filings, the daily page, the replayed track record, the 8-K reader. Plan: [`docs/morning-book-plan.md`](docs/morning-book-plan.md) |
 | [`src/scenario.py`](src/scenario.py), [`src/fund_forward.py`](src/fund_forward.py), [`src/portfolio_tools.py`](src/portfolio_tools.py) | **Analyst tools:** what-if engine and implied risk premium, forward fund returns, pass probability and trade ticket |
 | [`app.py`](app.py) | Tabs: Morning Book, Decision, Integrated analysis, Stock desk, What-if lab, AI analyst |
+| [`src/event_lab.py`](src/event_lab.py) | **Event lab:** `interpret` (AI, code fallback), `check` (limits), `nvda` (P1 engine: WACC and pro-forma), `portfolio`, `exposure`, `explain` (guarded) |
 | [`src/ai_analyst.py`](src/ai_analyst.py) | **AI analyst:** `candidates` + `suggestion_reason`, `earnings_release` (pulls the latest EX-99.1 from EDGAR) + `read_earnings` (guarded), `compare` (stock as a holding, mandate + single-stock cap), `explain`, `adopt` / `undo` |
 | [`data/desk/`](data/desk/), [`data/market/`](data/market/), [`data/ai_cache/`](data/ai_cache/) | Cached facts, prices and MD&A excerpts; FRED, EDGAR, VTI holdings, ETF closes and the calendar; every AI call's prompt and raw output |
 
