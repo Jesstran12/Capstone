@@ -1,0 +1,23 @@
+Locked Changed-Input Record: result, 2026-12-10. One input changed: VXUS growth 3% -> 4%. Prediction committed and pushed first in 6e6d3f1 (docs/vxus-growth-prediction.txt).
+
+BEFORE: python scripts/vxus_growth_run.py
+VXUS growth 3.00%: VXUS forward return 5.59% (VTI look-through base -2.03%)
+  Mandate search, both equity funds forward: no mix passes
+  Best mix under the 70% equity cap, BIL 30 / VXUS 70: 5.03% against the 6.5% objective
+  Held 65 / 0 / 0 / 20 / 15: 2.85%, FAIL: M5
+
+AFTER: python scripts/vxus_growth_run.py 0.04
+VXUS growth 4.00%: VXUS forward return 6.59% (VTI look-through base -2.03%)
+  Mandate search, both equity funds forward: no mix passes
+  Best mix under the 70% equity cap, BIL 30 / VXUS 70: 5.73% against the 6.5% objective
+  Held 65 / 0 / 0 / 20 / 15: 3.00%, FAIL: M5
+
+PREDICTION VS ACTUAL
+VXUS forward return: predicted 6.59%, actual 6.59%. Match.
+Any mix passes M5: predicted no, actual no. Match.
+Best mix return: predicted 5.73%, actual 5.73%. Match.
+Held mix: predicted 3.00%, actual 3.00% (FAIL: M5). Match.
+Defer decision: predicted unchanged, actual unchanged. No mix passes M5, so the pre-set condition still holds.
+
+WHAT IT SHOWS
+The model behaved as its structure says it should: VXUS growth passes one-for-one into its return, and a portfolio feels it only by its VXUS weight (0.70 points for the best mix, 0.15 for the held mix). VTI's look-through stayed at -2.03%, so nothing else moved. Even with VXUS alone above 6.5%, the 70% equity cap keeps every mix short, so the defer decision does not rest on the 3% growth assumption; a one-point change in either direction is not close to flipping it.
