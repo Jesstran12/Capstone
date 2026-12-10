@@ -1,4 +1,4 @@
-"""Acceptance tests for the Morning Book, the track record and the 8-K reader (docs/morning-book-plan.md).
+"""Acceptance tests for the Morning Book, the track record and the 8-K reader (docs/build-notes/morning-book-plan.md).
 
 Written before the code. Each test is skipped until the function it checks is built: delete the skip
 marker when you finish that function, and the test must pass as written. Imports sit inside the tests so

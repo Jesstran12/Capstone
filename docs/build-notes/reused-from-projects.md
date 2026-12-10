@@ -6,9 +6,9 @@ Anything changed for the capstone is labelled **changed** and explained. Anythin
 the capstone.
 
 - **Project 1:** NVIDIA (NVDA) pro-forma valuation workbench, FIN 43900, Fall 2026. Original repository:
-  <https://github.com/Jesstran12/NVDIA-Research>. In this repository: [`corporate/`](../corporate/).
+  <https://github.com/Jesstran12/NVDIA-Research>. In this repository: [`corporate/`](../../corporate/).
 - **Project 2:** Riverbend Reserve, a mandate-checked portfolio process, FIN 43900, Fall 2026. Original
-  repository: <https://github.com/Jesstran12/Portfolio-Project2->. In this repository: [`investment/`](../investment/).
+  repository: <https://github.com/Jesstran12/Portfolio-Project2->. In this repository: [`investment/`](../../investment/).
 
 The engines are imported from those folders, and no line of either engine is edited
 (`python -m pytest -q corporate/tests investment/tests` still passes).
@@ -18,7 +18,7 @@ The engines are imported from those folders, and no line of either engine is edi
 | Reused | Source | Used in the capstone for | As-is or changed |
 |---|---|---|---|
 | Three-statement engine and FCFF DCF | `corporate/engine.py`, `corporate/proforma.py` | NVDA value per share | As-is |
-| NVDA valuation: value per share low / base / high, WACC, cost of equity, terminal growth | `corporate/analysis.py` `run_analysis()` | `src/integration.py` `corporate()`, `nvda_handoff()`: NVDA's implied return, which replaces NVDA's slice of VTI | **Changed** in two stated repairs, both outside P1's code: the risk-free rate is aligned with Project 2's DGS10 date (`ALIGN_RISK_FREE`), and the terminal reinvestment is set to g / RONIC (`ALIGN_TERMINAL`, repair R1). Both are documented in [validation-and-ai-use.md](validation-and-ai-use.md) |
+| NVDA valuation: value per share low / base / high, WACC, cost of equity, terminal growth | `corporate/analysis.py` `run_analysis()` | `src/integration.py` `corporate()`, `nvda_handoff()`: NVDA's implied return, which replaces NVDA's slice of VTI | **Changed** in two stated repairs, both outside P1's code: the risk-free rate is aligned with Project 2's DGS10 date (`ALIGN_RISK_FREE`), and the terminal reinvestment is set to g / RONIC (`ALIGN_TERMINAL`, repair R1). Both are documented in [validation-and-ai-use.md](../validation-and-ai-use.md) |
 | Project 1's valuation engine, run with event inputs | `corporate/engine.py` `valuation`, `wacc_inputs`, `BASE_INPUTS`, `MARKET` | Event lab (`src/event_lab.py`): NVIDIA's WACC components and five pro-forma years before and after an event | As-is: only its inputs change; the cost-of-debt shift is passed through a temporary wrapper around `bridge_for`, the engine file is not edited |
 | NVDA price history and the valuation date | `corporate/src/beta_prices/` | NVDA's historical return over P2's months | As-is |
 | Holding period (three to five years) | Project 1's decision table | `HORIZON_YEARS = 5` in `src/integration.py` | As-is |
@@ -34,7 +34,7 @@ The engines are imported from those folders, and no line of either engine is edi
 | Mandate search and verdict | `investment/process.py` `constrained_portfolio`, `judge` | Decision tab, What-if lab, Morning Book. The AI analyst runs its own search with the same rules plus stocks | As-is |
 | Project 2's portfolio, BIL 65 / VTI 20 / VXUS 15 | Project 2's decision | The held portfolio (decision: defer) and the AI analyst's starting portfolio | As-is |
 | Trading cost 0.10% and rebalancing turnover | `investment/process.py` `TRADE_COST`, `rebalance_turnover` | Projection tab: cost of yearly rebalancing; trade ticket | As-is |
-| DGS10 timing signal | `investment/signal_rule.py` | Shared-rate test in `src/integration.py` | As-is |
+| DGS10 timing signal | `investment/signal_rule.py` | Shared-rate test in `src/integration.py` | Repaired (2026-12-10): the placebo shuffles only months known by 2026-09-30, as Project 2's feedback found (69.4% → 71.0%); the rule, holdout and rate are unchanged |
 
 ## Built for the capstone (not from either project)
 

@@ -62,7 +62,7 @@ return.
 **The signal.** The rule (hold IEF next month if the 10-year yield fell this month, otherwise
 BIL) was frozen and committed before it was run. In the 21-month holdout it earned 3.25% before
 costs and 2.12% after, against 3.02% for simply holding IEF. Its failure rule is triggered by
-0.91 points. Shuffled signals did at least as well 69.4% of the time. It is rejected.
+0.91 points. Shuffled signals did at least as well 71.0% of the time. It is rejected.
 
 ## Assumptions and sensitivities
 

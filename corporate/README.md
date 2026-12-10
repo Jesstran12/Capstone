@@ -128,4 +128,4 @@ the run), the highest-risk failure test, the cold run and the AI-use disposition
 
 Material AI use (Claude Code with Claude Fable 5.1, 19 Oct 2026; earlier labs with Claude Code and ChatGPT/Codex) is
 disclosed with its disposition in `docs/validation-and-ai-use.md`. The judgments, bounds and the recommendation are
-the student's to defend.
+mine to defend.

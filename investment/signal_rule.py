@@ -127,7 +127,10 @@ def placebo(signal, returns, runs=PLACEBO_RUNS, seed=PLACEBO_SEED, lag=LAG, cost
     """
     rng = random.Random(seed)
     actual = run(signal, returns, lag, cost)["Holdout"]["net"]
-    months, values = sorted(signal), [signal[m] for m in sorted(signal)]
+    # Shuffle only months known by the as-of date (the holdout's last month): values after it are
+    # used by no decision, so a point-in-time placebo must not draw on them (capstone repair, 2026-12-10).
+    months = sorted(m for m in signal if m <= HOLDOUT[1])
+    values = [signal[m] for m in months]
     nets = []
     for _ in range(runs):
         shuffled = values[:]

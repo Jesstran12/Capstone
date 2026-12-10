@@ -31,6 +31,6 @@ def test_report_shows_inputs_as_of_date_and_decision_numbers():
 
 
 def test_no_output_was_made_at_the_locked_changed_input_value():
-    # The Locked Changed-Input run (cost 0.50) is the student's, AI closed. Nothing here runs it.
+    # The Locked Changed-Input run (cost 0.50) is mine, AI closed. Nothing here runs it.
     assert 0.5 not in mo.SIGNAL_COSTS
     assert all(c["cost"] != 0.5 for c in FRESH["signal"]["cost_sensitivity"])

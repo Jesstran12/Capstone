@@ -47,7 +47,8 @@ The full argument is in [docs/decision-memo.md](docs/decision-memo.md).
 
 ## Run it
 
-Tested on Python 3.14.3 (macOS). No credentials, API keys or `.env` file are needed, and the app
+Requires Python 3.12 or later, as the capstone README states (`streamlit==1.67.0` will not install on
+the Mac's built-in Python 3.9); tested on 3.14.3 and 3.15.2 (macOS). No credentials, API keys or `.env` file are needed, and the app
 runs offline from the data committed here.
 
 ```
@@ -170,5 +171,5 @@ non-commercial, educational use; FRED data under the [FRED terms of use](https:/
 - **Costs are simple.** A flat 0.10% of value traded; no taxes (the client is tax-exempt), no
   bid-ask model, fund expense ratios only as they appear in Adj Close.
 - **One signal, one test.** The DGS10 rule failed. Nothing here shows that no yield rule works.
-- **The client is hypothetical.** The mandate numbers were proposed by AI and approved by the
-  student.
+- **The client is hypothetical.** The mandate numbers were proposed by AI, and I approved
+  them.

@@ -1,6 +1,6 @@
 """Morning Book, AI layer: read a flagged 8-K, and write the morning note. The model reads; code decides.
 
-Built 2026-12-05. Plan: docs/morning-book-plan.md. Acceptance tests: tests/test_morning_book.py.
+Built 2026-12-05. Plan: docs/build-notes/morning-book-plan.md. Acceptance tests: tests/test_morning_book.py.
 
 Why this is AI work: an 8-K's wording is free text that changes every time (who left, when, why, who
 replaces them). Code knows THAT an Item 5.02 was filed (EDGAR's index says so); only a reader can say WHAT

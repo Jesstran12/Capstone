@@ -1,10 +1,8 @@
 # I valued the top of the stock market one company at a time. None of them cleared their price.
 
-> **AI announcement.** I built this with Claude Code (Anthropic), which wrote most of the code and drafted this post with me. Inside the system, Purdue GenAI Studio reads company filings and proposes inputs, and my code checks everything it says before using it. The analysis and the decision are mine.
+> **AI announcement.** I built this with Claude Code (Anthropic), which wrote most of the code and drafted this post with me. Inside the system, Purdue GenAI Studio reads company filings and proposes inputs, and my code checks everything it says before using it. Google Gemini reviewed the AI-written tests as a second check. The analysis and the decision are mine.
 >
 > **Education, not investment advice.** This is a course project on a hypothetical client, not a recommendation to buy or sell anything.
-
-_Draft, about 800 words. Rewrite in your own voice before publishing._
 
 This semester I built two models that never spoke to each other. One valued a single company, NVIDIA,
 in depth. The other managed a hypothetical $5 million scholarship reserve: five ETFs, a written mandate

@@ -52,6 +52,11 @@ def test_implied_return_formula_known_answer():
 def test_implied_return_rises_with_value():
     r = [c["implied_return"] for c in H["cases"]]
     assert r[0] < r[1] < r[2]
+    # pinned to the formula and to the known values (second-AI review, 2026-12-10: ordering alone misses a wrong formula)
+    for c in H["cases"]:
+        by_formula = ig.implied_return(c["value"], c["price"], c["cost_of_equity"] / 100) * 100
+        assert abs(c["implied_return"] - by_formula) < 1e-9
+    assert [round(x, 2) for x in r] == [-7.29, -0.98, 5.54]
 
 
 def test_history_run_reproduces_project2_as_submitted():
@@ -70,12 +75,19 @@ def test_vti_swap_is_exact_and_only_moves_vti():
 def test_handoff_is_material_it_changes_the_portfolio():
     weights = {tuple(r["weights"]) for r in IT["runs"] if r["weights"]}
     assert len(weights) > 1, "the P1 view should move the P2 answer; if not, the input is not material"
+    # direction and size, not just "something moved" (second-AI review, 2026-12-10)
+    base, *p1_runs = IT["runs"]
+    assert all(r["weights"] == [60, 0, 0, 0, 40] for r in p1_runs)
+    assert all(r["weights"][3] < base["weights"][3] for r in p1_runs)     # a lower NVDA view cuts VTI
 
 
 def test_nvda_history_uses_project2_months_and_no_later_data():
     est = ig.base_estimates()
-    _, last = ig.nvda_historical_return(est["months"])
+    ret, last = ig.nvda_historical_return(est["months"])
     assert last <= "2026-09-30"
+    # the window is Project 2's: 58 months, 2021-12 to 2026-09, ending at NVDA's last close in September
+    assert est["months"][0] == "2021-12" and est["months"][-1] == "2026-09" and len(est["months"]) == 58
+    assert last[:7] == est["months"][-1] and round(ret, 2) == 52.26
 
 
 # ---------------------------------------------------------------- cross-component tests
@@ -85,6 +97,7 @@ def test_contradiction_is_detected_and_measured():
     assert c["p2_nvda_look_through_pct"] > 0
     assert c["portfolio_loss_from_shock_pct"] < 0
     assert abs(c["portfolio_loss_from_shock_pct"]) < c["loss_limit_pct"]
+    assert round(c["p2_nvda_look_through_pct"], 2) == 1.27 and round(c["portfolio_loss_from_shock_pct"], 2) == -0.87
 
 
 def test_shared_rate_is_point_in_time_and_the_system_uses_one_rate():

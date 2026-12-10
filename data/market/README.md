@@ -1,6 +1,6 @@
 # data/market: Morning Book caches
 
-Filled by `market_data.py` as each piece is built (see `docs/morning-book-plan.md`). Every file is committed so
+Filled by `market_data.py` as each piece is built (see `docs/build-notes/morning-book-plan.md`). Every file is committed so
 the app and tests run offline at the as-of date.
 
 | File | Source | Written by |

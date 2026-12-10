@@ -1,7 +1,7 @@
 """Track record of the system: replay Project 2's search and mandate at every month-end, then score it.
 
 Built 2026-12-05. Evidence for Question 2 of the decision (approve / revise / defer / reject the
-system). Plan: docs/morning-book-plan.md. Acceptance tests: tests/test_morning_book.py.
+system). Plan: docs/build-notes/morning-book-plan.md. Acceptance tests: tests/test_morning_book.py.
 
 For each month-end m from START to END:
   1. rows = Project 2 prices up to and including m (nothing later; same rule as P2's asof.py)

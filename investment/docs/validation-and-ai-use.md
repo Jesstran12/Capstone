@@ -24,7 +24,7 @@ Ranked by how easily each could reverse it.
 | 1 | The constrained weights are stable enough to act on | Stress run: 22 reruns with one input changed (`test_stress_run_known_answers`) | **Fails.** BIL moves 20 points on the last-36-month window; VTI ranges from 5% to 40% | Pilot, not adopt. The memo gives a range. Adoption gate GATE-1 |
 | 2 | The portfolio would have met the mandate on data it had not seen | Out-of-sample: estimate on 36 months, hold 22 (`test_out_of_sample_uses_no_later_data`) | **Passes on risk and objective** (8.19% a year, 5.15% volatility), but trails the benchmark's 10.30% return | Supports a pilot. The memo claims lower risk, not higher return |
 | 3 | The loss rules mean what the client means | Constraint stress: loss limit at 5% and 15% | **At 5% no mix passes** | Committee ask 2; adoption gate GATE-2 |
-| 4 | The signal adds value after costs | Frozen rule, holdout run once, placebo, lag-0 leak (`test_frozen_dgs10_rule_known_answer` and two more) | **Fails.** Holdout net 2.12% against 3.02% for holding IEF; 69.4% of shuffled signals do as well | Signal rejected |
+| 4 | The signal adds value after costs | Frozen rule, holdout run once, placebo, lag-0 leak (`test_frozen_dgs10_rule_known_answer` and two more) | **Fails.** Holdout net 2.12% against 3.02% for holding IEF; 71.0% of shuffled signals do as well | Signal rejected |
 | 5 | The signal used only data known at the time | ALFRED vintage comparison; month-end value check (`test_dgs10_is_point_in_time`) | **Passes.** 0 of 1,268 values revised; the rule uses the 2026-09-29 value at the September close | The holdout result can be trusted as a fair test |
 | 6 | The search returns the true lowest-risk passing mix | Brute force over all 10,626 mixes (`test_constrained_portfolio_passes_and_is_the_lowest_risk_passing_mix`) | **Passes** | The decision number is what the method says it is |
 | 7 | The engine computes volatility correctly | Hand calculation of 10.46% (`test_benchmark_volatility_matches_the_hand_calculation`) | **Passes** | Same |
@@ -97,8 +97,10 @@ test also checks that the limits in `docs/mandate.md` and in `client_mandate.py`
 | Holdout, 2025-01 to 2026-09 | 21 | 3.25% | 2.12% | 3.02% | 6.92% | 11 |
 
 The holdout was run once. Failure rule: triggered, by 0.91 points. Placebo: 1,000 shuffles of
-the signal (seed 43900) give a median holdout net of 4.10%, and 69.4% of them do at least as
-well as the real signal. At a cost of 0.00% the rule would be ahead (3.25% against 3.02%); at
+the signal (seed 43900), drawn only from months known by 2026-09-30, give a median holdout net of
+4.00%, and 71.0% of them do at least as well as the real signal. (Project 2 as submitted shuffled
+every month in the file, including October and November 2026, and reported 69.4%; the capstone
+repairs this.) At a cost of 0.00% the rule would be ahead (3.25% against 3.02%); at
 0.25% it is further behind (0.44%). So the verdict rests on the cost assumption, which is why
 cost is the input chosen for the Locked Changed-Input Record. Lag 2 gave a better holdout number
 in the app's sensitivity panel; it was not adopted, because picking a lag after seeing the
@@ -155,7 +157,7 @@ Status: pilot.
 | Prices copied by hand; Adj Close is restated over time | File hash in the output; the data card says a fresh download will differ in level |
 | 5-point grid | Weights are reported as multiples of 5 and the range is wider than one step |
 | One signal tested once | The signal is rejected, not the idea; a new rule needs a new rule card and new data |
-| The mandate numbers were proposed by AI | Reviewed and approved by the student on 2026-11-23; the stress run shows what moving each limit does |
+| The mandate numbers were proposed by AI | I reviewed and approved them on 2026-11-23; the stress run shows what moving each limit does |
 
 ### Model risk, under the three headings from the Week 12 reading
 
@@ -181,27 +183,27 @@ session's work is in commit `e965644`.
 | # | Task given to the AI | Disposition | Independent check | Resulting decision |
 |---|---|---|---|---|
 | 1 | Write the mandate rules and the constrained search | Accept | Brute force over all 10,626 mixes finds no passing mix with lower volatility; each rule failed alone in a test; the volatility formula checked by hand (10.46%) | The constrained portfolio is the decision number |
-| 2 | Propose the client's mandate numbers | Accept (approved by the student, 2026-11-23, without change) | Each number has a stated reason in `docs/mandate.md`; the stress run moves each limit | The proposed numbers are the mandate |
+| 2 | Propose the client's mandate numbers | Accept (I approved them on 2026-11-23, without change) | Each number has a stated reason in `docs/mandate.md`; the stress run moves each limit | The proposed numbers are the mandate |
 | 3 | Build and test the DGS10 signal | Accept the result, **reject the signal** | Rule card committed before the run; three values against the FRED CSV; ALFRED vintage shows 0 revisions; placebo | Signal rejected |
 | 4 | Report the bridge from benchmark to portfolio | **Corrected** | The report's total (−6.55) disagreed with the app's (−6.54) and with 5.29 − 11.83. The AI had added rounded rows. Fixed to round the exact sum | Report and app now agree; a test checks the bridge adds up |
 | 5 | Handle the partial October row | Modify | The Lab 15 answer (65 / 0 / 0 / 30 / 5) included it. Both versions are computed and shown | Base case excludes it; as-of date is 2026-09-30 |
 | 6 | Sensitivity of the signal to its lag | **Reject** the better-looking lag 2 | Choosing a parameter after seeing the holdout is tuning | The frozen lag of 1 stands and the rule fails |
-| 7 | Draft the README, memo, this record and the video scripts | The student wrote the two statements in their own words on 2026-11-23 (AI tidied spelling only); other edits pending | `tests/test_consistency.py` compares every quoted number with `output/decision-numbers.json` | Documents agree with the output |
+| 7 | Draft the README, memo, this record and the video scripts | I wrote the two statements in my own words on 2026-11-23 (AI tidied spelling only); the rest is the AI's draft, checked against the output by the consistency test | `tests/test_consistency.py` compares every quoted number with `output/decision-numbers.json` | Documents agree with the output |
 
-**One AI output I checked independently** _(the student redoes this by hand for Video 1)_:
+**One AI output I checked independently** (redone by hand in Project 2's Video 1):
 the worst twelve months of the target portfolio. By calculator, from the 2022 fund returns in
 the decision report: 0.65 × 1.4 + 0.20 × (−19.5) + 0.15 × (−16.1) = −5.4%. The app says −5.33%.
 The small gap is monthly rebalancing against a single yearly sum. The check passes.
 
 ## 10. Locked Changed-Input Record
 
-> **Note from the build session (not part of the record).** The prediction below was drafted in
-> commit `97aa33f`, before the decision signal moved from the training rule in `backtest.py` to
-> the DGS10 rule in `signal_rule.py`. `backtest.py` is unchanged, so the prediction can still be
-> run as written. The student kept the prediction as drafted and ran `backtest.py`, so this
-> record tests the training rule and not the DGS10 rule the decision rests on. No AI session
-> has run either file at 0.50%, and the committed output stops at 0.25%. The student ran the
-> changed input and wrote the last two rows; the output row is the script's printed output.
+> **Record note.** The prediction below was committed in `97aa33f`, before the decision signal
+> moved from the training rule in `backtest.py` to the DGS10 rule in `signal_rule.py`.
+> `backtest.py` is unchanged, so the prediction can still be run as written. I kept the
+> prediction as committed and ran `backtest.py`, so this record tests the training rule and not
+> the DGS10 rule the decision rests on (the capstone's Locked records are on capstone inputs). No
+> AI session ran either file at 0.50%. I ran the changed input and wrote the last two rows; the
+> output row is the script's printed output.
 
 | Field | Entry |
 |---|---|
@@ -211,30 +213,15 @@ The small gap is monthly rebalancing against a single yearly sum. The check pass
 | Expected direction of the output | Cost changes only the gap between gross and net. Gross returns and switch counts stay the same, because the position depends only on the signal. Net falls in both periods, more in the holdout, because it has 6 switches against 4. Holdout net goes further below −6.09%. Buy-and-hold has no switches, so it stays at −2.09%. |
 | Expected decision effect | As the rule is already triggered in our baseline model, it will be triggered regardless. Decision: no change; a higher cost strengthens the case to stop. |
 | Prediction commit (link and time) | <https://github.com/Jesstran12/Portfolio-Project2-/commit/97aa33f>, 2026-11-17 17:19 −0500 |
-| Actual output, before → after | Run by the student with `python3 backtest.py`, changing only `COST`. **Before (0.10%):** development gross 6.55, net 6.13, buy-and-hold 5.33, 4 switches; holdout gross −5.52, net −6.09, buy-and-hold −2.09, 6 switches; failure rule TRIGGERED (4.00 points). **After (0.50%):** development gross 6.55, net 4.46, buy-and-hold 5.33, 4 switches; holdout gross −5.52, net −8.35, buy-and-hold −2.09, 6 switches; failure rule TRIGGERED (6.26 points). Development net 6.13 → 4.46; holdout net −6.09 → −8.35. `COST` was set back to 0.10 after the run. |
+| Actual output, before → after | Run by me with `python3 backtest.py`, changing only `COST`. **Before (0.10%):** development gross 6.55, net 6.13, buy-and-hold 5.33, 4 switches; holdout gross −5.52, net −6.09, buy-and-hold −2.09, 6 switches; failure rule TRIGGERED (4.00 points). **After (0.50%):** development gross 6.55, net 4.46, buy-and-hold 5.33, 4 switches; holdout gross −5.52, net −8.35, buy-and-hold −2.09, 6 switches; failure rule TRIGGERED (6.26 points). Development net 6.13 → 4.46; holdout net −6.09 → −8.35. `COST` was set back to 0.10 after the run. |
 | Decision changes? | No. The failure rule was triggered before and is still triggered after. The holdout shortfall against buy-and-hold widened from 4.00 to 6.26 points, so the case to stop is stronger. |
 | Why it matched, or not; or why nothing changed | Every part of the prediction matched. Gross returns (6.55 and −5.52) and switch counts (4 and 6) did not move, because cost is taken off after the position is chosen. Net fell in both periods, by 1.67 points in development and 2.26 in the holdout; the holdout fell more because it has 6 switches against 4. Buy-and-hold stayed at −2.09 because it never switches. The rule stayed triggered. One thing the prediction did not mention: at 0.50% the development net (4.46) also falls below buy-and-hold (5.33), so the rule now loses in the period it was built on as well. |
 
-## 10b. Locked Changed-Input Record #2: estimation window, on the final optimizer
+## 10b. A second Locked record on the estimation window: not run
 
-> **Note from the build session (not part of the record).** This record answers the Project 1
-> feedback to place the locked prediction on the decision-critical input and run it on the final
-> model. `window_run.py` (no arguments) reproduces the base case in `output/decision-report.md`
-> (65 / 0 / 0 / 20 / 15, 6.54%, 5.29%, PASS). The AI did not run the 48-month window. Windows
-> of 36, first 36 and 59 months are already in the report, so 48 was chosen as one with no
-> published output. The student fills in every field below.
-
-| Field | Entry |
-|---|---|
-| Input changed | Estimation window (`last_months` in `process.estimate`), run through `process.constrained_portfolio` |
-| Old value (units) | All 58 complete months, 2021-12 to 2026-09 |
-| New value (units) | Last 48 months |
-| Expected direction of the output | _(student, AI closed: which weights move, which way, by about how much; return and volatility; verdict)_ |
-| Expected decision effect | _(student: does GATE-1 fire on this move alone; does "Pilot, not adopt" change?)_ |
-| Prediction commit (link and time) | _(commit this table with the two rows above filled in, before running anything)_ |
-| Actual output, before → after | _(paste the output of `python3 window_run.py 48`)_ |
-| Decision changes? | |
-| Why it matched, or not; or why nothing changed | |
+A second record (48-month estimation window, `window_run.py`) was set up for this copy but never
+predicted or run, so it is not evidence and is not reported here. The capstone's two Locked
+Changed-Input Records are in the capstone's `docs/validation-and-ai-use.md` §4.
 
 ## 11. Cold run
 
@@ -272,14 +259,7 @@ Ubuntu machine with Python 3.14, installs `requirements.txt`, runs the tests, ru
 This run was on a different operating system from the author's machine and cloned from GitHub,
 which covers the two gaps in the AI cold run above.
 
-### Partner cold run
+### Cold run by a person
 
-_The student fills this in if a partner runs it._
-
-| Field | Entry |
-|---|---|
-| Command | |
-| First failure | |
-| Elapsed time | |
-| Where the result is | |
-| Fix pushed (commit), or "clean, no fix needed" | |
+No partner ran Project 2. My own cold run of the capstone, which runs this component through the integration layer, is
+recorded in the capstone's `docs/validation-and-ai-use.md` §8.

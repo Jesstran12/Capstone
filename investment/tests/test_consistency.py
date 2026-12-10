@@ -53,7 +53,7 @@ def quoted(text):
 def test_every_two_decimal_percentage_is_in_the_numbers_file():
     for parts in (("docs", "decision-memo.md"), ("README.md",), ("docs", "validation-and-ai-use.md")):
         text = read(*parts)
-        if parts[-1].startswith("validation"):   # the student's locked prediction quotes the training rule
+        if parts[-1].startswith("validation"):   # my locked prediction quotes the training rule
             text = text.split("## 10. Locked Changed-Input Record")[0] + text.split("## 11. Cold run")[1]
         unknown = quoted(text) - KNOWN - ALLOWED
         assert not unknown, f"{parts[-1]} quotes numbers that are not in decision-numbers.json: {unknown}"

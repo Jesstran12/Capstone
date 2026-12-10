@@ -1,6 +1,6 @@
 """Morning Book, data layer: rates from FRED, filing lists from SEC EDGAR, VTI holdings from Vanguard.
 
-Built 2026-12-05. Acceptance tests: tests/test_morning_book.py. Plan: docs/morning-book-plan.md.
+Built 2026-12-05. Acceptance tests: tests/test_morning_book.py. Plan: docs/build-notes/morning-book-plan.md.
 VTI's holdings come from Vanguard's Form NPORT-P (repair R2). The decision uses the latest report FILED on or
 before the as-of date (period 2026-06-30); the 2026-09-30 report, filed 2026-11-27, is a cross-check only. Until
 the decision file is committed, vti_holdings() raises FileNotFoundError and the system keeps the labelled
@@ -50,7 +50,7 @@ FORMS = ("8-K", "10-Q", "10-K")
 # S000002848; VTI is one share class, and every class holds the same portfolio). N-PORT reports are made public
 # about 60 days after the quarter, so the report for 2026-09-30 was filed 2026-11-27, AFTER the as-of date: a
 # committee meeting on 2026-09-30 could not have read it. The decision therefore uses the latest report filed on
-# or before the as-of date, period 2026-06-30 (student decision, 2026-12-05); the September report stays as a
+# or before the as-of date, period 2026-06-30 (my decision, 2026-12-05); the September report stays as a
 # cross-check of how far NVDA's weight moved over the quarter.
 NPORT_CIK = 36405
 NPORT_SERIES = "S000002848"

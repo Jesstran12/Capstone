@@ -17,7 +17,7 @@ import signal_rule as sr
 st.set_page_config(page_title="Riverbend Reserve: mandate-checked portfolio", layout="wide")
 st.title("Riverbend Reserve: a mandate-checked portfolio process")
 st.caption("**AI announcement.** Built with Claude Code (Anthropic); the analysis, the checks and the "
-           "decision are the student's. **Education, not investment advice.** A FIN 43900 course "
+           "decision are mine (Jess Tran). **Education, not investment advice.** A FIN 43900 course "
            "project on a hypothetical client.")
 
 WORD = {True: "PASS", False: "FAIL"}

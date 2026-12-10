@@ -1,7 +1,7 @@
 # Mandate: Riverbend Scholarship Reserve
 
-> **Status: approved by the student on 2026-11-23.** The numbers were proposed by the AI
-> assistant, each with its reason, and the student reviewed and approved them without change.
+> **Status: I approved these numbers on 2026-11-23.** The AI assistant proposed them, each with its
+> reason, and I reviewed and approved them without change.
 > The same numbers are the constants at the top of
 > [`client_mandate.py`](../client_mandate.py); a test fails if the two disagree.
 >

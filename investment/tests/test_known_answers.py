@@ -199,7 +199,7 @@ def test_placebo_is_reproducible_and_the_signal_does_not_beat_it():
     sr, signal, returns, _ = _signal()
     pl = sr.placebo(signal, returns)
     assert pl == sr.placebo(signal, returns)
-    assert round(pl["share_at_least_actual"], 1) == 69.4
+    assert round(pl["share_at_least_actual"], 1) == 71.0   # months through 2026-09 only (capstone repair)
     assert pl["median"] > pl["actual"]
 
 

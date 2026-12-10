@@ -37,7 +37,7 @@ the two answers in the decision memo is not built.
 | Mandate room | How far is each rule M1–M7 from failing? | `morning_book.mandate_headroom` | P2 `client_mandate.measure` / `check` | no |
 | Bill-yield break-even | At what T-bill yield does M5 (6.5% objective) fail? 60% of the book is BIL | `morning_book.bill_yield_breakeven` | P2 estimates + FRED DTB3 | no |
 | Rates | T-bill, 10-year, 2s10s, IG credit spread, and change since the last as-of | `morning_book.rates_panel` | FRED: DTB3, DGS10, T10Y2Y, BAMLC0A0CM | no |
-| Trigger board | Each reversal trigger: now / threshold / distance / fired | `morning_book.trigger_board` | decision memo §5, computed by code | no |
+| Trigger board | Each reversal trigger: now / threshold / distance / fired | `morning_book.trigger_board` | decision memo §4, computed by code | no |
 | New filings | 8-Ks and 10-Q/10-Ks for NVDA and the desk since the last as-of, flagged by item code | `morning_book.new_filings` | SEC EDGAR submissions API (`items` field) | no |
 | What an 8-K says | Two sentences per flagged 8-K, and the event type | `ai_filings.read_8k` | the filing text code downloaded | **yes, guarded** |
 | Calendar | FOMC, CPI, payrolls, earnings dates in the next 10 trading days | `morning_book.calendar` | committed `data/market/calendar.csv`, each row with its source link | no |
@@ -74,8 +74,8 @@ replayed point-in-time without each month's filings, so the replay tests the inv
 | 2 | Morning Book data layer: FRED and EDGAR fetch + cache, as-of filter | `market_data.py` | built; R2 wired 2026-12-05: decision uses the 30 Jun N-PORT (filed before the as-of); judgment 6.5% until fetched |
 | 3 | Morning Book panels and `build()` | `morning_book.py` | built |
 | 4 | Morning Book tab, first tab in the app, as-of selector, "refresh" button for live data | `app.py` | built |
-| 5 | Track record replay and its table in the memo | `track_record.py` | replay built; the memo table is the student's |
-| 6 | 8-K reader and morning note, guarded, cached in `data/ai_cache/` | `ai_filings.py` | built and tested offline; live run pending (service down 2026-12-05) |
+| 5 | Track record replay and its table in the memo | `track_record.py` | replay built; I wrote the memo table |
+| 6 | 8-K reader and morning note, guarded, cached in `data/ai_cache/` | `ai_filings.py` | built and tested offline; run live and cached 2026-12-06 (service was down 2026-12-05) |
 
 Not building: more stocks, more investor personas, streaming prices, a chatbot. They add surface, not evidence.
 
@@ -111,7 +111,7 @@ Not building: more stocks, more investor personas, streaming prices, a chatbot. 
 - R2 source: Vanguard's site offers only the current creation basket (share counts, not weights) and no
   30 Sep download, so the holdings come from the fund's SEC Form NPORT-P for the period ending 2026-09-30
   (accession 0000036405-26-000663). NVDA 7.145%; AAPL 6.64%; MSFT 5.20%; Alphabet A + C 4.95%.
-- **Point-in-time correction (2026-12-05, student decision).** That report was filed 2026-11-27, after the as-of
+- **Point-in-time correction (2026-12-05, my decision).** That report was filed 2026-11-27, after the as-of
   date, so a committee on 2026-09-30 could not have read it. The decision uses the latest N-PORT filed on or before
   the as-of date, period 2026-06-30 (`market_data.DECISION_PERIOD`, found on EDGAR by `find_nport`); the September
   report is a cross-check only. `fetch_nport` refuses a decision file filed after the as-of date.

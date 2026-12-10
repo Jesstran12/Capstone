@@ -1,6 +1,6 @@
 """Morning Book: one screen that answers "is anything wrong today, what is close to wrong, what changed?"
 
-Built 2026-12-05. Acceptance tests: tests/test_morning_book.py. Plan: docs/morning-book-plan.md.
+Built 2026-12-05. Acceptance tests: tests/test_morning_book.py. Plan: docs/build-notes/morning-book-plan.md.
 
 The portfolio panels (headroom, break-even, trailing return) use the system's decision as of 2026-09-30:
 Project 2's prices end with September, so a later as-of date moves the rates, the filings, the calendar and

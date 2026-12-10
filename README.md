@@ -5,7 +5,7 @@
 **An AI-assisted stock desk that values VTI's largest holdings with Project 1's method and feeds the
 results into Project 2's Riverbend mandate: one system, one committee decision.**
 
-> **AI announcement.** I used Claude Code (Anthropic) to help me build this system: model Claude Fable 5.1 and 5.2 for Projects 1 and 2, and Claude Opus 5.5 for the capstone. Claude wrote most of the code and the tests. Inside the running system, Purdue GenAI Studio (llama3.3:70b) reads each company's 10-K and proposes valuation drivers (`ai_desk.propose_drivers`, the load-bearing call), writes investor memos and committee briefs, reads NVIDIA's 8-K filings (`ai_filings.read_8k`) and writes the Morning Book note. Code checks every output before it is used and makes every decision. I wrote both Locked predictions before each run, chose to use only data filed by the as-of date, checked the AI's output against the filings and the page it came from, and made the decision. The analysis and the decision are mine. The full record is in `docs/validation-and-ai-use.md`.
+> **AI announcement.** I used Claude Code (Anthropic) to help me build this system: model Claude Fable 5.1 and 5.2 for Projects 1 and 2, and Claude Opus 5.5 for the capstone. Claude wrote most of the code and the tests. Inside the running system, Purdue GenAI Studio (llama3.3:70b) reads each company's 10-K and proposes valuation drivers (`ai_desk.propose_drivers`, the load-bearing call), writes investor memos and committee briefs, reads NVIDIA's 8-K filings (`ai_filings.read_8k`) and writes the Morning Book note. Code checks every output before it is used and makes every decision. I wrote both Locked predictions before each run, chose to use only data filed by the as-of date, checked the AI's output against the filings and the page it came from, and made the decision. Google Gemini reviewed the AI-written tests as a second, independent check (validation record §6c). The analysis and the decision are mine. The full record is in `docs/validation-and-ai-use.md`.
 >
 > **Education, not investment advice.** This is a FIN 43900 course project on a hypothetical client, and nothing in it is a recommendation to buy or sell.
 
@@ -54,7 +54,7 @@ XOM (+6.4%), PG (+3.4%), UNH (+20.7%) and NFLX (+0.3%) offer a positive implied 
 estimate goes from 12.51% to −2.03% (base; −4.75% low, +0.38% high), and the mandate search holds
 60 / 0 / 0 / 0 / 40, PASS, in every case, the same answer the NVDA hand-off alone gave. That answer keeps VXUS
 on its past 10.75%; valued forward like VTI (`fund_forward.py`: 2.59% dividend yield + 3% growth = 5.59%), no
-mix passes M5, and the student's call is to defer and ask the committee (`docs/decision-memo.md`).
+mix passes M5, and my call is to defer and ask the committee (`docs/decision-memo.md`).
 
 ## How the two components are joined
 
@@ -96,7 +96,7 @@ VTI is a judgment to verify against Vanguard's holdings file (see limitations).
 
 The base system answers "what should the committee do as of 2026-09-30?" The Morning Book answers the
 question a committee asks every day after approving a system: **is anything wrong today, what is close to
-wrong, and what changed?** Plan, build order and status: [docs/morning-book-plan.md](docs/morning-book-plan.md).
+wrong, and what changed?** Plan, build order and status: [docs/build-notes/morning-book-plan.md](docs/build-notes/morning-book-plan.md).
 
 | Piece | File | Status |
 |---|---|---|
@@ -120,7 +120,7 @@ committed data at the as-of date, so the cold run never depends on a live API; l
 The capstone imports both projects' engines unchanged and reads their data instead of recalculating: Project 1's
 NVDA valuation (`corporate/`) and Project 2's client, mandate, prices, estimates, search and trading cost
 (`investment/`). Every reused part, its source file and where the capstone uses it is listed in
-[docs/reused-from-projects.md](docs/reused-from-projects.md); the two stated changes to Project 1's inputs (rate
+[docs/build-notes/reused-from-projects.md](docs/build-notes/reused-from-projects.md); the two stated changes to Project 1's inputs (rate
 alignment and terminal reinvestment) are labelled there.
 
 ## AI analyst: suggestions, earnings and adding a stock
@@ -181,6 +181,10 @@ adding it would move the base-case VTI estimate from −2.03% to −3.90%, and t
 
 Python 3.12 or later (tested on 3.15.2, macOS). No credentials are needed except for the optional live AI call.
 
+Check the version first: `python3 --version` must print 3.12 or later. A Mac's built-in Python is 3.9, which
+cannot install `streamlit==1.67.0`; if you see 3.9, install a current Python from python.org (or Homebrew) and
+create the environment with it, for example `python3.12 -m venv .venv`.
+
 ```
 git clone https://github.com/Jesstran12/Capstone.git
 cd Capstone
@@ -191,7 +195,7 @@ python -m pytest -q tests
 streamlit run app.py
 ```
 
-On Windows, activate with `.venv\Scripts\activate`. `python src/integration.py` is the one command: the NVDA
+On Windows, activate with `.venv\Scripts\activate`. The result is already committed, so you can read it without running anything: [`output/integration-run.txt`](output/integration-run.txt) (`python scripts/make_output.py` rewrites it, and a test fails if it is stale). `python src/integration.py` is the one command: the NVDA
 hand-off, both cross-component tests, the stock desk and its look-through. The tests cover the hand-off,
 the cross-component tests, the AI guards and the app rendering. The app opens at http://localhost:8501.
 (Commands are kept free of trailing `#` comments: an interactive zsh passes them to the command as arguments.)
@@ -212,11 +216,16 @@ Capstone/
 ├── app.py                 Streamlit app (streamlit run app.py)
 ├── src/                   the capstone's own code: integration layer, stock desk, Morning Book, AI, what-if
 ├── corporate/             Project 1, the files the capstone uses: NVIDIA pro-forma and FCFF DCF (unchanged)
-├── investment/            Project 2, the files the capstone uses: Riverbend mandate and search (unchanged)
+├── investment/            Project 2, the files the capstone uses: Riverbend mandate and search (repairs listed below)
 ├── archive/               the rest of Projects 1 and 2 (labs, reports, old apps), kept for the record
 ├── data/                  committed point-in-time caches: desk facts and prices, market data, AI answers
-├── docs/                  decision memo, validation and AI use, launch post, video scripts, manifest
-├── scripts/               batch runners for the live AI calls
+├── docs/                  what graders open: decision memo, validation and AI use, research evolution, launch post,
+│                          manifest (transcripts go here too); the third Locked record's two committed files
+│   ├── videos/            the three video scripts and the timestamp index
+│   ├── evidence/          data cards; the second-AI review of the tests
+│   └── build-notes/       Morning Book plan; what was reused from Projects 1 and 2
+├── output/                the visible executed output, integration-run.txt
+├── scripts/               make_output.py and the batch runners for the live AI calls
 ├── tests/                 capstone tests (corporate/ and investment/ keep their own)
 ├── requirements.txt       pinned packages
 └── .env.example           optional keys: GenAI Studio, SEC contact
@@ -225,10 +234,10 @@ Capstone/
 | Path | What it is |
 |---|---|
 | [`src/integration.py`](src/integration.py) | **The integration layer.** `nvda_handoff`, `vti_with_nvda_view`, `run_integrated`, `contradiction_test`, `shared_rate_test` |
-| [`src/ai_triggers.py`](src/ai_triggers.py) | **The AI component.** `extract_trigger_facts` (the GenAI Studio call), `guard` (the output check), `evaluate_triggers` (code decides), `run_manual` (fallback protocol) |
-| [`src/desk_data.py`](src/desk_data.py), [`src/stock_valuation.py`](src/stock_valuation.py), [`src/ai_desk.py`](src/ai_desk.py) | **The stock desk:** data, FCFF DCF and bank excess-return valuation, look-through, the AI tasks and their guards |
+| [`src/ai_triggers.py`](src/ai_triggers.py) | **Release-trigger reader (AI).** `extract_trigger_facts` (the GenAI Studio call), `guard` (the output check), `evaluate_triggers` (code decides), `run_manual` (fallback protocol) |
+| [`src/desk_data.py`](src/desk_data.py), [`src/stock_valuation.py`](src/stock_valuation.py), [`src/ai_desk.py`](src/ai_desk.py) | **The stock desk:** data, FCFF DCF and bank excess-return valuation, look-through, the AI tasks and their guards. **The load-bearing AI component** is `ai_desk.propose_drivers`, checked by `ai_desk.guard_drivers` and `stock_valuation.check_drivers` |
 | [`src/new_stock.py`](src/new_stock.py) | **Evaluate any stock:** fetch, value, AI and what-if for a ticker not on the desk; `add`/`remove` keep the list in `data/desk/added.json` |
-| [`src/market_data.py`](src/market_data.py), [`src/morning_book.py`](src/morning_book.py), [`src/track_record.py`](src/track_record.py), [`src/ai_filings.py`](src/ai_filings.py) | **Morning Book:** rates and filings, the daily page, the replayed track record, the 8-K reader. Plan: [`docs/morning-book-plan.md`](docs/morning-book-plan.md) |
+| [`src/market_data.py`](src/market_data.py), [`src/morning_book.py`](src/morning_book.py), [`src/track_record.py`](src/track_record.py), [`src/ai_filings.py`](src/ai_filings.py) | **Morning Book:** rates and filings, the daily page, the replayed track record, the 8-K reader. Plan: [`docs/build-notes/morning-book-plan.md`](docs/build-notes/morning-book-plan.md) |
 | [`src/scenario.py`](src/scenario.py), [`src/fund_forward.py`](src/fund_forward.py), [`src/portfolio_tools.py`](src/portfolio_tools.py) | **Analyst tools:** what-if engine and implied risk premium, forward fund returns, pass probability and trade ticket |
 | [`app.py`](app.py) | Tabs in story order: 1 Decision, 2 Integrated analysis, 3 Stock desk, 4 AI analyst, 5 What-if lab & event lab, 6 Projection, 7 Morning Book; a "Start here" box opens the page |
 | [`src/event_lab.py`](src/event_lab.py) | **Event lab:** `interpret` (AI, code fallback), `check` (limits), `nvda` (P1 engine: WACC and pro-forma), `portfolio`, `exposure`, `explain` (guarded) |
@@ -239,11 +248,11 @@ Capstone/
 
 | | |
 |---|---|
-| Reused unchanged | P1 `engine.py`, `analysis.py`, `nvda_proforma.py` and source files; P2 `process.py`, `client_mandate.py`, `portfolio.py`, `signal_rule.py` and data |
-| Repaired | P2's SEC contact moved out of the code into the `SEC_USER_AGENT` environment variable; one top-level environment instead of two conflicting `requirements.txt` files; P2's file paths passed explicitly so it runs from the repository root |
+| Reused unchanged | P1 `engine.py`, `analysis.py`, `nvda_proforma.py` and source files; P2 `process.py`, `client_mandate.py`, `portfolio.py` and data |
+| Repaired | P2's SEC contact moved out of the code into the `SEC_USER_AGENT` environment variable; one top-level environment instead of two conflicting `requirements.txt` files; P2's file paths passed explicitly so it runs from the repository root; P2's placebo (`signal_rule.placebo`) now shuffles only months known by the as-of date, as Project 2's feedback found (69.4% → 71.0% of shuffles do as well; the signal stays rejected); P2's app, report and records put in my own voice (2026-12-10) |
 | Generalised | P1's valuation method to every stock in the desk; P1's comps-era SEC extraction and P2's Labs 18–19 SEC fetcher into one point-in-time fetcher; the Labs 18–19 investor skills into guarded GenAI calls; Lab 18's number-flagging into the guard for every AI output |
 | Added | The hand-off, two cross-component tests, the stock desk, the AI layer and its guards, the combined app, the capstone tests and documents |
-| Planned (beyond the base) | The live 8-K readings and morning note; the calendar entries ([plan](docs/morning-book-plan.md)) |
+| Planned (beyond the base) | The calendar entries ([plan](docs/build-notes/morning-book-plan.md)). The live 8-K readings and morning notes ran on 2026-12-06 |
 
 ## Data sources and as-of boundary
 
@@ -251,7 +260,8 @@ Capstone/
 |---|---|---|
 | NVIDIA financials | Forms 10-K FY2024–26, 10-Q Q1–Q2 FY2027 (SEC EDGAR), in `corporate/src/` | filed to 2026-08-26 |
 | NVDA daily closes (split-adjusted) | Nasdaq historical, cached in `corporate/src/beta_prices/` | to 2026-09-23 |
-| ETF monthly Adj Close | Yahoo Finance, `investment/prices.csv` | to 2026-09-30 |
+| ETF monthly Adj Close | Yahoo Finance, `investment/prices.csv` (copied by hand; checked against Nasdaq by `tests/test_data_checks.py`) | to 2026-09-30 |
+| VTI and VXUS daily closes | Nasdaq historical, `data/market/etf_close_*.json` (price returns for the forward dividend yield) | to 2026-09-30 |
 | 10-year Treasury yield | FRED DGS10, `investment/data/dgs10.csv`, one-day publication lag | value known at 2026-09-30 = 5.26% (2026-09-29) |
 | VTI holdings (NVDA's weight and each desk stock's) | SEC Form NPORT-P, Vanguard Total Stock Market Index Fund, the latest report filed on or before the as-of date (period 2026-06-30), `data/market/vti_holdings_2026-06-30.csv` (accession 0000036405-26-000480, filed 2026-08-28; NVDA 6.36%). The 2026-09-30 report, filed 2026-11-27, is a cross-check only | holdings at 2026-06-30, filed before 2026-09-30 |
 | Desk: 10-K lines and diluted shares, 24 companies | SEC XBRL companyfacts, `data/desk/facts/` (only facts filed by the as-of date) | filed to 2026-09-30 |
@@ -259,14 +269,16 @@ Capstone/
 | Desk: daily closes | Nasdaq historical (split-adjusted, not dividend-adjusted), `data/desk/prices/` | to 2026-09-30 |
 | Earnings releases for the AI component | NVIDIA investor relations (supplied by the user at run time) | each release |
 
+Full cards, with units, exclusions and the check of each input against a second source: [`docs/evidence/data-cards.md`](docs/evidence/data-cards.md).
+
 Licensing: SEC and FRED data are public; Yahoo Finance and Nasdaq data are used for personal,
 educational purposes under their terms. No personal data, keys or `.env` are committed.
 
 ## Known limitations
 
-- **The desk's default drivers are history only.** Until the AI driver proposals have run and passed the
-  guard, every stock is valued on its filed growth and margin; that is conservative for companies whose
-  prices rest on what their MD&A says comes next (PLTR, TSLA, AMD).
+- **The AI drivers are thin.** The guard admitted proposals for 18 of the 22 desk stocks, but 12 of the 18 cite
+  quotes that never discuss the margin they propose, and nine companies share one of three growth paths. The
+  portfolio answer is the same with or without them (base-case VTI −2.03% with, −2.24% without).
 - **Coverage.** Banks (JPM, BAC) are not valued by an FCFF DCF; Visa has no total share count in XBRL;
   ExxonMobil is valued from its predecessor registrant's filings (Exxon Mobil Corp, CIK 34088: FY2025 10-K
   filed 2026-02-18) with shares from the jointly filed Q2 2026 10-Q, basic weighted average because it files
@@ -274,8 +286,9 @@ educational purposes under their terms. No personal data, keys or `.env` are com
 - **VTI weights are three months old.** They come from VTI's 30 Jun 2026 N-PORT, the latest filed by the as-of date;
   NVDA is 6.36% there and 7.15% in the 30 Sep report. A desk stock the file lacks falls back to market caps
   (float adjustment ignored).
-- **VXUS is not valued.** Its history is still its estimate, while VTI's largest holdings are valued, so the
-  move from VTI to VXUS is partly a product of that asymmetry.
+- **VXUS's forward return rests on a judged growth rate.** Valued like VTI, it is a 2.59% trailing dividend yield
+  plus 3% growth = 5.59%; at that rate no mix passes M5, and one passes only near 5.4% growth. The derived yield
+  has not been compared with Vanguard's published figure ([data cards](docs/evidence/data-cards.md) §2).
 - **Prices are not dividend-adjusted** in the desk (the portfolio's ETF prices are); for these companies the
   yield is small next to the gaps found.
 

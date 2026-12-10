@@ -1,6 +1,6 @@
 # Validation and AI use: Capstone
 
-> **AI announcement.** I used Claude Code (Anthropic) to help me build this system: model Claude Fable 5.1 and 5.2 for Projects 1 and 2, and Claude Opus 5.5 for the capstone. Claude wrote most of the code and the tests. Inside the running system, Purdue GenAI Studio (llama3.3:70b) reads each company's 10-K and proposes valuation drivers (`ai_desk.propose_drivers`, the load-bearing call), writes investor memos and committee briefs, reads NVIDIA's 8-K filings (`ai_filings.read_8k`) and writes the Morning Book note. Code checks every output before it is used and makes every decision. I wrote both Locked predictions before each run, chose to use only data filed by the as-of date, checked the AI's output against the filings and the page it came from, and made the decision. The analysis and the decision are mine. The full record is in `docs/validation-and-ai-use.md`.
+> **AI announcement.** I used Claude Code (Anthropic) to help me build this system: model Claude Fable 5.1 and 5.2 for Projects 1 and 2, and Claude Opus 5.5 for the capstone. Claude wrote most of the code and the tests. Inside the running system, Purdue GenAI Studio (llama3.3:70b) reads each company's 10-K and proposes valuation drivers (`ai_desk.propose_drivers`, the load-bearing call), writes investor memos and committee briefs, reads NVIDIA's 8-K filings (`ai_filings.read_8k`) and writes the Morning Book note. Code checks every output before it is used and makes every decision. I wrote both Locked predictions before each run, chose to use only data filed by the as-of date, checked the AI's output against the filings and the page it came from, and made the decision. Google Gemini reviewed the AI-written tests as a second, independent check (validation record §6c). The analysis and the decision are mine. The full record is in `docs/validation-and-ai-use.md`.
 >
 > **Education, not investment advice.** This is a FIN 43900 course project on a hypothetical client, and nothing in it is a recommendation to buy or sell.
 
@@ -20,15 +20,15 @@ Written for a reader who wants to challenge the system. Reproduce with `python s
 | 7 | The desk's finding is not NVIDIA alone | `test_look_through_moves_vti_and_keeps_a_passing_portfolio` | 22 stocks, 39.6% of VTI: VTI 12.51% → −2.03% (base, 18 admitted AI drivers); 60/0/0/0/40 PASS | The action rests on the whole top of VTI |
 | 8 | The generic engine is right | Known answer by hand (`test_engine_known_answer_by_hand`); P1 cross-check | Exact to 1e-9; NVDA $110.88 (history-only drivers) vs P1 $120.43 at the same DGS10 rate (−7.9%, inside the 15% tolerance); with R1's terminal rule P1 gives $110.85 (gap 0.03%) | P1's full model stays authoritative for NVDA |
 | 9 | The desk uses nothing after the as-of date | `test_no_price_or_share_count_after_the_as_of_date`; fetcher keeps only facts filed by 2026-09-30 | Passes | |
-| 10 | The desk's values reflect each company's future | Live AI batch, 2026-12-04: 17 of 21 driver proposals admitted | **Qualified.** The admitted proposals are generic: nine companies share one of three identical growth paths, and UNH's path accelerates from 5% to 9% (value $305 → $659) with nothing in its quotes supporting acceleration. The guard checks sourcing and bounds, not judgment | The portfolio answer is unchanged with or without AI drivers (VTI −2.05% with them vs −2.24% on history only), so the action does not rest on them; system rated "revise" |
+| 10 | The desk's values reflect each company's future | Live AI batch, 2026-12-04: 17 of 21 driver proposals admitted | **Qualified.** The admitted proposals are generic: nine companies share one of three identical growth paths, and UNH's path accelerates from 5% to 9% (value $305 → $659) with nothing in its quotes supporting acceleration. The guard checks sourcing and bounds, not judgment | The portfolio answer is unchanged with or without AI drivers (base case VTI −2.03% with them vs −2.24% on history only), so the action does not rest on them; this gap is one reason the system is not rated "approve" (memo Part 2: defer) |
 
 ## 2. Known answers and reused suites
 
 | Check | Expected | Got |
 |---|---|---|
 | Project 1 suite (`corporate/tests`) | 17 pass | 17 pass |
-| Project 2 suite (`investment/tests`) | 37 pass | 37 pass |
-| Capstone suite (`tests/`) | 32 pass | 32 pass |
+| Project 2 suite (`investment/tests`) | 37 tests | 35 pass without Streamlit (2026-12-10, after the placebo repair); the 2 app tests need Streamlit |
+| Capstone suite (`tests/`) | 89 tests | 88 pass in a clean environment without Streamlit (2026-12-10); the one app test needs Streamlit installed |
 | Persona decisions on NVDA vs the Lab 18–19 memos | Own the business / Pass / Own it; owner earnings 8,132 → 96,676; growth 68.30% | match |
 | Implied return at value = price | ke exactly | ke |
 | Implied return at value = half the price, 5 years | ke + 0.5^(1/5) − 1 | match |
@@ -54,11 +54,10 @@ still reports the as-submitted gap (26 bp, fail); `test_shared_rate_is_point_in_
 
 ## 4. Locked Changed-Input Record
 
-> **Note from the build session, not part of the record.** The prediction below is the student's text,
-> written with AI off and pasted into this file word for word. No AI session has run `RONIC = 0.10`; the
-> committed code and output are at `RONIC = 0.20`.
+> **Record note.** I wrote the prediction below with AI off and pasted it into this file word for word. No AI
+> session ran `RONIC = 0.10`; the committed code and output are at `RONIC = 0.20`.
 
-### Prediction (student, AI off, committed before the run)
+### My prediction (AI off, committed before the run)
 
 Prediction (written before the run): Lowering RONIC from 0.20 to 0.10 will lower both NVDA's estimated value and VTI's return estimate. NVDA's value will fall by roughly 10–15%. VTI's estimate will fall by only a fraction of a point, because NVDA is about 6.5% of VTI and the other valued stocks each move a little.
 
@@ -78,15 +77,15 @@ Decision effect: 60/0/0/0/40 (BIL 60 / VXUS 40) holds no VTI, so it holds no NVD
 | Prediction commit (link and time) | <https://github.com/Jesstran12/Capstone/commit/a992cd187abf3b94d6b0fc7d7e9da5a278878cf0>, 2026-12-05 21:51:37 −0500, pushed before the run |
 | Actual output, before → after | **RONIC = 0.20 (before):**<br>`NVDA       5546   6.50   228.38    53.53   38.48   73.27  1.78  13.1    52.5   -12.1  +44.0`<br>`Look-through Low : 38.8% of VTI valued; VTI 12.51% -> -4.39%; 60 / 0 / 0 / 0 / 40 PASS`<br>`Look-through Base: 38.8% of VTI valued; VTI 12.51% -> -1.74%; 60 / 0 / 0 / 0 / 40 PASS`<br>`Look-through High: 38.8% of VTI valued; VTI 12.51% -> 0.58%; 60 / 0 / 0 / 0 / 40 PASS`<br>**RONIC = 0.10 (after):**<br>`NVDA       5546   6.50   228.38    47.68   34.65   64.59  1.78  13.1    52.5   -13.8  +49.1`<br>`Look-through Low : 38.8% of VTI valued; VTI 12.51% -> -4.97%; 60 / 0 / 0 / 0 / 40 PASS`<br>`Look-through Base: 38.8% of VTI valued; VTI 12.51% -> -2.45%; 60 / 0 / 0 / 0 / 40 PASS`<br>`Look-through High: 38.8% of VTI valued; VTI 12.51% -> -0.28%; 60 / 0 / 0 / 0 / 40 PASS`<br>Unchanged in both runs: Project 1's NVDA value $123.93 ($120.43 at DGS10); NVDA-only hand-off, P1 base case, VTI 9.16%, 60 / 0 / 0 / 0 / 40 PASS. Full per-stock comparison below. |
 | Decision changes? | No. The weights stayed 60/0/0/0/40 (BIL 60 / VXUS 40) and the verdict stayed PASS in all three cases (see the result below) |
-| Why it matched, or not | See the student's result below |
+| Why it matched, or not | See my result below |
 
 
-> **Note from the build session, not part of the record (2026-12-05).** This run was made before the
+> **Record note (2026-12-05).** This run was made before the
 > risk-free fix in Test B (§3), with Project 1's NVDA cases at 5.00%. After the fix the base-case look-through
 > at RONIC 0.20 is −1.75% instead of −1.74% (low −4.40%, high +0.55%); every other number in the record is
 > unaffected, and the decision effect is the same.
 
-### Result (student, written after the run)
+### My result (written after the run)
 
 Result: NVDA's desk value fell 10.9%, from $53.53 to $47.68. VTI's estimate fell 0.71 pp in the base case (0.58 low, 0.86 high). The weights stayed 60/0/0/0/40 (BIL 60 / VXUS 40) and the verdict stayed PASS in all three cases. The direction, the size and the decision matched my prediction. The reason I gave for VTI's move did not.
 
@@ -126,10 +125,10 @@ Per-stock comparison (base case, from the two runs):
 
 ### Second Locked Changed-Input Record: repair R1, one terminal assumption for NVDA
 
-> **Note from the build session, not part of the record.** The change below was defined and fixed before the
-> prediction. The prediction was committed (9fe6251) before any R1 code existed; the code
-> (`integration.terminal_value_per_share`, `nvda_handoff(terminal=...)`, flag `ALIGN_TERMINAL`) and both runs came after.
-> The output rows below are the run's printed lines; "Why it matched" and the result are the student's.
+> **Record note.** The change below was defined and fixed before the prediction. I committed the prediction
+> (9fe6251) before any R1 code existed; the code (`integration.terminal_value_per_share`,
+> `nvda_handoff(terminal=...)`, flag `ALIGN_TERMINAL`) and both runs came after. The output rows below are the
+> run's printed lines; I wrote "Why it matched" and the result.
 
 **What changes, exactly.** Project 1's terminal value is `FCFF_FY2031 × (1 + g) / (WACC − g)`, so its
 terminal reinvestment is whatever FY2031 happens to reinvest. Project 1's own assumption card says this is
@@ -142,11 +141,11 @@ else:
 Same g (3%), WACC, NOPAT, SBC treatment, bridge and cases as Project 1 at the DGS10 rate. Done in
 `integration.nvda_handoff` behind a flag, like the risk-free alignment; Project 1's `engine.py` is not edited.
 
-### Prediction (student, AI off, committed before the code is written or run)
+### My prediction (AI off, committed before the code was written or run)
 
 The cot of equity move the terminal multiple by about 11% which I think the price of NVDIA would go down in near future while VTI would drastically drop to as AI contributes big impact onto overall market and this friday, market did not do well. What project 1 misses is it did not anticipate the real life event (Jensen Huan affair, nvidia stock drastically jumped, market crashed). NVDIA would still pass the 60/0/0/0/40
 
-_Facts used: the case inputs and the ~11% terminal-multiple step were explained to me before I wrote this; the prediction and reasoning are mine.
+_Facts used: the case inputs and the ~11% terminal-multiple step were explained to me before I wrote this; the prediction and reasoning are mine._
 
 | Field | Entry |
 |---|---|
@@ -160,9 +159,65 @@ _Facts used: the case inputs and the ~11% terminal-multiple step were explained 
 | Decision changes? | No. 60 / 0 / 0 / 0 / 40 (BIL 60 / VXUS 40), PASS, in the NVDA-only hand-off and in all three look-through cases; P1's action unchanged |
 | Why it matched, or not | Value fell as predicted (−8%) and the decision held; VTI moved 0.09 points, not drastically, because NVIDIA is only 6.36% of VTI. Price was never tested: R1 changes an assumption, not the market. |
 
-### Result (student, written after the run)
+### My result (written after the run)
 
 Result: My prediction got the direction of NVIDIA's value and the decision right, and the size of VTI's move wrong. NVIDIA's value fell 8% in the base case, from $120.43 to $110.85 (low $78.39 → $71.39, high $180.47 → $167.96), and the portfolio stayed 60/0/0/0/40 with PASS in every case. VTI did not drop drastically: its estimate moved from 9.21% to 9.12%. What fell was the model's value, not NVIDIA's price, which stayed at $225.51. R1 changes an assumption, so it cannot test my claim that the price would go down in the near future. The value fell because growth has to be paid for. Project 1 grew NVIDIA 3% a year forever while reinvesting only 2.6% of its after-tax operating profit, an implied 118% return on new capital. R1 uses the desk's rule instead, the one in Damodaran's stable-growth model and McKinsey's value driver formula: Reinvestment Rate = Growth Rate / Return on Capital. At a 20% return, NVIDIA must reinvest 15% and keeps less cash, so the terminal cash flow fell 12.1% in the base case. It fell most in the low case (15.4%), where Project 1 had assumed growth while NVIDIA was actually shrinking its investment. VTI barely moved because it is weighted by market cap. NVIDIA is 6.36% of the fund in Vanguard's 30 June 2026 N-PORT filing, so a 1.45-point fall in NVIDIA's expected return (+0.47% to −0.98%) moves VTI by about 6.36% × 1.45 ≈ 0.09 points. My "drastically" ignored that weight. R1 also had a side effect: Project 1 now values NVIDIA at $110.85, almost exactly the desk engine's $110.88 on history-only drivers, so the 8% gap between the two models is gone
+
+### Third Locked Changed-Input Record: VXUS growth, the input the defer rests on
+
+Both records above were run before the decision moved to defer (2026-12-06), and neither tests the input that
+decision now rests on: VXUS's long-run growth (Project 2's feedback asked for a record on the decision's own input).
+This one does. The prediction was committed and pushed before the run, in
+[`6e6d3f1`](https://github.com/Jesstran12/Capstone/commit/6e6d3f14cbdc342f70b3199e7b4012772fe65eea) (2026-12-10 04:32:41 −0500); the run and
+result followed in [`752aae3`](https://github.com/Jesstran12/Capstone/commit/752aae36498c563acf4d7fd1f80e4f9f3221d868) (04:36:02 −0500). The two
+files are [`vxus-growth-prediction.txt`](vxus-growth-prediction.txt) and [`vxus-growth-result.txt`](vxus-growth-result.txt),
+unchanged since those commits.
+
+**My prediction (AI off, committed before the run), as committed:**
+
+> Locked prediction, written 2026-12-10 before running `python scripts/vxus_growth_run.py 0.04` (VXUS growth 3% -> 4%; every other input unchanged, AI drivers off).
+
+Raising VXUS growth from 3% to 4% should lift its forward return one-for-one, from 5.59% to about 6.59%, because the 2.59% dividend yield does not move, so VXUS on its own would clear the 6.5% objective. No mix should pass M5 anyway, because the 70% equity cap stops the portfolio from holding VXUS alone. The best mix under the cap, BIL 30 / VXUS 70, should rise by 0.70 x 1 point, from 5.03% to about 5.73%, still about 0.8 points short, and the held 65 / 0 / 0 / 20 / 15 should move only from 2.85% to about 3.00%. The decision to defer should not change: the condition I set before the test was "defer if no mix passes M5," and 4% is still below the roughly 5.4% growth the memo says a passing mix needs.
+
+| Field | Entry |
+|---|---|
+| Input changed | VXUS long-run dividend growth in `fund_forward.forward_return`, run with `scripts/vxus_growth_run.py` |
+| Old value (units) | 3% a year (the desk's terminal growth, `stock_valuation.TERMINAL_GROWTH`) |
+| New value (units) | 4% a year |
+| Expected direction of the output (AI off) | VXUS 5.59% → about 6.59%; best mix 5.03% → about 5.73%; held mix 2.85% → about 3.00% (prediction above) |
+| Expected decision effect (AI off) | No mix passes M5; defer unchanged (prediction above) |
+| Prediction commit (link and time) | <https://github.com/Jesstran12/Capstone/commit/6e6d3f14cbdc342f70b3199e7b4012772fe65eea>, 2026-12-10 04:32:41 −0500, pushed before the run |
+| Actual output, before → after | **3% (before):** VXUS 5.59%; no mix passes; best mix 5.03%; held 2.85%, FAIL: M5. **4% (after):** VXUS 6.59%; no mix passes; best mix 5.73%; held 3.00%, FAIL: M5. VTI's look-through stayed at −2.03% in both runs |
+| Decision changes? | No. No mix passes M5, so the condition set before the VXUS test ("defer if no mix passes M5") still holds |
+| Why it matched, or not | All four predicted values and the decision matched (result below). One detail of the prediction's first line did not: the run used the admitted AI drivers (VTI −2.03% is the with-drivers figure), not "AI drivers off". The predicted numbers do not depend on it |
+
+**My result (written after the run), as committed:**
+
+```
+Locked Changed-Input Record: result, 2026-12-10. One input changed: VXUS growth 3% -> 4%. Prediction committed and pushed first in 6e6d3f1 (docs/vxus-growth-prediction.txt).
+
+BEFORE: python scripts/vxus_growth_run.py
+VXUS growth 3.00%: VXUS forward return 5.59% (VTI look-through base -2.03%)
+  Mandate search, both equity funds forward: no mix passes
+  Best mix under the 70% equity cap, BIL 30 / VXUS 70: 5.03% against the 6.5% objective
+  Held 65 / 0 / 0 / 20 / 15: 2.85%, FAIL: M5
+
+AFTER: python scripts/vxus_growth_run.py 0.04
+VXUS growth 4.00%: VXUS forward return 6.59% (VTI look-through base -2.03%)
+  Mandate search, both equity funds forward: no mix passes
+  Best mix under the 70% equity cap, BIL 30 / VXUS 70: 5.73% against the 6.5% objective
+  Held 65 / 0 / 0 / 20 / 15: 3.00%, FAIL: M5
+
+PREDICTION VS ACTUAL
+VXUS forward return: predicted 6.59%, actual 6.59%. Match.
+Any mix passes M5: predicted no, actual no. Match.
+Best mix return: predicted 5.73%, actual 5.73%. Match.
+Held mix: predicted 3.00%, actual 3.00% (FAIL: M5). Match.
+Defer decision: predicted unchanged, actual unchanged. No mix passes M5, so the pre-set condition still holds.
+
+WHAT IT SHOWS
+The model behaved as its structure says it should: VXUS growth passes one-for-one into its return, and a portfolio feels it only by its VXUS weight (0.70 points for the best mix, 0.15 for the held mix). VTI's look-through stayed at -2.03%, so nothing else moved. Even with VXUS alone above 6.5%, the 70% equity cap keeps every mix short, so the defer decision does not rest on the 3% growth assumption; a one-point change in either direction is not close to flipping it.
+```
 
 ## 5. The AI components
 
@@ -248,13 +303,13 @@ rebalancing, after the 4% payout.
 
 ## 5b. Analyst review and fixes (2026-12-06)
 
-Acting as a committee analyst, Claude Code listed eight weaknesses; the student approved fixing all of them. Each
+I asked Claude Code to act as a committee analyst and list the system's weaknesses. It listed eight; I approved fixing all of them. Each
 is in the app with tests (`tests/test_fixes.py`, `tests/test_scenario.py`, `tests/test_desk.py`).
 
 | Fix | Result | Effect on the decision |
 |---|---|---|
-| 1. VXUS valued forward like VTI (`fund_forward.py`): dividend yield from data (12-month total return ÷ price return, Project 2 adjusted closes and Nasdaq unadjusted closes) + growth (3%, the desk's terminal rate) | VXUS 2.59% + 3% = 5.59% (history 10.75%); no mix passes M5; the best under M4 is 70% VXUS + 30% BIL = 5.03%. A mix passes only with VXUS at about 8%. Valuing the uncovered 60% of VTI forward too: VTI −7.08%, still no mix | **Changed it.** The condition in Part 2 ("defer if, after VXUS is valued, no mix passes M5") was met; the student's call: defer and ask the committee |
-| 2. Calibration: equity risk premium each price implies (`scenario.implied_erp`) | Median 1.61% (14 stocks) against the desk's 4.42%; 10 stocks not justified at any premium ≥ 0 | The engine is conservative relative to the market; stated in memo §2 |
+| 1. VXUS valued forward like VTI (`fund_forward.py`): dividend yield from data (12-month total return ÷ price return, Project 2 adjusted closes and Nasdaq unadjusted closes) + growth (3%, the desk's terminal rate) | VXUS 2.59% + 3% = 5.59% (history 10.75%); no mix passes M5; the best under M4 is 70% VXUS + 30% BIL = 5.03%. A mix passes only with VXUS at about 8%. Valuing the uncovered 60% of VTI forward too: VTI −7.08%, still no mix | **Changed it.** The condition in Part 2 ("defer if, after VXUS is valued, no mix passes M5") was met; my call: defer and ask the committee |
+| 2. Calibration: equity risk premium each price implies (`scenario.implied_erp`) | Median 1.61% (14 stocks) against the desk's 4.42%; 10 stocks not justified at any premium ≥ 0 | The engine is conservative relative to the market |
 | 3. Pass probability (`portfolio_tools.pass_probability`, Project 2's bootstrap, seed 43900) | 60/40 passes M5 in 51% of 300 resampled histories (expected return 1.5% to 11.2%, 5th–95th); 0% with VXUS forward | Supports deferring |
 | 4. Trade ticket | 65/0/0/20/15 → 60/0/0/0/40 on $5m: turnover 25%, cost $2,500 at 0.10% | None (shown only if 60/40 is adopted later) |
 | 5. Banks: excess-return model (`stock_valuation.value_financial`) | JPM $256.66 vs $330.83; BAC $36.85 vs $54.43. Visa still uncovered (shares only by class) | Shown, kept out of the committed look-through (it would move VTI −2.03% → −2.41%; portfolio unchanged) |
@@ -269,15 +324,58 @@ returns, and the VXUS growth rate is a judgment, not a sourced figure.
 
 | Tool and model | Date | Task | Disposition | Independent check |
 |---|---|---|---|---|
-| Claude Code, Claude Opus 5.5 | 2026-12-03 | Wrote `integration.py`, `ai_triggers.py`, `app.py`, the capstone tests and drafts of these documents | Accepted after the checks; recommendation and system rating left to the student | Both reused suites pass unchanged; known answers in §2; app renders in a headless test |
+| Claude Code, Claude Opus 5.5 | 2026-12-03 | Wrote `integration.py`, `ai_triggers.py`, `app.py`, the capstone tests and drafts of these documents | Accepted after the checks; I made the recommendation and the system rating | Both reused suites pass unchanged; known answers in §2; app renders in a headless test |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | Proposed a constant 6.5% NVDA weight in VTI | **Qualified:** kept as a labelled judgment; the sensitivity shows the action depends on it | Weight sweep in §1; **verified 2026-12-05: 6.36%** from VTI's 30 Jun 2026 N-PORT (filed 2026-08-28, before the as-of date) |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | Built the stock desk (`desk_data.py`, `stock_valuation.py`, `ai_desk.py`, desk tab, `tests/test_desk.py`) | Accepted after the checks | Known answer by hand; P1 cross-check on NVDA; persona decisions reproduce the Lab 18–19 memos; 32 tests |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | First desk engine held the latest year's net capital spending (capex − D&A) as a share of revenue for ever | **Corrected:** values were not credible (AMZN $11.66, AMD $12.81, WMT $19.35) because 2025's AI capex was treated as permanent while growth faded to 4%. Reinvestment now follows growth through each company's sales-to-capital ratio, with terminal reinvestment g / RONIC | AMZN $45.73, WMT $37.33; the direction of the finding (prices above values) did not change |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | First fetcher used the cover-page share count | **Corrected:** XBRL companyfacts drops per-class counts, so GOOGL, META and PLTR had none and MA and V had one class only (MA $68bn market cap). Switched to diluted weighted-average shares, P1's basis; Visa still has no total and is marked not covered | MA $487bn |
-| Claude Code, Claude Opus 5.5 | 2026-12-03 | SEC's ticker list mapped XOM to ExxonMobil Holdings Corp (CIK 2115436), with no 10-K by the as-of date | **Rejected** the silent substitution of the old CIK: which entity traded as XOM on 2026-09-30 could not be established from the cached sources; XOM left out and the reason recorded | **Revisited 2026-12-05:** VTI's N-PORT for 2026-09-30 lists ExxonMobil Holdings Corp (CUSIP 30233Q108), and its 8-K12B (2026-07-01) makes it successor issuer to Exxon Mobil Corp. XOM is now valued from CIK 34088's FY2025 10-K, shares from the joint Q2 2026 10-Q (basic: no diluted count filed), both filed before the as-of date. Value $133.22 vs $162.75; implied +3.2% |
+| Claude Code, Claude Opus 5.5 | 2026-12-03 | SEC's ticker list mapped XOM to ExxonMobil Holdings Corp (CIK 2115436), with no 10-K by the as-of date | **Rejected** the silent substitution of the old CIK: which entity traded as XOM on 2026-09-30 could not be established from the cached sources; XOM left out and the reason recorded | **Revisited 2026-12-05:** VTI's N-PORT for 2026-09-30 lists ExxonMobil Holdings Corp (CUSIP 30233Q108), and its 8-K12B (2026-07-01) makes it successor issuer to Exxon Mobil Corp. XOM is now valued from CIK 34088's FY2025 10-K, shares from the joint Q2 2026 10-Q (basic: no diluted count filed), both filed before the as-of date. Value $133.22 on history-only drivers (implied +3.2%), $156.99 with its admitted AI drivers (implied +6.4%), vs a price of $162.75 |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | Drafted a memo trigger "VTI estimate above about 9%" | **Corrected** by a sweep: VTI re-enters only at 10.5%; at 9% and 10% the answer is still 60/0/0/0/40 | trigger now 10.5% |
 | Claude Code, Claude Opus 5.5 | 2026-12-03 | Moved the hardcoded SEC contact email to `SEC_USER_AGENT` and rewrote git history | Accepted | `git grep` over all commits finds no email |
+| Claude Code, Claude Opus 5.5 | 2026-12-10 | Drafted Edition B (`docs/research-evolution.md`) from the dated commits and this record; rewrote third-person passages into my voice; added the data checks and the visible output file | Draft; every position and call in Edition B is one I made on the date and commit it cites | Each cited commit exists and says what the table says |
 | Claude Code, Claude Fable 5.1 and 5.2 | 2026-09 to 2026-11 | Project 1 and Project 2 | As recorded in each project's own `docs/validation-and-ai-use.md` | Same |
+| Google Gemini (web, Auto mode; version not shown) | 2026-12-10 | Reviewed the AI-written tests in `tests/test_integration.py` as a second, independent system | Two findings accepted, one qualified (its proposed assertion failed on correct code) | §6c; the strengthened tests pass |
+
+## 6b. What the AI did well, where it struggled, and what I checked myself
+
+| | Claude Code (built the system) | Purdue GenAI Studio, llama3.3:70b (runs inside it) |
+|---|---|---|
+| Did well | Wrote the integration layer so both reused suites still pass unchanged; in the analyst review (§5b) it found the VTI/VXUS asymmetry that changed the decision to defer; the cold run it ran found a silent wrong result (cached AI answers ignored on a fresh clone) and it fixed it with a regression test | Admitted output on most tasks: 17 of 21 driver proposals, 71 of 72 investor memos, 21 of 21 committee briefs, 3 of 3 Item 5.02 8-K readings |
+| Struggled | First valuation engine treated 2025's AI capital spending as permanent (AMZN $11.66); first share counts made Mastercard a $68bn company; proposed a constant 6.5% NVIDIA weight; drafted a VTI trigger at 9% that a sweep showed should be 10.5%; wrote parts of the record about me in the third person ("the student"); rewritten into my voice on 2026-12-10 | Proposals are generic (nine companies share one of three growth paths; UNH accelerates with no supporting quote); 12 of 18 admitted proposals cite quotes that never discuss the margin; invented an owner-earnings figure (GOOGL); the 2026-12-05 morning note misread the mandate room and left out the fired CEO trigger |
+| What I checked myself | The R1 terminal rule against Damodaran's stable-growth model and McKinsey's value-driver formula (my result, §4); the choice to use only VTI's holdings report filed by the as-of date, not the later September one (my decision, 2026-12-05); my own cold run from a fresh clone (§8) | The morning note line by line against the page it was written from (§5), which led to a code check that now refuses such notes; the guard's refusals in the live batch |
+
+Second sources for the inputs, checked by code on 2026-12-10, are in [`data-cards.md`](evidence/data-cards.md) and
+`tests/test_data_checks.py`: the hand-copied ETF prices against Nasdaq, and Project 1's hand-typed NVIDIA
+statements against SEC XBRL.
+
+## 6c. Two independent AI systems compared: a second check of the AI-written tests
+
+Claude wrote most of the tests, so a second, independent system reviewed them. On 2026-12-10, at my request,
+Claude Code gave the same task to itself and to Google Gemini (gemini.google.com, signed out, "Auto" mode; the
+model version is not shown): name the three tests in `tests/test_integration.py` that could still pass if the
+code were wrong, a bug each would miss, and the assertion that would catch it. Claude's answer was saved before
+Gemini's was read. Both answers, Gemini's verbatim: [`second-ai-review-2026-12-10.md`](evidence/second-ai-review-2026-12-10.md).
+
+| Test | Claude | Gemini | Check run on it | Disposition and change |
+|---|---|---|---|---|
+| `test_implied_return_rises_with_value` | Weak: ordering only | Weak: ordering only | Agreed; a wrong horizon or a missing ke term keeps the order | **Accepted.** Each case now matches the formula, and the values are pinned (−7.29%, −0.98%, +5.54%) |
+| `test_handoff_is_material_it_changes_the_portfolio` | Weak: "something moved" | Weak: a wrong-sign hand-off passes | Agreed | **Accepted.** The Project 1 case runs must be exactly 60 / 0 / 0 / 0 / 40, with VTI below the base run |
+| `test_nvda_history_uses_project2_months_and_no_later_data` | Also weak (listed fourth) | Weak; proposed `last == est["months"][-1]` | Ran it: that assertion would **fail on correct code**, because `last` is NVIDIA's last close (2026-09-23) and the month label is "2026-09" | **Qualified.** The window is pinned instead (2021-12 to 2026-09, 58 months), with the last close inside its final month and the return at 52.26% |
+| `test_contradiction_is_detected_and_measured` | Weak: signs only | Not listed | Ran it: a tenfold error in the look-through would pass | **Accepted** from Claude alone: 1.27% and −0.87% pinned |
+
+Result: the two systems agreed on two of three, and each found one the other ranked lower. One of Gemini's
+proposed fixes was wrong, and running it caught that. All 88 capstone tests that run without Streamlit pass
+with the stronger assertions.
+
+**Do the stronger tests catch what the old ones missed?** Two bugs were planted in a copy of `src/integration.py`
+and both versions of the two agreed tests were run against them (2026-12-10):
+
+| Planted bug | Old tests | Strengthened tests |
+|---|---|---|
+| Implied return over a 4-year horizon instead of 5 (`HORIZON_YEARS = 4`) | pass (the bug goes unnoticed) | `test_implied_return_rises_with_value` **fails** |
+| Hand-off with the NVIDIA view and its history swapped, so VTI moves the wrong way | pass (the bug goes unnoticed) | `test_handoff_is_material_it_changes_the_portfolio` **fails** |
+
+On the unplanted code both versions pass.
 
 ## 7. Limitations and what each does
 
@@ -286,9 +384,10 @@ returns, and the VXUS growth rate is a judgment, not a sourced figure.
 | Constant NVDA weight in VTI | Condition on the action; trigger "verified weight below about 1%" |
 | Implied-return conversion is a convention | Three cases bracket it; all three give the same weights at the verified 6.36% |
 | VTI/VXUS split was already unstable in Project 2 | The memo states the result as "less VTI" with a range, not a point |
+| A 30% equity fall costs 10.50% at the held weights (35% equity), past the 10% loss limit; Project 2's 40% equity cap did not contain it (Project 2 feedback) | Memo §5 trigger and committee ask 3: at 30% equity (70 / 0 / 0 / 15 / 15) the fall costs 9.0%; return estimate 3.14% forward vs 2.85% held |
 | Two risk-free rates | Test B failed; fixed in the integration layer (P1 cases rerun at DGS10). P1 as submitted still states 5.00%, reported by the test |
-| Desk drivers history-only until AI is admitted | Open claim #10; trigger in the memo; system rated "revise" |
-| VXUS not valued | Stated in the memo as what the system cannot establish |
+| AI drivers admitted for 18 of 22 desk stocks, but 12 of the 18 cite quotes that never discuss the margin they propose | Open claim #10; trigger in the memo; the action does not rest on them (VTI −2.03% with them, −2.24% without) |
+| VXUS valued forward with a judged 3% growth rate, not a sourced one | No mix passes M5 at 3%; one passes only near 5.4% growth. Sourcing it is a condition for moving the system back to revise (memo Part 2) |
 | Desk coverage (no banks, Visa) | 39.6% of VTI valued; the rest keeps its history |
 | AI analyst and event lab not yet run live (GenAI Studio down, 2026-12-08) | Code results, guards and fallbacks shown; AI text appears once the service answers and is then cached |
 | Event sizes (e.g. recession = growth −8 pp, margin −3 pp, ERP +1 pp) are judgments | Shown as an editable table; results are a stress view, not a forecast |
@@ -297,24 +396,69 @@ returns, and the VXUS growth rate is a judgment, not a sourced figure.
 
 ## 8. Cold run
 
-> **Run 1–2 by the build session (Claude Code), 2026-12-06, not by the student.** A fresh `git clone` into an
+> **Runs 1–2: automated cold runs by Claude Code, 2026-12-06, not by me.** A fresh `git clone` into an
 > empty folder, a clean environment (`env -i`: no `.env`, no `GENAI_API_KEY`, no `SEC_USER_AGENT`), README
-> commands only, Python 3.15.2 on macOS. The student's own cold run (or a partner's) is recorded below it.
+> commands only, Python 3.15.2 on macOS. My own cold run, by a person, is recorded below them.
 
 | Field | Run 1 (`ba20be8`…`ac737cb` state, before the fix) | Run 2 (`141c2e5`) |
 |---|---|---|
 | Command | `git clone …; python3 -m venv .venv && source .venv/bin/activate; pip install -r requirements.txt; python src/integration.py; python -m pytest -q tests; streamlit run app.py` | same |
-| First failure | No crash, but a **silent wrong result**: "AI drivers admitted for 0". The cache key includes the model name; with no `.env` the code defaulted to `llama3.1:latest`, while every cached answer was made with `llama3.3:70b`, so a stranger saw history-only values (look-through base −2.24% instead of −2.05%; TSLA's low case `nan`). Also found: the README's trailing `# comments` break the commands in an interactive zsh (the student hit this with pytest) | none: output identical to the developer machine, line for line |
+| First failure | No crash, but a **silent wrong result**: "AI drivers admitted for 0". The cache key includes the model name; with no `.env` the code defaulted to `llama3.1:latest`, while every cached answer was made with `llama3.3:70b`, so a stranger saw history-only values (look-through base −2.24% instead of −2.05%; TSLA's low case `nan`). Also found: the README's trailing `# comments` break the commands in an interactive zsh (I hit this with pytest) | none: output identical to the developer machine, line for line |
 | Elapsed time | 52 s (clone to app serving) | 50 s |
 | Where the result is | terminal output; app at localhost (HTTP 200) | same; 57 tests passed |
 | Fix pushed, or clean | `141c2e5`: default model = `llama3.3:70b` (also in `.env.example`); README commands without inline comments; regression test `test_a_fresh_clone_finds_the_cached_ai_answers` | clean |
 
-**Student's cold run (or partner's):**
+**My cold run (a person, not the AI):**
 
 | Field | Entry |
 |---|---|
-| Command | 2026-12-06, the student's Mac (macOS, Python 3.15.2), new folder `~/Desktop/capstone-coldrun`, no `.env`: `git clone https://github.com/Jesstran12/Capstone.git`, `python3 -m venv .venv`, `pip install -r requirements.txt`, `python src/integration.py`, `python -m pytest -q tests`, `streamlit run app.py` |
+| Command | 2026-12-06, my Mac (macOS, Python 3.15.2), new folder `~/Desktop/capstone-coldrun`, no `.env`: `git clone https://github.com/Jesstran12/Capstone.git`, `python3 -m venv .venv`, `pip install -r requirements.txt`, `python src/integration.py`, `python -m pytest -q tests`, `streamlit run app.py` |
 | First failure | None. (A first attempt ran in a leftover folder from an earlier clone, so the clone was refused and old code ran: 65 tests, no `src/`. It was discarded; the folder was deleted and the run repeated from a fresh clone.) |
 | Elapsed time | Not timed exactly: the app was up at 20:49:54, 3.5 minutes after the discarded attempt's app started (20:46:23), so the whole run took under 4 minutes; tests 17.17 s; packages came from pip's local cache |
 | Where the result is | Terminal: the NVDA hand-off, both cross-component tests, the 25-stock desk and the look-through (base VTI 12.51% → −2.03%; 60 / 0 / 0 / 0 / 40 PASS in every case); `76 passed`; app at http://localhost:8501 |
 | Fix pushed, or clean | Clean |
+
+## 9. Detail moved from the decision memo (2026-12-10)
+
+The memo was cut to two pages on 2026-12-10. Nothing in its recommendation changed; the detail below moved here.
+
+### Track record of the investment component (`python src/track_record.py`)
+
+Scope: Project 2's search and mandate check only, replayed at every month-end from 2023-11 to 2026-09 using
+prices to that month, then holding the chosen weights for the next 12 months. Project 1 and the desk cannot be
+replayed point-in-time without each month's filings, so this does not test them.
+
+| Measure | Result |
+|---|---|
+| Month-ends replayed | 35 |
+| A mix passing every rule existed | 24 of 35 (69%); none in 2023-11 to 2024-07 or 2025-03 to 2025-04 |
+| Holds with a full 12 months to score | 12 |
+| Of those, 12-month loss beyond the 10% limit | 0; worst 12-month result +7.80% |
+| Mean one-way turnover between consecutive passing months | 7.0% (largest 20.0%) |
+| Last month (2026-09) | 65 / 0 / 0 / 20 / 15, Project 2's answer as submitted |
+
+### Further triggers, and the full wording of the memo's
+
+| Trigger | Now | Action |
+|---|---|---|
+| Verified NVDA weight in VTI below about 1% | 6.36% (VTI N-PORT, period 30 Jun 2026, filed 28 Aug 2026); the 30 Sep report shows 7.15% but was filed 27 Nov 2026, after the as-of date | Project 2's original 65 / 0 / 0 / 20 / 15 |
+| Admitted AI drivers lift the desk's look-through VTI estimate to 10.5% or more (VTI re-enters at 10 points; at 12.5% the original weights return) | −2.03% (base), 18 of 22 admitted | Rerun the search |
+| Risk-free rate the system uses for NVDA differs from DGS10 by more than 25 bp | 0 bp (Project 1 as submitted: 26 bp) | Re-align before any decision use |
+| A 30% equity fall at the held 35% equity | Costs 10.50%; Project 2's 15% to 40% equity range did not contain it (at 40% it costs 12%) | At 70 / 0 / 0 / 15 / 15 it costs 9.0%; forward return 2.85% → 3.14%, past averages 6.54% → 6.10% |
+| NVIDIA 8-K Item 5.02 naming its CEO or CFO | Clear at 2026-09-30 (the July 5.02 is an EVP). Fired after the as-of date: 2026-11-12 Huang resigned, Kress interim CEO; 2026-11-23 Huang reinstated (guarded AI readings, 2026-12-06) | Committee reruns Project 1's low case before the next decision; no automatic change |
+
+### Further limits the memo summarises
+
+- **The mechanism in full.** NVDA returned 52.26% a year over Project 2's 58-month window; at its 6.36% weight it
+  supplied about 3.3 of VTI's 12.51 points. Replacing it with Project 1's view (−7.29%, −0.98%, +5.54%) cuts VTI
+  to 8.72% to 9.54%, and the search drops VTI; volatility rises from 5.29% to 6.15%.
+- **Calibration.** Prices imply a median equity risk premium of 1.61% against the desk's 4.42% (§5b, fix 2).
+  JPM and BAC, valued with an excess-return model, are below their prices but not in the look-through; Visa is
+  not valued.
+- **Conventions.** The NVDA weight in VTI is held constant over 2021 to 2026, which overstates its historical
+  contribution; the implied return assumes price converges to value over five years.
+- **Leadership shocks.** Project 1's three cases differ only in growth, margin, operating expenses and cost of
+  equity; no input models a change of chief executive. The system can only flag one through the 8-K trigger.
+- **Events.** The event lab's presets: a 100 bp rate rise lifts the held forward return from 2.85% to 3.41% (BIL
+  earns the higher rate); a recession lowers it to 2.27%; none reaches 6.5%. Event sizes are judgments.
+

@@ -1,0 +1,57 @@
+Visible executed output: `python src/integration.py`, then the forward valuation.
+Data as of 2026-09-30. Regenerate with `python scripts/make_output.py`; tests/test_output.py fails if this file is stale.
+
+Corporate side: NVDA $225.51 as of 2026-09-23 -> Do not initiate at this price; keep on watch (P1 cases rerun at the DGS10 risk-free rate 5.26%, +26 bp on every cost of equity)
+  (terminal reinvestment g / RONIC at RONIC 0.20, as on the desk: repair R1)
+  Low   value $  71.39  ke 13.3%  implied return -7.29% a year  [P1 terminal $78.39; terminal share 59.7% -> 55.7%]
+  Base  value $ 110.85  ke 12.3%  implied return -0.98% a year  [P1 terminal $120.43; terminal share 66.9% -> 64.0%]
+  High  value $ 167.96  ke 11.3%  implied return +5.54% a year  [P1 terminal $180.47; terminal share 73.1% -> 71.0%]
+
+NVDA history on P2's window: 52.26% a year (last close 2026-09-23); NVDA in VTI 6.36% (VTI N-PORT, period 2026-06-30, filed 2026-08-28); VTI history 12.51%
+  History only (Project 2 as submitted)    VTI 12.51%  65 / 0 / 0 / 20 / 15   PASS  NVDA look-through 1.27%
+  P1 Low case                              VTI  8.72%  60 / 0 / 0 / 0 / 40    PASS  NVDA look-through 0.00%
+  P1 Base case                             VTI  9.12%  60 / 0 / 0 / 0 / 40    PASS  NVDA look-through 0.00%
+  P1 High case                             VTI  9.54%  60 / 0 / 0 / 0 / 40    PASS  NVDA look-through 0.00%
+
+Contradiction: True | look-through 1.27% | low-case shock -68.3% costs the reserve -0.87% | verdict under low case PASS
+Shared rate: system uses 5.26% for NVDA vs DGS10 5.26% (2026-09-29) -> pass. P1 as submitted used 5.00% (gap 26 bp, FAIL); aligning moves its base value $123.93 -> $120.43
+
+Stock desk: VTI's largest holdings, AI drivers admitted for 18 (cached or live runs only)
+rev g = growth shift (pp, every year) the price needs; n/r = not reachable within +60 pp
+        mcap bn  VTI w    price    value     low    high  beta    ke  hist %  impl %  rev g
+NVDA       5546   6.36   228.38    53.53   38.48   73.27  1.78  13.1    52.5   -12.1  +44.0
+AAPL       4900   5.87   333.02    93.55   59.32  141.64  1.03   9.8    17.5   -12.6  +34.2
+GOOGL      4235   5.18   344.08    99.72   68.22  143.52  1.10  10.1    23.2   -11.8  +44.7
+MSFT       3819   3.83   512.90   270.07  185.82  394.73  0.98   9.6    12.5    -2.4  +20.0
+AMZN       2716   3.19   249.15    53.98   26.50   86.21  1.31  11.1    13.0   -15.3    n/r
+META       1861   1.71   725.18   243.14  165.30  352.34  1.12  10.2    26.3    -9.4  +38.7
+AVGO       1716   2.47   351.19    48.99   33.26   70.29  1.28  10.9    47.0   -21.7    n/r
+TSLA       1256   1.64   354.81    22.88   18.67   27.10  1.55  12.1    15.4   -30.1    n/r
+LLY        1034   1.40  1157.08   491.02  288.72  815.14  0.57   7.8    37.1    -8.0  +21.8
+AMD        1015   1.31   611.76    15.45    8.41   22.75  1.97  14.0    48.8   -38.1    n/r
+JPM         891   1.12   330.83   256.66  189.09  335.95  1.02   9.8    18.1     4.8    n/r
+WMT         829   0.69   103.92    37.33    2.32   82.38  0.69   8.3    18.7   -10.2  +44.1
+XOM         679   0.78   162.75   156.99   78.19  285.20  0.42   7.1    24.3     6.4   +0.9
+JNJ         646   0.84   264.74   158.04   87.81  273.76  0.46   7.3    12.5    -2.5  +12.1
+MA          487   0.56   551.47   322.95  211.75  490.44  0.84   9.0    13.7    -1.2  +13.5
+PLTR        480   0.35   187.05     6.61    4.90    8.67  1.42  11.5    70.9   -37.2    n/r
+ABBV        463   0.61   261.59   144.56   71.48  264.75  0.46   7.3    19.6    -3.9  +12.6
+ORCL        412   0.35   137.30    45.20   36.21   57.27  1.47  11.7    19.3    -8.2    n/r
+COST        405   0.57   910.34   245.70   36.73  493.92  0.91   9.3    13.4   -13.8  +53.5
+BAC         397   0.50    54.43    36.85   22.32   52.70  1.13  10.3     7.9     2.8    n/r
+PG          351   0.47   145.28   116.54   65.81  195.36  0.56   7.8     1.8     3.4   +5.5
+UNH         333   0.52   367.08   659.07  252.01 1208.21  0.69   8.3     1.9    20.7  -12.7
+NFLX        297   0.42    69.58    38.69   25.41   56.24  1.39  11.4    13.2     0.3  +15.9
+HD          283   0.49   284.49   162.63   63.94  288.26  0.99   9.6    -4.1    -0.9  +12.4
+V      not covered: no total share count in XBRL (multi-class shares reported only by class)
+  Look-through Low : 39.6% of VTI valued; VTI 12.51% -> -4.75%; 60 / 0 / 0 / 0 / 40 PASS
+  Look-through Base: 39.6% of VTI valued; VTI 12.51% -> -2.03%; 60 / 0 / 0 / 0 / 40 PASS
+  Look-through High: 39.6% of VTI valued; VTI 12.51% -> 0.38%; 60 / 0 / 0 / 0 / 40 PASS
+
+Forward valuation of both equity funds (the decision: defer)
+  VTI, desk look-through (base): -2.03%
+  VXUS: trailing dividend yield 2.59% + growth 3% = 5.59%  (history 10.75%)
+  Mandate search with both funds forward: no mix passes
+  Best mix under the 70% equity cap, BIL 30 / VXUS 70: return estimate 5.03% against the 6.5% objective
+  Held portfolio (Project 2), 65 / 0 / 0 / 20 / 15: return estimate 2.85%, verdict FAIL: M5
+  Held portfolio with VTI forward and VXUS on its history: return estimate 3.63%, verdict FAIL: M5

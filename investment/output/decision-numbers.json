@@ -944,10 +944,10 @@
       "runs": 1000,
       "seed": 43900,
       "actual": 2.12,
-      "median": 4.1,
-      "p05": -1.6,
+      "median": 4.0,
+      "p05": -1.66,
       "p95": 9.87,
-      "share_at_least_actual": 69.4
+      "share_at_least_actual": 71.0
     },
     "cost_sensitivity": [
       {
