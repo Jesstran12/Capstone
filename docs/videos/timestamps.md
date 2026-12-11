@@ -11,11 +11,12 @@ URL: <https://youtu.be/-seR0SEAZ4c> · Title: Capstone Video 1 · Duration: 5:31
 | Required element | Starts at |
 |---|---|
 | The two statements (AI announcement; education, not investment advice) | 0:00 |
-| How I built it with AI (what I asked for, the rule that code decides) | FILL IN |
-| AI mistakes I caught and how | FILL IN |
-| The load-bearing AI call and its guard | FILL IN |
-| The AI output I challenged, and why it was rejected | FILL IN |
-| How my thinking changed | FILL IN |
+| How I built it with AI (what I asked for, the rule that code decides) | 1:06 |
+| AI mistakes I caught and how | 1:35 |
+| The load-bearing AI call and its guard | 2:45 |
+| The AI output I challenged, and why it was rejected | 3:28 |
+| A second AI checking the first (Gemini review of the tests) | 4:13 |
+| How my thinking changed | 4:37 |
 
 ## 2. Video 2: codebase walkthrough (limit 10:00)
 
@@ -24,12 +25,13 @@ URL: <https://youtu.be/27BztdKDKpI> · Title: Capstone Video 2 · Duration: 9:30
 | Required element | Starts at |
 |---|---|
 | The two statements | 0:00 |
-| Architecture and data flow | FILL IN |
-| Key files and functions | FILL IN |
-| Financial logic | FILL IN |
-| How a clean user reproduces the output | FILL IN |
-| The changed-input test on the highest-risk claim (Locked Changed-Input Record) | FILL IN |
-| One failure mode or unresolved risk | FILL IN |
+| Architecture and data flow | 0:33 |
+| Key files and functions (integration.py 2:34, market_data.py 3:43, stock_valuation.py 4:09, fund_forward.py 5:03, ai_desk.py 5:37) | 2:34 |
+| Financial logic (hand-off to expected return, desk valuation, forward valuation) | 2:44 |
+| How a clean user reproduces the output | 1:29 |
+| Tests, including the second-AI review | 6:10 |
+| The changed-input test on the highest-risk claim (Locked Changed-Input Record) | 7:22 |
+| One failure mode or unresolved risk | 9:03 |
 
 ## 3. Video 3: committee presentation (limit 8:00)
 

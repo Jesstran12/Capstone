@@ -1,6 +1,82 @@
-Transcript, Capstone Video 1 (https://youtu.be/-seR0SEAZ4c)
+Transcript, Capstone Video 1: how I built it with AI
+https://youtu.be/-seR0SEAZ4c (Unlisted, 5:31)
 
-PENDING. YouTube's automatic captions for this video were still processing when the project was
-submitted (2026-12-10, about 11:20 PM Eastern; the video was uploaded the same evening). This file
-will be replaced with that caption transcript, corrected for tickers, names and numbers against the
-recording, as soon as YouTube produces it. Until then, the video itself is the record.
+Source: YouTube's automatic captions, downloaded 2026-12-10. Corrected against the recording for
+names, tickers and numbers the captions misheard (for example "clock code" -> Claude Code,
+"geni studio" -> GenAI Studio, "value and media" -> valued NVIDIA, "VSUS"/"visas" -> VXUS,
+"reverse" -> reserve). Filler words ("um", "uh") removed; otherwise the words are as spoken.
+Times are where each part starts in the recording.
+
+[0:00] The two statements
+
+Hi everyone, my name is Jess and today is the first video for my capstone project. So I used
+Claude Code, specifically the Fable 5.2 model, to write most of the system's code and tests and to
+draft the documents, including where I had to give it my own inputs and ideas first, of course. And
+inside the system, Purdue GenAI Studio reads company filings and my code checks everything it
+returns. Google Gemini reviewed the AI-written tests as a second check. And the analysis and the
+decisions are mine. This is for educational purposes rather than investment advice: a course
+project on a hypothetical client.
+
+[0:37] What I set out to build
+
+So let me walk through my decision table here on my README. So my capstone joins two projects that
+never talked to each other before. Project 1 valued NVIDIA with a full three-statement model and
+said don't buy it at $225, while Project 2 managed a hypothetical scholarship reserve called
+Riverbend against seven mandate rules, and it held VTI, where NVIDIA owned the most proportion in
+it. So the reserve already owned what my analysis said not to buy.
+
+[1:06] How I worked with the AI
+
+And then for the commit history. So a little bit about the commit history, to kind of show how I
+used AI in my projects. So I worked with Claude Code, an AI coding agent. I gave it both projects
+and the capstone requirements and asked what was missing. Then I set one rule for everything we
+built: AI reads and proposes, but code decides, and I check before anything counts. Every step is
+committed, so the history shows what changed and when.
+
+[1:35] Mistakes I caught
+
+And then let's go to the mistakes that I caught. So as you can see here, let me go through. So
+here's what AI did well, where it struggled, and what I checked myself, where I was able to find
+errors. So working with AI meant checking it constantly. Its first valuation engine said Amazon was
+worth $12, because it treated 2025's AI spending as permanent. I pushed back, and reinvestment now
+follows growth. Its first share counts made Mastercard a $68 billion company, so we switched to
+diluted shares, as in Project 1. And it proposed a 6.5% weight for NVIDIA inside VTI; Vanguard's
+own filing says 6.36%, so the system uses the filing. And a fresh clone once silently used none of
+the cached AI answers because a model name didn't match, and I only found that by running it the
+way a stranger would. A test now guards it, if any mistake like this pops up.
+
+[2:45] The AI inside the system
+
+And then for the AI desk, how the AI works in the system. So inside the system, at this part,
+GenAI Studio reads each company's 10-K and proposes growth and margin. That's work my code can't
+do: the wording changes every year. But its quotes must appear word for word in the filing, and
+every number must come from the filing itself, or the proposal is refused. And in the live batch,
+the guard refused a 40% margin for Costco against a filed 3.3 to 3.8%, and an investor memo with a
+number nobody had printed.
+
+[3:28] The output I challenged
+
+And then let's talk about the output that I challenged. So let's go back to the validation and AI
+use here. So this is the part, my documented case, the one the guard did not catch. The December
+5th morning note passed because every number in it was on the page. I read it line by line against
+that page, and it called rule M3 close to breaking when M3 had 56 points of room. It missed M5, the
+one only 0.04 points from failing, and it left out the fired NVIDIA CEO trigger. I rejected it, and
+the code now refuses any note that skips a fired trigger or the rule with the least room.
+
+[4:13] A second AI checking the first
+
+For the second AI checking: so at this part, part 6 here, Claude wrote most of the tests, so I had
+Gemini review them, and the two agreed on two weak tests. One of the Gemini fixes would have failed
+on correct code, which I only knew because I ran it myself. And I strengthened the tests and
+planted a bug to prove the old ones missed it.
+
+[4:37] How my thinking changed
+
+And then finally, how my thinking changed. The biggest change in my thinking came from a test I set
+myself. The system first said move the reserve to 60% bills and 40% international stocks. It passed
+by 0.04 points, but only because VXUS was valued on its past while VTI was valued forward. So I
+wrote down before testing it: if VXUS is valued the same way and nothing passes, defer. AI built the
+forward valuation, and nothing passed, so I deferred as well. And what I learned here is that AI
+let me build far more than I could alone myself, but every result I trust came from refusing an
+output until I could check it myself. And the guard checks numbers, not the conclusions, and that
+part stays as my own job. And thank you for listening.

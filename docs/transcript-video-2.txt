@@ -1,6 +1,124 @@
-Transcript, Capstone Video 2 (https://youtu.be/27BztdKDKpI)
+Transcript, Capstone Video 2: codebase walkthrough
+https://youtu.be/27BztdKDKpI (Unlisted, 9:30)
 
-PENDING. YouTube's automatic captions for this video were still processing when the project was
-submitted (2026-12-10, about 11:20 PM Eastern; the video was uploaded the same evening). This file
-will be replaced with that caption transcript, corrected for tickers, names and numbers against the
-recording, as soon as YouTube produces it. Until then, the video itself is the record.
+Source: YouTube's automatic captions, downloaded 2026-12-10. Corrected against the recording for
+names, tickers, file names and numbers the captions misheard (for example "clock code" -> Claude
+Code, "NBDS"/"and video" -> NVIDIA's, "BTI" -> VTI, "Visas"/"Vixas"/"VIXA's" -> VXUS, "hashtag" ->
+Nasdaq, "log change input record" -> Locked Changed-Input Record, "89% pass" -> 89 passed,
+"117 ... 237" -> Project 1's 17 and Project 2's 37, "0 9 points" -> 0.09 points). Filler words
+("um", "uh") removed; otherwise the words are as spoken, including where I corrected myself.
+Times are where each part starts in the recording.
+
+[0:00] The two statements
+
+Hi everyone, my name is Jess and today's the second video for my capstone project. So I used Claude
+Code, from Anthropic, specifically the model Fable 5.2, to help me with most of the system's code
+and tests, and also to draft the documents. Inside the system, Purdue GenAI Studio reads filings and
+my code checks everything it returns. Google Gemini reviewed the AI-written tests as a second check.
+And the analysis and the decisions are mine. This is for educational purposes rather than
+investment advice.
+
+[0:33] Architecture and data flow
+
+And let's deep dive into the project's architecture itself. So as you can see here from the
+diagram: three layers, one folder each. So corporate is Project 1's NVIDIA engine, which contains a
+three-statement pro forma and an FCFF DCF. And then the investment folder is Project 2's; it
+contains its mandate engine, the seven rules and the constrained search for the lowest-risk mix
+that passes them. And then src, which is source, is the capstone itself, which contains the
+integration layer, a stock desk, the Morning Book and the analyst tools. The data flows one way:
+filings and prices become values, then values become expected returns, and lastly expected returns
+go into the mandate search.
+
+[1:29] How a stranger reproduces it
+
+So how to reproduce it? Okay, let's just go to our terminal here and I'll type in this line. As you
+can see here, it generates the output. And a stranger follows the README: check Python is 3.12 or
+later, make an environment, install the pinned packages and then run one command, the one that I
+just typed in. And everything is cached, so it runs offline and also point in time as well, so
+nothing filed or priced after September 30th, 2026, which was when I first started my Project 1.
+And then you don't even have to run it every time. The output is committed in
+output/integration-run.txt, which is here, and a test fails if that file goes stale.
+
+[2:34] The hand-off (src/integration.py)
+
+And then moving on next, let me just type in to line 98 in the file here. As you can see, the
+material input is NVIDIA's value turned into an expected return: the cost of equity plus the price
+closing the gap to value over five years. And two repairs make it consistent. The risk-free rate is
+the 10-year Treasury the portfolio already holds, 5.26%, not Project 1's 5% convention anymore. And
+the cross-component test caught that 26 basis point gap. And the terminal value uses the desk's
+rule, which is reinvestment equals growth over return on new capital. And the base value now is
+$110.90 -- $110.85 -- against a $225.51 price that I initially had when I first started the project.
+
+[3:43] Point-in-time data (src/market_data.py)
+
+And then let's move next to the market data itself. So let's go to line 59 here, the N-PORT
+filings. So NVIDIA's weight inside VTI comes from data, which is Vanguard's June 30th holdings
+report, the latest filed before the as-of date; it puts it at 6.36%. And the September report was
+filed in November, after the as-of date, so it's only a cross-check.
+
+[4:09] The desk (src/stock_valuation.py)
+
+And then moving on next to the stock valuation file here. I'll go down to line 255 here. So the
+desk values 22 of VTI's largest companies, about 40% of the fund, from SEC filings made by September
+30th. Free cash flow is revenue times margin after tax, less stock compensation, less the capital
+needed to grow at each company's own sales-to-capital ratio. Then CAPM, three cases and a reverse
+DCF. Look-through swaps each stock's past return inside VTI for its implied return, weighted by its
+VTI weight, and then reruns Project 2's search. VTI's estimate goes from 12.51% to about minus 2%.
+
+[5:03] The decision code (src/fund_forward.py)
+
+And then moving next is the fund forward file here, at line 35. As you can see here, this is the
+code the decision rests on. So VXUS gets the same forward treatment as VTI: a dividend yield from
+the data, 2.59%, plus 3% growth, so 5.59%. With both equity funds forward, the search finds no mix
+that passes the 6.5% objective, and the best under the 70% equity cap is 5.03%. That's why the
+recommendation is defer.
+
+[5:37] The load-bearing AI call (src/ai_desk.py)
+
+Moving next to the AI desk. So the AI component here, which essentially means, as you can see
+here: GenAI Studio reads each 10-K's management discussion and proposes growth and a margin. Code
+checks that every quote appears word for word, that every number is in the filing, and that the
+values sit inside bounds tied to the filed history. Only an admitted proposal replaces the default,
+and 18 of 22 were admitted. Okay.
+
+[6:10] Tests
+
+And then I also just ran a test right here. Let me just kind of copy paste that. Oh, there's no --
+So, as you can see here, 89 passed, plus Project 1's 17 and Project 2's 37. They include a
+valuation worked by hand, point-in-time checks and guards fed invented quotes. Two new ones check
+the inputs against a second source: my hand-copied Yahoo prices match Nasdaq exactly on September
+30th, and Project 1's hand-typed NVIDIA figures match SEC's data to the dollar. And obviously I used
+AI to kind of double check on that, to avoid human error.
+
+[6:57] A second AI checking the tests (tests/test_integration.py)
+
+And then for the -- oh, for the integration tests I want to go here. So Claude wrote most of the
+tests, and so I had Gemini review them as a second source. This one -- they agreed on two weak
+ones. This one only checked that the low case was below the high case, and I pinned the values and
+planted a bug inside of it, a 4-year horizon instead of five. The old test passed it, while the new
+one fails.
+
+[7:22] The changed-input test on the highest-risk claim
+
+And then let me just do a quick check here. So as you can see here, I'll just run each of them.
+So the highest-risk claim is that no mix passes on forward estimates, because it rests on a judged
+3% growth for VXUS. So that's where I put a Locked Changed-Input Record here. I wrote the
+predictions with AI off and committed and pushed it before running anything: VXUS growth from 3% to
+4% here. And I predicted VXUS would go up to about 6.59%, the best mix to about 5.73%, the held mix
+to about 3%, and still no mix would pass. All four matched, and the decision held. VXUS alone clears
+6.5%, but the 70% equity cap stops any mix from getting there. So the defer does not rest on just
+the 3%.
+
+[8:32] The earlier Locked records
+
+Two -- and then moving next to the actual outputs. So two earlier records tested the valuation.
+Cutting return on new capital from 20% to 10% lowered NVIDIA's desk value 10.9%, as I predicted,
+but VTI moved for a different reason than I gave. That gap became repair R1, with its own Locked
+prediction: value fell 8% and VTI moved only 0.09 points, because NVIDIA is 6.36% of the fund.
+
+[9:03] One failure mode
+
+And then lastly, the main failure mode here is the guards check facts, not judgment. 12 of the 18
+admitted proposals cite quotes that never discuss the margin they propose, and the guard admitted a
+morning note that misread the page. And the app also flags both, but an analyst still has to judge
+them, overall and after all. And the third video will be the app itself.
