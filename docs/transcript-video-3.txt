@@ -1,6 +1,110 @@
-Transcript, Capstone Video 3 (https://youtu.be/O822jaDtPeM)
+Transcript, Capstone Video 3: committee presentation
+https://youtu.be/O822jaDtPeM (Unlisted, 7:47)
 
-PENDING. YouTube's automatic captions for this video were still processing when the project was
-submitted (2026-12-10, about 11:20 PM Eastern; the video was uploaded the same evening). This file
-will be replaced with that caption transcript, corrected for tickers, names and numbers against the
-recording, as soon as YouTube produces it. Until then, the video itself is the record.
+Source: YouTube's automatic captions, downloaded 2026-12-10. Corrected against the recording for
+names, tickers and numbers the captions misheard (for example "clock code" -> Claude Code,
+"geni studio" -> GenAI Studio, "Visas"/"VIX" -> VXUS, "XM mobile" -> ExxonMobil, "community" ->
+committee, "Sugar has fired" -> one trigger has fired, "Jensen Hang" -> Jensen Huang, "04 points"
+-> 0.04 points, "12% 51%" -> 12.51%). Filler words ("um", "uh") removed; otherwise the words are as
+spoken, including where I corrected myself. Two figures I said differently from the record are
+marked [sic] with the correct figure. Times are where each part starts in the recording.
+
+[0:00] The system running live, with the two statements
+
+Hi everyone, my name is Jess and this is video three for my capstone project. As you can see on the
+screen here, this is my system running live. I used Claude Code to build it, Purdue GenAI Studio
+reads filings inside, and Gemini reviewed the tests. My code checks every AI output. The analysis
+and the decisions are still mine. This is for educational purposes rather than investment advice:
+a course project on a hypothetical client.
+
+[0:21] The decision and recommendation
+
+And let's just kick right off to it. So as you can see here from the tabs, there are seven tabs. So
+let's start with the first one right here. So I'm asking the committee to make two decisions: what
+Riverbend should hold, and whether this system is fit to support that decision. On both, my
+recommendation is to defer. Hold Project 2's weights of 65% Treasury bills, 25% [sic: 20%] VTI and
+15% VXUS. No direct NVIDIA position at all. And ask whether the 6.5% objective is still achievable,
+as on forward estimates no mix of our five funds is able to achieve that.
+
+[0:58] Evidence: the stocks and the portfolio
+
+And then moving next to the stock desk right here. So here, as you can see here, the desk valued 22
+of the largest US companies in VTI, about 40% of the fund, from their filings. On their own filed
+history, every one is worth less than its price. With the growth and margins the AI proposed and
+the guard admitted, only ExxonMobil, Procter & Gamble, UnitedHealth and Netflix offer a positive
+expected return. And then, as you can see here, VTI's goes from 12.51% to negative 2.03%. And then
+going back to our first tab, as you can see here, the best mix, forward estimates, 5.03%. Feed those
+values into the portfolio and VTI's expected return falls from 12.51% to about minus 2%. The search
+then picks 60% bills and 40% VXUS, and it passes, but by only 0.04 points, in only 51% of the
+resampled histories, and only because VXUS was still valued on its past 10.75%. Valued the same way
+as VTI, VXUS returns 5.59% and no mix passes; the best reaches, here, 5.03%. I set that test before
+I saw the results, and I checked that it isn't fragile at all: at 4% growth for VXUS instead of 3%,
+still no mix passes at all.
+
+[2:29] NVIDIA, and what the system caught
+
+And then moving next to the second tab right here, as you can see, for NVIDIA. So NVIDIA is the
+reserve's largest single exposure through VTI right now. My Project 1 model, at the portfolio's
+Treasury rate, values it at $111 against a $225.51 price. The call stands: don't initiate anything.
+Joining the projects caught three things. First, the reserve already held the stock my analysis
+says not to buy, 1.27% of it through VTI. Second, my two projects used risk-free rates 26 basis
+points apart. And lastly, my Project 1's terminal value implied a 118% return on new capital. All
+three are fixed, and none changes the call.
+
+[3:23] Assumptions and scenarios
+
+And then moving next to the projection tab right here. I really like this one, because you can just
+kind of play around with your -- let me change it here -- and the numbers just kind of move up and
+change based on your inputs. So over five years on forward estimates, the $5 million reserve ends
+near $4.67 million after its payouts, against $5.59 million on the objective path. A 100 basis
+point rate rise lifts Riverbend's return from 2.85% to 3.41%, because most of it sits in bills. A
+recession takes it to 2.27%. No event I tested reaches our objective of 6.5%, right here. And then
+for the market labs, I also built AI tools right here, where you just kind of test different market
+events and how they would impact your portfolio. While it runs, let me just go to the next tab. Oh,
+as you can see here, it's like a chat box. So every time you just type in, it gives all the
+assumptions right here, and also the sources, by Purdue GenAI Studio.
+
+[4:45] Risks and triggers
+
+So moving on to the risks and triggers side. So a 30% equity fall: the main risk in holding these
+weights. A 30% fall in equities would cost the reserve 10.5%, just past our 10% loss limit. If the
+committee holds that limit as a hard line, I will cut equity to 30%: 70% bills and 50% [sic: 15%] VTI,
+15% VXUS. And the same fall then costs 9%, and on
+forward estimates the return actually rises, from 2.85% to 3.14%, because VTI's forward estimate is
+negative. If the portfolio loses more than 10% over 12 months -- [sentence not finished].
+
+[5:25] A trigger that has fired: the Morning Book
+
+And so let's go to the Morning Book itself. What I'm trying to build here is where an analyst or
+investor would want to see, first thing in the morning, a summary of what's going on in their
+portfolio or even the market itself. Since the as-of date, one trigger has fired. NVIDIA's CEO,
+Jensen Huang, resigned on November 12th and was reinstated on November 23rd. Code reads that from
+SEC filings, and the action is a committee review of Project 1's low case before the next decision.
+And then you can also, as of here, just change the date, and then everything will be updated,
+including the news itself as well.
+
+[6:06] What the system cannot establish
+
+And then what the system cannot establish. So: what VXUS will earn, because its growth rate is a
+judgment; what the bond funds will earn, because they are still estimated from past returns; and
+the AI's judgment as well, because 12 of the 18 admitted proposals cite quotes that never discuss
+the margin they propose. The system moves back to revise once you answer the objective question,
+the bond funds are valued forward, and VXUS's growth rate is sourced.
+
+[6:33] The AI analyst
+
+And then let me just -- and so, let's just say you use the chat box. For example, if you look at MU,
+it will pull MU's figures back from its filing, to see the comparison when you add it or not, and
+whether it passes every rule. And so no -- that's just kind of a reason why you shouldn't add it.
+There's also a button for you to add that stock straight into your portfolio if you want it. Let's
+just say you want to compare two stocks and play around. It also helps a lot in time saving and
+efficiency, especially with market research. So that's the whole point of the AI analyst, the
+What-If Lab and the Event Lab: for users to play around with it.
+
+[7:15] Committee ask
+
+And then lastly, my ask for the committee. First, defer the action: hold Project 2's weights, and
+decide whether to lower the objective, widen the menu, or accept a target the forward estimates say
+is unlikely. Second, rule the system defer until those three conditions are met. Third, tell me
+whether 10% is a line never to be crossed. And if it is, approve cutting equity to 30%, and I will
+definitely make the changes to my app. And thank you for listening.

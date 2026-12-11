@@ -40,8 +40,8 @@ URL: <https://youtu.be/O822jaDtPeM> · Title: Capstone Video 3 · Duration: 7:47
 | Required element | Starts at |
 |---|---|
 | The system running live, with the two statements | 0:00 |
-| The decision and recommendation, with the range | FILL IN |
-| Evidence | FILL IN |
-| Assumptions and what the system cannot establish | FILL IN |
-| Risks and triggers | FILL IN |
-| Committee ask | FILL IN |
+| The decision and recommendation, with the range | 0:21 |
+| Evidence (stock desk and portfolio 0:58; NVIDIA and what the system caught 2:29) | 0:58 |
+| Assumptions and what the system cannot establish (scenarios 3:23; cannot establish 6:06) | 3:23 |
+| Risks and triggers (30% equity fall 4:45; fired NVIDIA CEO trigger 5:25) | 4:45 |
+| Committee ask | 7:15 |

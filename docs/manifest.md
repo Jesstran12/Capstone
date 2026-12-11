@@ -58,14 +58,14 @@ launch-post draft and the AI-component pointer. Editions A and B are not submitt
 - [x] NVDA weight in VTI verified (Vanguard's SEC N-PORT filings: 30 Jun for the decision, 30 Sep as cross-check)
 - [x] Final two-part recommendation written in the memo
 - [x] Cold run from a fresh clone recorded (two automated runs, my own run and a classmate's, §8)
-- [ ] Videos Unlisted or Public, face on camera, transcripts enabled
+- [x] Videos Unlisted or Public, face on camera, transcripts enabled
 - [x] Repair R1 (one NVDA terminal assumption) done, with a second Locked prediction committed before its run; result written
 - [x] Repair R2: Vanguard VTI holdings file committed in `data/market/`, `NVDA_IN_VTI` replaced
 - [x] App opens on a Start here box with the tabs in story order (Decision first, Morning Book last); opens offline at 2026-09-30; every unskipped test passes
 - [x] Track-record table in the memo, with its scope (investment component only) stated
 - [x] Any piece still a skeleton is labelled as such in the README, or removed
 - [x] Each video's real duration under its limit: 5:31, 9:30, 7:47 (limits 6:00, 10:00, 8:00)
-- [ ] `docs/videos/timestamps.md`: every FILL IN replaced with the time in the uploaded recording
-- [ ] `docs/transcript-video-1.txt`, `-2.txt`, `-3.txt` committed, corrected for tickers, names and numbers, and each opens from its manifest link
-- [ ] No FILL IN left in this manifest (submitted commit, video URLs, titles, durations, access confirmation)
+- [x] `docs/videos/timestamps.md`: every FILL IN replaced with the time in the uploaded recording
+- [x] `docs/transcript-video-1.txt`, `-2.txt`, `-3.txt` committed, corrected for tickers, names and numbers, and each opens from its manifest link
+- [x] No FILL IN left in this manifest (submitted commit, video URLs, titles, durations, access confirmation)
 - [ ] Same `.md` files attached on Brightspace
