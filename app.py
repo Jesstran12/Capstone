@@ -39,7 +39,8 @@ with st.container(border=True):
         "**historical average** is shown only for comparison. Data are frozen at 30 Sep 2026; the sidebar date "
         "moves only the monitoring and the suggestions.")
 st.caption("**AI use.** Built with Claude Code (Anthropic). Inside the app, Purdue GenAI Studio reads filings and "
-           "proposes inputs; code checks every output and makes every decision. The analysis and the decision are mine. "
+           "proposes inputs; code checks every output and makes every decision. Google Gemini reviewed the AI-written "
+           "tests. The analysis and the decision are mine. "
            "**Education, not investment advice:** a FIN 43900 course project on a hypothetical client.")
 
 
@@ -808,10 +809,12 @@ with t_lab:
                    "portfolio. If GenAI Studio is down, code matches a preset. Judgments, not forecasts.")
         ev_l, ev_r = st.columns([1.15, 1])
         with ev_l:
-            box_e = st.container(height=300, border=True)
+            # short while empty, so the input just below stays in view; taller once there is a conversation
+            box_e = st.container(height=300 if ss_e.ev_chat else 110, border=True)
             with box_e:
                 if not ss_e.ev_chat:
-                    st.caption("Ask about an event below, or pick a preset on the right.")
+                    st.caption("The answer appears here. **Type your question in the box just below ⬇**, "
+                               "or pick a preset on the right.")
                 for m_ in ss_e.ev_chat:
                     with st.chat_message(m_["role"]):
                         st.markdown(m_["text"])
@@ -1139,11 +1142,12 @@ with t_ai:
                        "shows the code's results (earnings filing, valuation, mandate comparison) without the AI "
                        "reading and explanation, instead of waiting. Answers read before still appear from the cache.",
                        icon=":material/cloud_off:")
-        box = st.container(height=640, border=True)
+        # short while empty, so the input just below stays in view; tall once there is a conversation to scroll
+        box = st.container(height=640 if (ss.chat or ss.get("pending")) else 110, border=True)
         with box:
             if not ss.chat:
-                st.caption("Type a ticker below, or press Look at on a suggestion. The answer (earnings release, "
-                           "comparison, Add button) appears here; scroll inside this box.")
+                st.caption("The answer (earnings release, comparison, Add button) appears here. **Type a ticker or a "
+                           "question in the box just below ⬇**, or press Look at on a suggestion.")
             for i_, m_ in enumerate(ss.chat):
                 with st.chat_message(m_["role"]):
                     render(m_, i_)

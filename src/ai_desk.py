@@ -43,6 +43,23 @@ _DOWN = {"until": 0.0, "why": ""}     # after a failed call, skip live calls for
 DOWN_FOR = 600                        # seconds
 
 
+def short_reason(err):
+    """A readable reason for a failed AI call, never cut off mid-word (shown on screen)."""
+    s = str(err)
+    low = s.lower()
+    if "skipped" in low:
+        return "GenAI Studio did not answer a moment ago; showing the code's results"
+    if "timed out" in low or "timeout" in low:
+        return "GenAI Studio timed out"
+    if "504" in s or "gateway" in low:
+        return "GenAI Studio gateway timeout (504)"
+    if "401" in s or "403" in s:
+        return "GenAI Studio refused the API key"
+    if "GENAI_API_KEY" in s:
+        return "no GenAI Studio API key set"
+    return s if len(s) <= 80 else s[:77].rsplit(" ", 1)[0] + "..."
+
+
 def service_down():
     """Reason the AI service was marked down, or None."""
     import time

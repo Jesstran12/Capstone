@@ -220,7 +220,7 @@ def interpret(text, live=None, timeout=45):
         r = ad.ask("event", INTERPRET_SYSTEM, f"QUESTION: {text}", live=live, timeout=timeout)
         raw = r.get("raw")
     except Exception as err:
-        raw, r = None, {"status": f"AI service unavailable ({str(err)[:50]})"}
+        raw, r = None, {"status": f"AI service unavailable ({ad.short_reason(err)})"}
     if raw:
         try:
             m = re.search(r"\{.*\}", raw, re.S)
@@ -233,7 +233,7 @@ def interpret(text, live=None, timeout=45):
                         "status": "admitted", "problems": []}
             fallback_reason = "; ".join(probs) or "the AI moved no input"
         except Exception as err:
-            fallback_reason = f"unparseable AI answer ({str(err)[:40]})"
+            fallback_reason = f"unparseable AI answer ({ad.short_reason(err)})"
     else:
         fallback_reason = r.get("status", "no AI answer")
     name, params = _code_match(text)
@@ -255,7 +255,7 @@ def exposure(ticker, event_name, live=None, timeout=45):
     try:
         r = ad.ask("exposure", system, f"EVENT: {event_name}\n\nMD&A:\n<<<\n{text}\n>>>", live=live, timeout=timeout)
     except Exception as err:
-        return {"status": f"AI service unavailable ({str(err)[:50]})"}
+        return {"status": f"AI service unavailable ({ad.short_reason(err)})"}
     if not r.get("raw"):
         return {"status": r.get("status")}
     try:
@@ -291,7 +291,7 @@ def explain(facts, live=None, timeout=45):
     try:
         r = ad.ask("event_explain", system, f"FACTS:\n{facts}", live=live, timeout=timeout)
     except Exception as err:
-        return {"text": None, "status": f"AI service unavailable ({str(err)[:50]})"}
+        return {"text": None, "status": f"AI service unavailable ({ad.short_reason(err)})"}
     if not r.get("raw"):
         return {"text": None, "status": r.get("status")}
     bad = ad.unsupported_numbers(r["raw"], facts)

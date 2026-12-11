@@ -418,6 +418,19 @@ On the unplanted code both versions pass.
 | Where the result is | Terminal: the NVDA hand-off, both cross-component tests, the 25-stock desk and the look-through (base VTI 12.51% → −2.03%; 60 / 0 / 0 / 0 / 40 PASS in every case); `76 passed`; app at http://localhost:8501 |
 | Fix pushed, or clean | Clean |
 
+**Classmate's cold run (a second person, not the AI):**
+
+| Field | Entry |
+|---|---|
+| Who and when | Alina Mato, a classmate in FIN 43900, 2026-12-10, on her own MacBook Air (Apple Silicon), macOS, Python 3.14.7 |
+| Version run | `main` at `745d190`, the commit pushed that morning |
+| Command | In a new, empty folder under `~/Documents`: `git clone https://github.com/Jesstran12/Capstone.git`, `cd Capstone`, `python3 -m venv .venv && source .venv/bin/activate`, `pip install -r requirements.txt`, `python src/integration.py`, `python -m pytest -q tests`, `streamlit run app.py` |
+| First failure | None |
+| Elapsed time | About 5 minutes from cloning to the app opening (her estimate) |
+| Where the result is | Terminal and the app at localhost. She did not report the test count or the "Look-through Base" line; on the same commit the line reads `Look-through Base: 39.6% of VTI valued; VTI 12.51% -> -2.03%; 60 / 0 / 0 / 0 / 40 PASS` |
+| Help used | None from me. She disclosed that ChatGPT organized the README's commands for her and suggested a separate test folder; the commands she ran are the README's own |
+| Fix pushed, or clean | Clean |
+
 ## 9. Detail moved from the decision memo (2026-12-10)
 
 The memo was cut to two pages on 2026-12-10. Nothing in its recommendation changed; the detail below moved here.

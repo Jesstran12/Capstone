@@ -286,7 +286,7 @@ def read_earnings(rel, live=None):
     try:
         r = ad.ask("earn", EARN_SYSTEM, prompt, live=live, timeout=CHAT_TIMEOUT)
     except Exception as err:          # GenAI Studio down or slow: say so, never crash the chat
-        return {"status": f"AI service unavailable ({str(err)[:60]})", "facts": None, "problems": []}
+        return {"status": f"AI service unavailable ({ad.short_reason(err)})", "facts": None, "problems": []}
     if r.get("raw") is None:
         return {"status": r["status"], "facts": None, "problems": []}
     try:
@@ -341,7 +341,7 @@ def refresh_prices(tickers, end):
                        "note": "Nasdaq daily close after the committed date", "closes": dict(sorted(closes.items()))})
             done.append(t)
         except Exception as err:
-            failed.append(f"{t}: {str(err)[:50]}")
+            failed.append(f"{t}: {ad.short_reason(err)}")
     return done, failed
 
 
@@ -404,7 +404,7 @@ def suggestion_reason(c, live=None):
     try:
         r = ad.ask("suggest", system, f"FACTS:\n{c['facts']}", live=live)
     except Exception as err:
-        return {"text": None, "status": f"AI service unavailable ({str(err)[:60]})", "problems": []}
+        return {"text": None, "status": f"AI service unavailable ({ad.short_reason(err)})", "problems": []}
     if r.get("raw") is None:
         return {"text": None, "status": r["status"]}
     bad = ad.unsupported_numbers(r["raw"], c["facts"])
@@ -435,7 +435,7 @@ def explain(cmp, live=None):
     try:
         r = ad.ask("compare", system, f"FACTS:\n{facts}", live=live, timeout=CHAT_TIMEOUT)
     except Exception as err:          # GenAI Studio down or slow: say so, never crash the chat
-        return {"text": None, "status": f"AI service unavailable ({str(err)[:60]})", "facts": facts, "problems": []}
+        return {"text": None, "status": f"AI service unavailable ({ad.short_reason(err)})", "facts": facts, "problems": []}
     if r.get("raw") is None:
         return {"text": None, "status": r["status"], "facts": facts}
     bad = ad.unsupported_numbers(r["raw"], facts)
