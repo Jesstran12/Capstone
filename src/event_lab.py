@@ -24,12 +24,16 @@ bond prices. Education, not investment advice.
 """
 import contextlib
 import json
+import os
 import re
 
 import ai_desk as ad
+
 import integration as ig
 import scenario as scn
 import stock_valuation as sv
+
+CHAT_TIMEOUT = int(os.environ.get("GENAI_CHAT_TIMEOUT", "45"))   # seconds to wait before showing the code results alone
 
 e = ig.p1e                                     # Project 1's engine, imported unchanged
 
@@ -214,10 +218,10 @@ def _code_match(text):
     return None, None
 
 
-def interpret(text, live=None, timeout=45):
+def interpret(text, live=None, timeout=None):
     """{event, params, why, source, status, problems}. AI first; code's keyword reading when the AI is down."""
     try:
-        r = ad.ask("event", INTERPRET_SYSTEM, f"QUESTION: {text}", live=live, timeout=timeout)
+        r = ad.ask("event", INTERPRET_SYSTEM, f"QUESTION: {text}", live=live, timeout=timeout or CHAT_TIMEOUT)
         raw = r.get("raw")
     except Exception as err:
         raw, r = None, {"status": f"AI service unavailable ({ad.short_reason(err)})"}
@@ -244,7 +248,7 @@ def interpret(text, live=None, timeout=45):
             "source": "code (keyword match)", "status": "fallback", "problems": []}
 
 
-def exposure(ticker, event_name, live=None, timeout=45):
+def exposure(ticker, event_name, live=None, timeout=None):
     """AI reads the company's 10-K MD&A for how exposed it is to the event; guard: the quote must be verbatim."""
     path = sv.os.path.join(sv.dd.DESK, "mdna", f"{ticker}.txt")
     if not sv.os.path.exists(path):
@@ -253,7 +257,7 @@ def exposure(ticker, event_name, live=None, timeout=45):
     system = ("You read a company's MD&A. Answer with one JSON object: {\"exposure\": \"high\" | \"medium\" | \"low\", "
               "\"quote\": the one sentence from the text that best shows the exposure, copied exactly}. Use only the text.")
     try:
-        r = ad.ask("exposure", system, f"EVENT: {event_name}\n\nMD&A:\n<<<\n{text}\n>>>", live=live, timeout=timeout)
+        r = ad.ask("exposure", system, f"EVENT: {event_name}\n\nMD&A:\n<<<\n{text}\n>>>", live=live, timeout=timeout or CHAT_TIMEOUT)
     except Exception as err:
         return {"status": f"AI service unavailable ({ad.short_reason(err)})"}
     if not r.get("raw"):
@@ -284,12 +288,12 @@ def facts_text(name, params, nv, pf):
     return "\n".join(lines)
 
 
-def explain(facts, live=None, timeout=45):
+def explain(facts, live=None, timeout=None):
     system = ("Explain to an investment committee, in at most 90 words, how this market event moves the company's "
               "cost of capital and cash flows and what that means for the portfolio. Use only numbers from FACTS, "
               "exactly as written. No arithmetic, no advice; the decision is the committee's.")
     try:
-        r = ad.ask("event_explain", system, f"FACTS:\n{facts}", live=live, timeout=timeout)
+        r = ad.ask("event_explain", system, f"FACTS:\n{facts}", live=live, timeout=timeout or CHAT_TIMEOUT)
     except Exception as err:
         return {"text": None, "status": f"AI service unavailable ({ad.short_reason(err)})"}
     if not r.get("raw"):

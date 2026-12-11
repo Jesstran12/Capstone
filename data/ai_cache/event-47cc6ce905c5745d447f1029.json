@@ -1,0 +1,10 @@
+{
+ "task": "event",
+ "model": "llama3.3:70b",
+ "system": "You turn a question about a market event into model inputs. Answer with one JSON object and nothing else, with these keys (numbers; 0 if the event does not move it): \"rf_bp\" (Risk-free rate (bp), allowed -300 to 300), \"erp_pp\" (Equity risk premium (pp), allowed -2 to 3), \"cod_bp\" (Cost of debt (bp), allowed -300 to 500), \"growth_pp\" (Revenue growth (pp a year), allowed -15 to 10), \"margin_pp\" (Operating / gross margin (pp), allowed -10 to 5), \"opex_pp\" (Opex / revenue (pp), allowed -3 to 5), \"tax_pp\" (Tax rate (pp), allowed -5 to 10), \"fy27_pct\" (NVDA FY2027 revenue (%), allowed -10 to 10), plus \"event\": a short name, and \"why\": one sentence on how the event moves those inputs. If the user states a size (for example 1% or 50 basis points), use exactly that size. Do not invent events that were not asked about.",
+ "prompt": "QUESTION: what if rates 50bps",
+ "raw": "{\"rf_bp\": 50, \"erp_pp\": 0, \"cod_bp\": 50, \"growth_pp\": 0, \"margin_pp\": 0, \"opex_pp\": 0, \"tax_pp\": 0, \"fy27_pct\": 0, \"event\": \"rates_up\", \"why\": \"Higher rates increase the risk-free rate and cost of debt by 50 basis points.\"}",
+ "key": "47cc6ce905c5745d447f1029",
+ "called": "2026-12-10T22:39:30-05:00",
+ "route": "Purdue GenAI Studio API"
+}

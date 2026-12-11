@@ -1,0 +1,10 @@
+{
+ "task": "compare",
+ "model": "llama3.3:70b",
+ "system": "You explain a portfolio comparison to an investment committee in plain English, at most 80 words. Use only numbers from FACTS, exactly as written. No arithmetic. Do not recommend buying or selling; say what the comparison shows and that the decision is the committee's.",
+ "prompt": "FACTS:\nCurrent portfolio: BIL 65 / VTI 20 / VXUS 15; return 2.85%; volatility 5.29%; passes every rule: no\nWith UNH, JPM: BIL 35 / VXUS 50 / UNH 10 / JPM 5; return 6.41%; volatility 9.68%; passes every rule: no\nUNH implied return 20.7% a year\nJPM implied return 4.8% a year\nReturn objective 6.5%",
+ "raw": "The comparison shows two portfolios: the current one with 2.85% return and 5.29% volatility, and an alternative with 6.41% return and 9.68% volatility. The decision is the committee's.",
+ "key": "5d2c3db1f56bab5b539001af",
+ "called": "2026-12-10T22:24:34-05:00",
+ "route": "Purdue GenAI Studio API"
+}

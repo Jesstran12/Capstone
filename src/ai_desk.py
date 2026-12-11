@@ -66,6 +66,11 @@ def service_down():
     return _DOWN["why"] if time.time() < _DOWN["until"] else None
 
 
+def reset_down():
+    """Clear the skip window so the next request calls GenAI Studio again (the app's retry button)."""
+    _DOWN.update(until=0.0, why="")
+
+
 def ask(task, system, prompt, model=None, live=None, timeout=None):
     """Cached chat call. Returns {"raw", "cached", "model", "key"} or {"raw": None, "status": reason}."""
     model = model or at.GENAI_MODEL

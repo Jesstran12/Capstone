@@ -1138,10 +1138,13 @@ with t_ai:
     with h1:
         st.markdown("**Ask the AI analyst**")
         if ad.service_down():
-            st.warning("Purdue GenAI Studio did not answer the last request, so for the next few minutes the chat "
-                       "shows the code's results (earnings filing, valuation, mandate comparison) without the AI "
-                       "reading and explanation, instead of waiting. Answers read before still appear from the cache.",
-                       icon=":material/cloud_off:")
+            st.warning(f"Purdue GenAI Studio did not answer the last request ({ad.short_reason(ad.service_down())}), "
+                       "so for the next few minutes the chat shows the code's results (earnings filing, valuation, "
+                       "mandate comparison) without the AI reading and explanation, instead of waiting. Answers read "
+                       "before still appear from the cache.", icon=":material/cloud_off:")
+            if st.button("Try GenAI Studio again now", key="genai_retry"):
+                ad.reset_down()
+                st.rerun()
         # short while empty, so the input just below stays in view; tall once there is a conversation to scroll
         box = st.container(height=640 if (ss.chat or ss.get("pending")) else 110, border=True)
         with box:

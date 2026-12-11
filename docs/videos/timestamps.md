@@ -6,7 +6,7 @@ targets). Graders stop at each limit, so every required element must start befor
 
 ## 1. Video 1: how I built it with AI (limit 6:00)
 
-URL: FILL IN · Title: FILL IN · Duration: FILL IN
+URL: <https://youtu.be/-seR0SEAZ4c> · Title: Capstone Video 1 · Duration: 5:31
 
 | Required element | Starts at |
 |---|---|
@@ -19,7 +19,7 @@ URL: FILL IN · Title: FILL IN · Duration: FILL IN
 
 ## 2. Video 2: codebase walkthrough (limit 10:00)
 
-URL: FILL IN · Title: FILL IN · Duration: FILL IN
+URL: <https://youtu.be/27BztdKDKpI> · Title: Capstone Video 2 · Duration: 9:30
 
 | Required element | Starts at |
 |---|---|
@@ -33,7 +33,7 @@ URL: FILL IN · Title: FILL IN · Duration: FILL IN
 
 ## 3. Video 3: committee presentation (limit 8:00)
 
-URL: FILL IN · Title: FILL IN · Duration: FILL IN
+URL: <https://youtu.be/O822jaDtPeM> · Title: Capstone Video 3 · Duration: 7:47
 
 | Required element | Starts at |
 |---|---|

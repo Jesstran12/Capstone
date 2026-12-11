@@ -29,7 +29,7 @@ import stock_valuation as sv
 
 FUNDS = ["BIL", "IEF", "LQD", "VTI", "VXUS"]
 RESERVE_FUNDS, EQUITY_FUNDS = {"BIL", "IEF"}, {"VTI", "VXUS"}
-CHAT_TIMEOUT = 45       # seconds to wait for GenAI Studio in the chat before showing the code results alone
+CHAT_TIMEOUT = int(os.environ.get("GENAI_CHAT_TIMEOUT", "45"))   # seconds to wait in the chat before showing the code results alone
 MAX_STOCK = 10          # percent of the reserve in any one stock (judgment: diversification; not in Project 2's mandate)
 MIN_CONSIDERED = 5      # a stock the user is considering is held at least at this weight in the "with" mix
 STEP = 5
